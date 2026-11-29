@@ -1,0 +1,36 @@
+product_id,name,category,price,status
+1,Nước khoáng 500ml,Đồ uống,10000,Đang bán
+2,Nước điện giải 500ml,Đồ uống,18000,Đang bán
+3,Trà xanh không đường 450ml,Đồ uống,15000,Đang bán
+4,Cà phê sữa đá,Đồ uống,25000,Đang bán
+5,Sữa tươi bổ sung protein,Đồ uống,30000,Đang bán
+6,Nước ép cam,Đồ uống,35000,Đang bán
+7,Nước dừa tươi,Đồ uống,25000,Đang bán
+8,Nước tăng lực 250ml,Đồ uống,15000,Đang bán
+9,Whey protein 1kg,Thực phẩm bổ sung,950000,Đang bán
+10,Whey protein 2kg,Thực phẩm bổ sung,1750000,Đang bán
+11,BCAA 300g,Thực phẩm bổ sung,650000,Đang bán
+12,Creatine 300g,Thực phẩm bổ sung,550000,Đang bán
+13,Thanh protein,Thực phẩm bổ sung,45000,Đang bán
+14,Pre-workout 300g,Thực phẩm bổ sung,700000,Đang bán
+15,Vitamin tổng hợp 90 viên,Thực phẩm bổ sung,350000,Đang bán
+16,Omega-3 120 viên,Thực phẩm bổ sung,420000,Đang bán
+17,Khăn tập,Phụ kiện,120000,Đang bán
+18,Găng tay tập,Phụ kiện,250000,Đang bán
+19,Bình nước 750ml,Phụ kiện,150000,Đang bán
+20,Dây kháng lực,Phụ kiện,180000,Đang bán
+21,Thảm yoga,Phụ kiện,450000,Đang bán
+22,Đai lưng tập,Phụ kiện,550000,Đang bán
+23,Dây nhảy,Phụ kiện,90000,Đang bán
+24,Băng quấn cổ tay,Phụ kiện,120000,Đang bán
+25,Túi tập gym,Phụ kiện,390000,Đang bán
+26,Khóa tủ đồ,Phụ kiện,80000,Đang bán
+27,Chuối,Đồ ăn nhẹ,12000,Đang bán
+28,Bánh yến mạch,Đồ ăn nhẹ,25000,Đang bán
+29,Hạt dinh dưỡng 50g,Đồ ăn nhẹ,35000,Đang bán
+30,Sữa chua Hy Lạp,Đồ ăn nhẹ,30000,Đang bán
+31,Ức gà luộc 200g,Đồ ăn nhẹ,65000,Đang bán
+32,Bánh mì nguyên cám,Đồ ăn nhẹ,30000,Đang bán
+33,Salad trái cây,Đồ ăn nhẹ,45000,Đang bán
+34,Nước ngọt có ga 330ml,Đồ uống,15000,Ngừng bán
+35,Bánh quy bơ,Đồ ăn nhẹ,20000,Ngừng bán

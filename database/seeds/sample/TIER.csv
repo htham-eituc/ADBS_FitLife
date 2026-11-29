@@ -1,0 +1,4 @@
+tier_name,min_annual_spend,discount_pct
+Silver,0,0
+Gold,20000000,5
+Platinum,50000000,10

@@ -1,0 +1,46 @@
+staff_id,full_name,phone,position
+1,Bùi Gia Vinh,0397083634,Quản lý chi nhánh
+2,Hồ Phương Mai,0891953672,Lễ tân
+3,Trần Phương My,0897045862,Lễ tân
+4,Lê Thị Châu,0322164241,Lễ tân
+5,Phan Thành Kiệt,0968088515,Lễ tân
+6,Hoàng Anh Tùng,0709154190,NV bán hàng
+7,Huỳnh Thu Uyên,0868420478,NV bán hàng
+8,Võ Kim Yến,0984938778,HLV
+9,Nguyễn Công Hưng,0398772618,HLV
+10,Ngô Thu Thư,0707829190,HLV
+11,Võ Phương Tiên,0914866552,HLV
+12,Ngô Ngọc Quỳnh,0838643174,HLV
+13,Ngô Thanh Yến,0888038740,HLV
+14,Hồ Bảo Trang,0986900650,HLV
+15,Ngô Ngọc Anh,0399741522,HLV
+16,Hoàng Quốc Nam,0940749254,Quản lý chi nhánh
+17,Huỳnh Gia Trâm,0960086085,Lễ tân
+18,Huỳnh Thanh Uyên,0327935346,Lễ tân
+19,Trương Nhật Tài,0341416554,Lễ tân
+20,Dương Tuấn Tâm,0766912869,Lễ tân
+21,Lê Quốc Quân,0901780632,NV bán hàng
+22,Nguyễn Gia Sơn,0360432688,NV bán hàng
+23,Trần Thu Quỳnh,0352036298,HLV
+24,Phạm Thanh Hà,0788717671,HLV
+25,Hoàng Mỹ Phương,0321166158,HLV
+26,Nguyễn Gia Ngân,0919139664,HLV
+27,Đỗ Gia Hương,0700343426,HLV
+28,Võ Hữu Khoa,0973120649,HLV
+29,Trần Kim Loan,0936428783,HLV
+30,Trần Đức Hiếu,0706974916,HLV
+31,Nguyễn Phương Mai,0392015037,Quản lý chi nhánh
+32,Võ Minh Thảo,0901562287,Lễ tân
+33,Trần Gia Ngân,0905904743,Lễ tân
+34,Phạm Hồng Như,0773632979,Lễ tân
+35,Phạm Hồng Giang,0989560245,Lễ tân
+36,Huỳnh Thanh Trang,0864424365,NV bán hàng
+37,Nguyễn Gia Linh,0855976939,NV bán hàng
+38,Hoàng Minh Tài,0354643699,HLV
+39,Nguyễn Gia Phúc,0334297049,HLV
+40,Trần Đức Trung,0900961529,HLV
+41,Nguyễn Minh Huy,0829415008,HLV
+42,Nguyễn Mỹ Phương,0810637716,HLV
+43,Hoàng Hồng Quỳnh,0382003874,HLV
+44,Bùi Gia My,0374896957,HLV
+45,Phan Thành An,0345545676,HLV

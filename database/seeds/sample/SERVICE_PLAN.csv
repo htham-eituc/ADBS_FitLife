@@ -1,0 +1,15 @@
+plan_code,service_id,name,price,status
+GYM03,1,Gym 3 tháng,3000000,Đang bán
+GYM06,1,Gym 6 tháng,5400000,Đang bán
+GYM12,1,Gym 12 tháng,9600000,Đang bán
+GYM03KM,1,Gym 3 tháng - khuyến mãi hè 2025,2500000,Ngừng bán
+YOGA03,2,Yoga 3 tháng,3600000,Đang bán
+YOGA06,2,Yoga 6 tháng,6500000,Đang bán
+YOGA12,2,Yoga 12 tháng,11500000,Đang bán
+GRX03,3,GroupX 3 tháng,2700000,Đang bán
+GRX06,3,GroupX 6 tháng,4800000,Đang bán
+GRX12,3,GroupX 12 tháng,8600000,Đang bán
+PT10,4,PT 1-1 10 buổi,6000000,Đang bán
+PT20,4,PT 1-1 20 buổi,11000000,Đang bán
+PT30,4,PT 1-1 30 buổi,15500000,Đang bán
+SPA01,5,Vé Spa lẻ,350000,Đang bán
