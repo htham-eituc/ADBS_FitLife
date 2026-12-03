@@ -1,0 +1,4 @@
+branch_id,name,street,ward,city,open_time,close_time,capacity,commission_per_session
+1,FitLife Quận 1,12 Lê Lợi,Phường Bến Nghé,TP.HCM,05:00:00,22:00:00,600,250000
+2,FitLife Quận 3,85 Võ Văn Tần,Phường Võ Thị Sáu,TP.HCM,05:00:00,22:00:00,450,220000
+3,FitLife Quận 5,210 Trần Hưng Đạo,Phường 11,TP.HCM,05:00:00,22:00:00,400,200000
