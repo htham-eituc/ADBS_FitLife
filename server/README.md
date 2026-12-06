@@ -2,6 +2,30 @@
 
 This directory contains the Node.js/Express backend for FitLife Hub, which connects to Microsoft SQL Server using the `mssql` driver.
 
+## Backend Structure
+
+Keep each part of the backend in the layer responsible for it. Routes map URLs to controllers, controllers translate HTTP requests and responses, services implement use cases and business rules, and repositories contain SQL queries.
+
+```text
+server/
+└── src/
+    ├── app.js                     # Configure Express and mount the API routes
+    ├── config/
+    │   └── database.js            # SQL Server configuration and connection pool
+    ├── controllers/               # Read request data and send HTTP responses
+    ├── errors/
+    │   └── AppError.js            # Safe, expected application errors
+    ├── middleware/
+    │   ├── errorHandler.js        # Convert thrown errors into HTTP responses
+    │   └── validate.js            # Run request validators
+    ├── repositories/              # Database queries; no HTTP response handling
+    ├── routes/                    # URL and HTTP method declarations
+    ├── services/                  # Use cases, business rules, and DB error mapping
+    └── validators/                # Pure request-data validation rules
+```
+
+For a request, the flow is `route → validation middleware → controller → service → repository`; the response returns through the controller. Services should not depend on Express, and repositories should not decide HTTP status codes. Add new resource files to the corresponding layer rather than growing `app.js`.
+
 ## 1. Local Development Architecture
 
 Each team member maintains an independent local development environment:
