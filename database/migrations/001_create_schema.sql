@@ -29,12 +29,14 @@ BEGIN TRY
     );
     CREATE TABLE dbo.SERVICE (
         service_id INT NOT NULL CONSTRAINT PK_SERVICE PRIMARY KEY,
+        description NVARCHAR(300),
         name NVARCHAR(30) NOT NULL CONSTRAINT UQ_SERVICE_name UNIQUE,
         CONSTRAINT CK_SERVICE_name CHECK (name IN (N'Gym', N'Yoga', N'GroupX', N'PT', N'Spa'))
     );
     CREATE TABLE dbo.AMENITY (
         amenity_id INT NOT NULL CONSTRAINT PK_AMENITY PRIMARY KEY,
-        name NVARCHAR(150) NOT NULL
+        name NVARCHAR(150) NOT NULL,
+        description NVARCHAR(300)
     );
     CREATE TABLE dbo.BRANCH_PHONE (
         branch_id INT NOT NULL, phone VARCHAR(20) NOT NULL,
@@ -49,6 +51,7 @@ BEGIN TRY
     );
     CREATE TABLE dbo.BRANCH_AMENITY (
         branch_id INT NOT NULL, amenity_id INT NOT NULL,
+        quantity INT NOT NULL,
         CONSTRAINT PK_BRANCH_AMENITY PRIMARY KEY (branch_id, amenity_id),
         CONSTRAINT FK_BRANCH_AMENITY_BRANCH FOREIGN KEY (branch_id) REFERENCES dbo.BRANCH(branch_id),
         CONSTRAINT FK_BRANCH_AMENITY_AMENITY FOREIGN KEY (amenity_id) REFERENCES dbo.AMENITY(amenity_id)

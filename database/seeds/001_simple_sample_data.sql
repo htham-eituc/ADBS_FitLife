@@ -36,15 +36,19 @@ BEGIN TRY
     FROM @n;
     INSERT INTO dbo.BRANCH_PHONE (branch_id, phone)
     SELECT n, CONCAT('028', RIGHT(CONCAT('0000000', n), 7)) FROM @n;
-    INSERT INTO dbo.SERVICE (service_id, name) VALUES
-        (1,N'Gym'),(2,N'Yoga'),(3,N'GroupX'),(4,N'PT'),(5,N'Spa');
+    INSERT INTO dbo.SERVICE (service_id, name, description) VALUES
+        (1,N'Gym',N'Dịch vụ tập luyện thể hình'),
+        (2,N'Yoga',N'Lớp tập yoga'),
+        (3,N'GroupX',N'Lớp tập nhóm'),
+        (4,N'PT',N'Dịch vụ huấn luyện cá nhân'),
+        (5,N'Spa',N'Dịch vụ chăm sóc và thư giãn');
     -- Every branch offers all five services.
     INSERT INTO dbo.BRANCH_SERVICE (branch_id, service_id)
     SELECT b.n, s.service_id FROM @n b CROSS JOIN dbo.SERVICE s;
-    INSERT INTO dbo.AMENITY (amenity_id, name)
-    SELECT n, CONCAT(N'Tiện ích ', n) FROM @n;
-    INSERT INTO dbo.BRANCH_AMENITY (branch_id, amenity_id)
-    SELECT n, n FROM @n;
+    INSERT INTO dbo.AMENITY (amenity_id, name, description)
+    SELECT n, CONCAT(N'Tiện ích ', n), CONCAT(N'Mô tả mẫu cho tiện ích ', n) FROM @n;
+    INSERT INTO dbo.BRANCH_AMENITY (branch_id, amenity_id, quantity)
+    SELECT n, n, 1 FROM @n;
     INSERT INTO dbo.ACCESS_GATE (branch_id, gate_no)
     SELECT n, 1 FROM @n;
 
