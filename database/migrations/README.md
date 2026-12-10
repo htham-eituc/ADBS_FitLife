@@ -84,3 +84,18 @@ once inside the same transaction as the invoice/payment update.
 The existing local fitline_hub_test was not reset. Unused columns/tables from earlier experiments are retained to avoid deleting data, but current Product/Inventory queries do not use them. The old TR_STOCK_RECEIPT_LINE_post trigger was removed locally because the server now posts stock. Do not run an older backend that also relies on that trigger.
 
 This setup was verified in a separate newly created database using only 001, sample seed 001 and 002. The temporary verification database was removed afterwards.
+
+## 003: Members and plans
+
+`003_members_plans.sql` covers module 02 (Members, Plans). Run it once after 002.
+
+- `MEMBER.member_id` gets a database-generated default (`MemberIdSequence`, starting after the existing seed IDs). `usp_CreateMember` also generates the card code (`CARD015`, ...) and sets the registration date to today.
+- Member create, update and delete run in stored procedures: `usp_CreateMember`, `usp_UpdateMember`, `usp_DeleteMember`. They trim input, check the 16-year age rule and duplicate phone/email/national ID, and throw 50001 (invalid data), 50002 (conflict) or 50004 (not found) with a Vietnamese message that the server returns unchanged. A member who already has plans, invoices, check-ins or yearly stats cannot be deleted.
+- `vw_MemberPlanStatus` computes each member plan's end date (last valid day: start date + duration months − 1 day; spa tickets have none) and effective status. `usp_RefreshMemberPlanStatus` writes `Hết hạn` / `Đã dùng hết` back to `MEMBER_PLAN`; the server calls it before listing a member's plans.
+- `vw_MemberSummary` returns one row per member with tier, plan summary, last check-in and a status (`Còn hiệu lực`, `Sắp hết hạn` within 14 days, `Hết hạn`, `Chưa có gói`).
+
+```powershell
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -i database/migrations/003_members_plans.sql
+```
+
+A restricted application user also needs `GRANT EXECUTE ON dbo.usp_CreateMember`, `usp_UpdateMember`, `usp_DeleteMember` and `usp_RefreshMemberPlanStatus`, plus `GRANT SELECT ON dbo.vw_MemberSummary` and `dbo.vw_MemberPlanStatus`.
