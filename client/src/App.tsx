@@ -1,3 +1,4 @@
+import { useActiveMember } from "./data/member-characters";
 import { useEffect, type ComponentType } from "react";
 import {
   Link,
@@ -68,6 +69,7 @@ const PAGES: Record<PageId, ComponentType> = {
 
 function ApplicationLayout() {
   const { pathname } = useLocation();
+  const activeMember = useActiveMember();
   const navigate = useNavigate();
   const normalizedPath = pathname.replace(/\/+$/, "").toLowerCase() || "/";
   const current = APP_ROUTES.find((route) => route.path === normalizedPath);
@@ -84,7 +86,7 @@ function ApplicationLayout() {
       page={current.page}
       onRoleChange={(role) => navigate(getRoleHomePath(role))}
     >
-      <Outlet />
+      <Outlet key={current.role === "member" ? activeMember.id : current.role} />
     </MainLayout>
   );
 }

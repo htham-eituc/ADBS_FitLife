@@ -6,7 +6,9 @@ function errorHandler(error, req, res, next) {
   }
 
   const isAppError = error instanceof AppError;
-  const statusCode = isAppError ? error.statusCode : 500;
+  const isInvalidJson = error.type === 'entity.parse.failed';
+  const isTooLarge = error.type === 'entity.too.large';
+  const statusCode = isAppError ? error.statusCode : isInvalidJson ? 400 : isTooLarge ? 413 : 500;
 
   if (statusCode >= 500) {
     console.error(error.message || 'Unhandled server error', error.cause || error);
@@ -14,7 +16,7 @@ function errorHandler(error, req, res, next) {
 
   const body = isAppError && error.responseBody
     ? error.responseBody
-    : { message: isAppError ? error.message : 'Internal server error' };
+    : { message: isAppError ? error.message : isInvalidJson ? 'JSON không hợp lệ.' : isTooLarge ? 'File hoặc dữ liệu vượt kích thước cho phép. Ảnh tối đa 5 MB.' : 'Internal server error' };
   return res.status(statusCode).json(body);
 }
 

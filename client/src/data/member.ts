@@ -11,8 +11,10 @@ export function isoDate(offset = 0) {
     String(date.getDate()).padStart(2, "0"),
   ].join("-");
 }
-export const formatDate = (value: string) =>
-  new Date(value + "T12:00:00").toLocaleDateString("vi-VN");
+export function formatDate(value: string) {
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? value + "T12:00:00" : value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("vi-VN");
+}
 export const money = (value: number) =>
   new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
     value,

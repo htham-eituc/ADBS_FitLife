@@ -6,7 +6,13 @@
   "scripts": {
     "dev": "nodemon --watch src --exec \"node -r dotenv/config -e \\\"require('./src/app').listen(process.env.PORT?process.env.PORT:3000)\\\"\"",
     "start": "node -r dotenv/config -e \"require('./src/app').listen(process.env.PORT?process.env.PORT:3000)\"",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev:product": "nodemon --watch src --exec \"npm run start:product\"",
+    "start:product": "node --env-file=.env.product-test -e \"require('./src/app').listen(process.env.PORT?process.env.PORT:3000)\"",
+    "test:products": "vitest run tests/productValidator.test.mjs",
+    "test:products:db": "vitest run tests/product.integration.test.mjs",
+    "test:inventory:db": "vitest run tests/inventory.integration.test.mjs",
+    "test:checkout:db": "vitest run tests/checkout.integration.test.mjs"
   },
   "keywords": [],
   "author": "",

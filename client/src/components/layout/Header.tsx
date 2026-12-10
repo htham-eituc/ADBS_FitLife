@@ -8,7 +8,7 @@ import {
 } from "@/layouts/navigation";
 import { getPagePath } from "@/layouts/routes";
 import UserRoleDropdown from "./UserRoleDropdown";
-import { UserIcon } from "@/icons/user";
+import MemberAccountDropdown from "./MemberAccountDropdown";
 import { CartIcon } from "@/icons/cart";
 import { MenuTwoIcon } from "@/icons/menu-two";
 import { XIcon } from "@/icons/x";
@@ -118,13 +118,7 @@ export default function Header({ role, onRoleChange }: RoleNavigation) {
                     </span>
                   )}
                 </Link>
-                <Link
-                  to={getPagePath(role, "profile")}
-                  aria-label="Hồ sơ hội viên"
-                  className="hidden rounded-full p-1 hover:bg-[#F0F0F0] min-[375px]:block"
-                >
-                  <UserIcon className="size-5 sm:size-6" />
-                </Link>
+                <MemberAccountDropdown />
               </>
             )}
           </div>

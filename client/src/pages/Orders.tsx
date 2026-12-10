@@ -1,6 +1,13 @@
+import { invoiceApi, type Invoice, type InvoiceMember } from '@/api/invoices';
+import {useResource} from '@/hooks/use-resource';
+import {useActiveBranch,selectBranch} from '@/data/active-branch';
+import type {Plan,Service,Options} from '@/api/catalog';
+import {BranchSelect} from '@/components/shared/CatalogForm';
+import { useProducts } from "@/hooks/use-products";
+import { storefrontProduct, storefrontPlan } from "@/data/storefront-products";
+import { useActiveMember } from "@/data/member-characters";
 import { Toast } from "@base-ui/react/toast";
 import ProductCatalog, { type CatalogProduct } from "./orders/ProductCatalog";
-import { productVisuals } from "@/data/product-visuals";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { BoxIcon } from "@/icons/box";
 import { useState } from "react";
@@ -16,27 +23,31 @@ import {
 } from "@/components/shared/MemberPage";
 import SketchDialog from "@/components/shared/SketchDialog";
 import {
-  FormInput,
   SectionCard,
   StatusBadge,
 } from "@/components/shared/StaffPage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CardDescription } from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { CartIcon } from "@/icons/cart";
 import { XIcon } from "@/icons/x";
-import { homeBranch, products, servicePackages } from "@/data/branch";
-import { tierDiscount } from "@/data/front-desk";
-import { formatDate, isoDate, member, money } from "@/data/member";
+import { formatDate, money } from "@/data/member";
 
 export default function Orders() {
-  const { cart, setCart, orders, setOrders, count } = useMemberOrders();
+  const member = useActiveMember()!;
+  const { cart: storedCart, setCart, count } = useMemberOrders();
+  const branchId=useActiveBranch();
+  const options=useResource<Options>('/catalog/options');
+  const plans=useResource<Plan[]>('/service-plans'),services=useResource<Service[]>('/services');
+  const branchName=options.data?.branches.find(b=>b.branch_id===branchId)?.name??'Chi nhánh';
+  const {products:databaseProducts,loading:listLoading,error:listError,reload:reloadList}=useProducts(branchId);
+  const productsLoading=listLoading||plans.loading||services.loading||options.loading;
+  const productsError=listError||plans.error||services.error||options.error;
+  const reloadProducts=()=>{reloadList();plans.reload();services.reload();options.reload();};
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("tab");
   const tab = requestedTab === "cart" || requestedTab === "orders"
@@ -48,64 +59,59 @@ export default function Orders() {
     else nextParams.set("tab", value);
     setSearchParams(nextParams);
   };
-  const [receiver, setReceiver] = useState(member.name);
-  const [phone, setPhone] = useState(member.phone);
-  const [note, setNote] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selected, setSelected] = useState<Order | null>(null);
-  const [cancelling, setCancelling] = useState<Order | null>(null);
+  const [placing,setPlacing] = useState(false);
+  const [orderError,setOrderError] = useState('');
+  const memberPhone=member.phone.replace(/[\s.-]/g,'');
+  const account=useResource<InvoiceMember[]>('/invoice-members?member_phone='+encodeURIComponent(memberPhone));
+  const orderResource=useResource<Invoice[]>('/invoices?member_phone='+encodeURIComponent(memberPhone));
+  const orders:Order[]=(orderResource.data??[]).map(invoice=>({
+    id:'HD'+invoice.invoice_id,date:invoice.created_at,branch:invoice.branch_name,branchId:invoice.branch_id,
+    receiver:invoice.member_name,phone:invoice.phone,note:'',subtotal:invoice.subtotal,
+    discount:invoice.discount,total:invoice.total,status:invoice.status,
+    lines:invoice.lines.map(line=>({productId:line.product_id?'SP'+String(line.product_id).padStart(2,'0'):line.plan_code!,name:line.name,price:line.unit_price,quantity:line.quantity})),
+  }));
+  const receiver=account.data?.[0]?.full_name??member.name;
+  const phone=account.data?.[0]?.phone??member.phone;
+  const discountPercent=account.data?.[0]?.discount_pct??0;
+  const branchOpen=options.data?.branches.some(branch=>branch.branch_id===branchId&&branch.status==='Mở cửa')??false;
   const toast = Toast.useToastManager();
   const notify = (description: string) => {
     toast.add({ title: "Đặt hàng", description });
   };
-  const reserved = (id: string) =>
-    orders
-      .filter((order) => order.status !== "Hủy")
-      .reduce(
-        (sum, order) =>
-          sum +
-          order.lines
-            .filter((line) => line.productId === id)
-            .reduce((count, line) => count + line.quantity, 0),
-        0,
-      );
   const catalog: CatalogProduct[] = [
-    ...servicePackages
-      .filter((plan) => plan.status === "Đang bán")
-      .map((plan) => ({
-        id: plan.id,
-        name: plan.name,
-        type: "Gói dịch vụ",
-        price: plan.price,
-        image: plan.image,
-        duration: plan.sessions ? `${plan.sessions} buổi` : `${plan.months} tháng`,
-      })),
-    ...products
+    ...(plans.data??[])
+      .filter(plan=>plan.status==='Đang bán'&&services.data?.some(service=>service.service_id===plan.service_id&&service.branch_ids.includes(branchId)))
+      .map(plan=>({...storefrontPlan(plan),available:branchOpen,stockLabel:branchOpen?undefined:'Tạm đóng'})),
+    ...databaseProducts
       .filter((product) => product.status === "Đang bán")
-      .map((product) => ({
-        ...product,
-        stock: product.stock - reserved(product.id),
-      })),
+      .map(storefrontProduct),
   ];
+  const cart = storedCart.map((line) => {
+    const product = catalog.find((item) => item.id === line.productId);
+    return product ? { ...line, name: product.name, price: product.price } : line;
+  });
   const quantityInCart = (id: string) =>
     cart.find((line) => line.productId === id)?.quantity ?? 0;
   const validQuantity = (line: CartLine) => {
     const product = catalog.find((item) => item.id === line.productId);
-    return !!product && Number.isInteger(line.quantity) && line.quantity > 0 &&
+    return !!product && product.available!==false && Number.isInteger(line.quantity) && line.quantity > 0 &&
       (product.stock === undefined || line.quantity <= product.stock);
   };
-  const invalidCart = cart.some((line) => !validQuantity(line));
+  const unavailableCart = cart.some((line) => !catalog.some((product) => product.id === line.productId));
+  const invalidCart = !productsLoading && cart.some((line) => !validQuantity(line));
   const subtotal = cart.reduce(
     (sum, line) => sum + (validQuantity(line) ? line.price * line.quantity : 0),
     0,
   );
-  const discount = Math.round((subtotal * tierDiscount(member.tier)) / 100);
+  const discount = Math.round(subtotal*discountPercent)/100;
   const total = subtotal - discount;
   const canOrder =
-    cart.length > 0 && !invalidCart && !!receiver.trim() && !!phone.trim();
+    cart.length > 0 && !productsLoading && !productsError && !invalidCart && !placing && branchOpen && !!account.data?.length;
 
   const canAddProduct = (product: CatalogProduct) =>
-    (product.stock === undefined || quantityInCart(product.id) < product.stock) &&
+    !productsLoading && !productsError && branchOpen && product.available!==false && (product.stock === undefined || quantityInCart(product.id) < product.stock) &&
     !invalidCart;
   const getAvailableQuantity = (product: CatalogProduct) =>
     product.stock === undefined
@@ -123,7 +129,7 @@ export default function Orders() {
       current.some((line) => line.productId === product.id)
         ? current.map((line) =>
             line.productId === product.id
-              ? { ...line, quantity: line.quantity + quantity }
+              ? { ...line, name: product.name, price: product.price, quantity: line.quantity + quantity }
               : line,
           )
         : [
@@ -139,29 +145,17 @@ export default function Orders() {
     notify(`Đã thêm ${quantity} ${product.name} vào giỏ hàng.`);
   };
 
-  const placeOrder = () => {
-    if (!canOrder) return;
-    const order: Order = {
-      id: `DH${String(orders.length + 1).padStart(4, "0")}`,
-      date: isoDate(),
-      branch: homeBranch.name,
-      receiver: receiver.trim(),
-      phone: phone.trim(),
-      note: note.trim(),
-      lines: cart.map((line) => ({ ...line })),
-      subtotal,
-      discount,
-      total,
-      status: "Chờ xác nhận",
-    };
-    setOrders((current) => [order, ...current]);
-    setCart([]);
-    setNote("");
-    setConfirmOpen(false);
-    setTab("orders");
-    notify(
-      `Đã tạo đơn ${order.id}. Nhận hàng và thanh toán tại ${order.branch}.`,
-    );
+  const placeOrder = async () => {
+    if(!canOrder)return;setPlacing(true);setOrderError('');
+    try {
+      const invoice=await invoiceApi.create({branch_id:branchId,member_phone:memberPhone,
+        lines:cart.map(line=>databaseProducts.some(product=>'SP'+String(product.product_id).padStart(2,'0')===line.productId)
+          ? {product_id:Number(line.productId.slice(2)),quantity:line.quantity}
+          : {plan_code:line.productId,quantity:line.quantity})});
+      setCart([]);setConfirmOpen(false);setTab('orders');
+      notify(`Đã lưu hóa đơn HD${invoice.invoice_id}. Đến ${invoice.branch_name} để thanh toán và nhận hàng.`);
+    } catch(cause){setOrderError(cause instanceof Error?cause.message:'Không đặt được hàng.');reloadProducts();}
+    finally{setPlacing(false);}
   };
 
   return (
@@ -176,6 +170,11 @@ export default function Orders() {
           </Button>
         }
       />
+          {productsLoading && <p role="status" className="mb-4 text-sm text-black/60">Đang tải sản phẩm…</p>}
+          {productsError && <div role="alert" className="mb-4 flex items-center gap-3 text-sm text-red-600">
+            <span>{productsError}</span><Button variant="outline" size="sm" onClick={reloadProducts}>Thử lại</Button>
+          </div>}
+      <BranchSelect branches={(options.data?.branches??[]).filter(b=>b.status==='Mở cửa')} value={branchId} onChange={selectBranch} id="shop-branch"/>
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="max-w-full overflow-x-auto">
           <TabsTrigger value="products">Sản phẩm</TabsTrigger>
@@ -185,14 +184,16 @@ export default function Orders() {
         <TabsContent value="products">
           <ProductCatalog
             products={catalog}
-            discountPercent={tierDiscount(member.tier)}
-            tier={member.tier}
+            branchName={branchName}
+            discountPercent={discountPercent}
+            tier={account.data?.[0]?.tier_name??'Silver'}
             canAdd={canAddProduct}
             getAvailableQuantity={getAvailableQuantity}
             onAdd={addProduct}
           />
         </TabsContent>
         <TabsContent value="cart">
+          {!options.loading&&!branchOpen&&<p role="alert" className="mb-4 text-sm text-red-600">Chi nhánh đang tạm đóng. Hãy chọn chi nhánh đang mở cửa.</p>}
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
             <div className="min-w-0 space-y-4">
               <SectionCard
@@ -219,7 +220,7 @@ export default function Orders() {
                           <div className="flex items-center gap-3">
                             <Avatar size="lg" className="rounded-lg">
                               <AvatarImage
-                                src={catalog.find((product) => product.id === line.productId)?.image || productVisuals[line.productId]?.image}
+                                src={catalog.find((product) => product.id === line.productId)?.image || undefined}
                                 alt={line.name}
                                 className="rounded-lg object-contain"
                               />
@@ -290,45 +291,22 @@ export default function Orders() {
                     />
                   )}
                 </InfoTable>
-                {invalidCart && (
+                {invalidCart && !productsError && (
                   <CardDescription role="alert">
-                    Số lượng phải là số nguyên từ 1 đến số tồn kho hiện có.
+                    {unavailableCart
+                      ? "Có sản phẩm không còn bán hoặc đã bị xóa. Hãy bỏ sản phẩm đó khỏi giỏ hàng."
+                      : "Số lượng phải là số nguyên từ 1 đến số tồn kho hiện có."}
                   </CardDescription>
                 )}
               </SectionCard>
               {cart.length > 0 && (
                 <SectionCard title="Thông tin nhận hàng">
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <FormInput
-                      id="order-receiver"
-                      label="Người nhận"
-                      value={receiver}
-                      required
-                      onChange={(event) => setReceiver(event.target.value)}
-                    />
-                    <FormInput
-                      id="order-phone"
-                      label="Số điện thoại"
-                      type="tel"
-                      value={phone}
-                      required
-                      onChange={(event) => setPhone(event.target.value)}
-                    />
-                    <InfoField
-                      label="Chi nhánh nhận hàng"
-                      value={homeBranch.name}
-                    />
-                  </div>
-                  <Field>
-                    <FieldLabel htmlFor="order-note">
-                      Ghi chú (không bắt buộc)
-                    </FieldLabel>
-                    <Textarea
-                      id="order-note"
-                      value={note}
-                      onChange={(event) => setNote(event.target.value)}
-                    />
-                  </Field>
+                  <InfoField label="Hội viên" value={receiver}/>
+                  <InfoField label="Số điện thoại" value={phone}/>
+                  <InfoField label="Chi nhánh nhận hàng" value={branchName}/>
+                  <p className="text-sm text-black/60">Thanh toán tại chi nhánh. Hàng chỉ được trừ kho sau khi nhân viên xác nhận đã thanh toán.</p>
+                  {account.loading&&<p role="status">Đang kiểm tra hồ sơ hội viên…</p>}
+                  {(account.error||(!account.loading&&!account.data?.length))&&<p role="alert" className="text-sm text-red-600">{account.error||'Hội viên chưa có hồ sơ trong database. Nhờ lễ tân tạo hồ sơ trước khi đặt hàng.'}</p>}
                 </SectionCard>
               )}
             </div>
@@ -345,7 +323,7 @@ export default function Orders() {
               <div className="space-y-4">
                 <InfoField label="Tổng tiền hàng" value={money(subtotal)} />
                 <InfoField
-                  label={`Ưu đãi ${member.tier} (${tierDiscount(member.tier)}%)`}
+                  label={`Ưu đãi ${account.data?.[0]?.tier_name??'Silver'} (${discountPercent}%)`}
                   value={money(discount)}
                 />
                 <InfoField
@@ -374,6 +352,8 @@ export default function Orders() {
           </div>
         </TabsContent>
         <TabsContent value="orders">
+          {orderResource.loading&&<p role="status">Đang tải đơn hàng…</p>}
+          {orderResource.error&&<p role="alert">{orderResource.error} <Button variant="outline" onClick={orderResource.reload}>Thử lại</Button></p>}
           <DataTable
             title="Đơn hàng của bạn"
             data={orders}
@@ -425,16 +405,17 @@ export default function Orders() {
       </Tabs>
       <SketchDialog
         open={confirmOpen}
-        onOpenChange={setConfirmOpen}
+        onOpenChange={open=>{if(!placing)setConfirmOpen(open);}}
         title="Xác nhận đặt hàng"
         actionLabel="Xác nhận đặt hàng"
-        actionDisabled={!canOrder}
         onAction={placeOrder}
+        actionDisabled={!canOrder}
       >
+        {orderError&&<p role="alert" className="text-sm text-red-600">{orderError}</p>}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <InfoField label="Người nhận" value={receiver} />
           <InfoField label="Số điện thoại" value={phone} />
-          <InfoField label="Nhận tại" value={homeBranch.name} />
+          <InfoField label="Nhận tại" value={branchName} />
           <InfoField label="Số lượng" value={`${count} sản phẩm`} />
         </div>
         <InfoField
@@ -450,13 +431,6 @@ export default function Orders() {
           if (!open) setSelected(null);
         }}
         title={selected ? `Đơn hàng ${selected.id}` : "Chi tiết đơn hàng"}
-        actionLabel={
-          selected?.status === "Chờ xác nhận" ? "Hủy đơn" : undefined
-        }
-        onAction={() => {
-          setCancelling(selected);
-          setSelected(null);
-        }}
       >
         {selected && (
           <>
@@ -491,26 +465,7 @@ export default function Orders() {
           </>
         )}
       </SketchDialog>
-      <SketchDialog
-        open={!!cancelling}
-        onOpenChange={(open) => {
-          if (!open) setCancelling(null);
-        }}
-        title="Hủy đơn hàng"
-        actionLabel="Xác nhận hủy đơn"
-        onAction={() => {
-          if (!cancelling) return;
-          setOrders((current) =>
-            current.map((order) =>
-              order.id === cancelling.id ? { ...order, status: "Hủy" } : order,
-            ),
-          );
-          notify(`Đã hủy đơn ${cancelling.id}.`);
-          setCancelling(null);
-        }}
-      >
-        <CardDescription>Hủy đơn {cancelling?.id}?</CardDescription>
-      </SketchDialog>
+
     </div>
   );
 }

@@ -30,7 +30,7 @@ It is not a performance or concurrency test dataset.
 
 ### Implementation choices and scope
 
-- Integer IDs are supplied by the application; they are not identity columns.
+- In migration 001, integer IDs are supplied by the application; they are not identity columns. Migration 002 adds generated defaults for the catalog modules listed below.
   Plan codes and other codes use variable-length strings. Names and Vietnamese
   status values use Unicode. Money uses `decimal(19,2)` and percentages use
   `decimal(5,2)`; these types and lengths should be reviewed by the team.
@@ -46,3 +46,41 @@ It is not a performance or concurrency test dataset.
   model is silent. Exit fields, pending invoice payment fields, assignment end
   date, trainer average, term-plan remaining sessions, appointment completion
   time and review comment allow NULL as appropriate.
+
+## 002: Images and generated IDs
+
+Only migrations 001 and 002 are required. The previous experimental migrations 003 through 006 have been removed; their inventory history, thresholds and cross-table service extensions are not part of the current Product/Inventory scope.
+
+002 adds nullable image_url columns to PRODUCT, SERVICE and SERVICE_PLAN, plus database-generated defaults for Product, Service, Amenity, ServicePlan and StockReceipt keys. Existing IDs and foreign keys stay valid. New application inserts omit these IDs. It also checks nonblank catalog names and basic image URL shape. It does not create a new inventory table. It fills only missing branch/product stock pairs with quantity zero, preserving existing quantities. Seed 002 does the same after adding catalog products.
+
+Fresh local database order:
+
+1. Create a new empty fitline_hub_test. Keep any existing database/data you need.
+2. Run 001_create_schema.sql.
+3. Optionally run ../seeds/001_simple_sample_data.sql before 002: this seed supplies fixed IDs.
+4. Run 002_add_images_and_ids.sql once.
+5. Optionally run ../seeds/002_products.sql for original UI product names/images. ../seeds/003_service_plans.sql is a separate, optional data seed for the hidden service module; it is not migration 003.
+
+Example after creating the new database:
+
+```powershell
+sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/001_create_schema.sql
+sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/seeds/001_simple_sample_data.sql
+sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/002_add_images_and_ids.sql
+```
+
+Run each migration once and check for success. Do not rerun 001/002 on an already configured database or load fixed-ID seed 001 after the sequences are initialized. Sequence gaps after rollback are normal.
+
+Stock receipts and STOCK already exist in 001. The server saves receipt headers/lines and adds stock in one transaction. Product creation initializes one real zero-stock row at every branch. Adjustments update STOCK directly and check the previous quantity to prevent overwriting a stale value. Zero-stock rows cannot be removed independently. There is no adjustment-history table, low-stock threshold or retry-key requirement in this setup.
+
+The final marked `BEGIN payment setup` block in 002 supports manual payment
+confirmation: it generates IDs for INVOICE, PAYMENT_TXN, POINT_TRANSACTION and
+MEMBER_PLAN, and permits Chuyển khoản on paid invoices while preserving existing
+payment methods. For a database that already ran 002, select and run only this
+block. Restricted application-user permissions are listed in server/README.md.
+Invoice creation leaves stock unchanged; confirming payment posts stock exactly
+once inside the same transaction as the invoice/payment update.
+
+The existing local fitline_hub_test was not reset. Unused columns/tables from earlier experiments are retained to avoid deleting data, but current Product/Inventory queries do not use them. The old TR_STOCK_RECEIPT_LINE_post trigger was removed locally because the server now posts stock. Do not run an older backend that also relies on that trigger.
+
+This setup was verified in a separate newly created database using only 001, sample seed 001 and 002. The temporary verification database was removed afterwards.

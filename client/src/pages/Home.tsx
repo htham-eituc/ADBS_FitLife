@@ -1,3 +1,9 @@
+import {useResource} from '@/hooks/use-resource';
+import {useActiveBranch,selectBranch} from '@/data/active-branch';
+import type {Plan,Service,Options} from '@/api/catalog';
+import {BranchSelect} from '@/components/shared/CatalogForm';
+import { useProducts } from "@/hooks/use-products";
+import { storefrontProduct, storefrontPlan } from "@/data/storefront-products";
 // Adapted from Shopco homepage/Header, ProductListSec, DressStyle and Reviews.
 // Hero images and decorative stars are the original template assets.
 import { useEffect } from "react";
@@ -10,8 +16,6 @@ import Footer from "@/components/layout/Footer";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ROLES, type Role } from "@/layouts/navigation";
 import { getPagePath, getRoleHomePath } from "@/layouts/routes";
-import { homeBranch, products, servicePackages } from "@/data/branch";
-import { productVisuals } from "@/data/product-visuals";
 import { money } from "@/data/member";
 
 const memberPath = (
@@ -64,6 +68,9 @@ const steps = [
 ];
 export default function Home() {
   const navigate = useNavigate();
+  const branchId=useActiveBranch();
+  const options=useResource<Options>('/catalog/options'),planResource=useResource<Plan[]>('/service-plans'),services=useResource<Service[]>('/services');
+  const {products,loading:productsLoading,error:productsError,reload:reloadProducts}=useProducts(branchId);
   const { state } = useLocation();
   const role: Role = ROLES.some((item) => item.id === state?.role)
     ? state.role
@@ -74,11 +81,10 @@ export default function Home() {
   }, []);
   const changeRole = (next: Role) => navigate(getRoleHomePath(next));
   const featured = products
-    .filter((item) => item.status === "Đang bán" && item.stock > 0)
-    .slice(0, 4);
-  const packages = servicePackages
     .filter((item) => item.status === "Đang bán")
-    .filter((item) => ["GYM03", "YOGA03", "GX06", "PT10"].includes(item.id));
+    .slice(0, 4)
+    .map(storefrontProduct);
+  const packages=(planResource.data??[]).filter(plan=>plan.status==='Đang bán'&&services.data?.some(service=>service.service_id===plan.service_id&&service.branch_ids.includes(branchId))).slice(0,4).map(storefrontPlan);
   return (
     <MotionConfig reducedMotion="user">
       <TooltipProvider>
@@ -206,7 +212,7 @@ export default function Home() {
             </section>
             <div className="bg-black px-4 text-white">
               <div className="mx-auto flex max-w-frame flex-wrap items-center justify-center gap-x-8 gap-y-5 py-8 md:justify-between md:py-10">
-                {homeBranch.services.map((service) => (
+                {(services.data??[]).filter(service=>service.branch_ids.includes(branchId)).map((item)=>item.name).map((service) => (
                   <span
                     key={service}
                     className="font-heading text-xl font-bold md:text-3xl"
@@ -231,6 +237,9 @@ export default function Home() {
                 >
                   ĐỒNG HÀNH CÙNG BUỔI TẬP
                 </h2>
+                <div className="mb-5"><BranchSelect branches={(options.data?.branches??[]).filter(b=>b.status==='Mở cửa')} value={branchId} onChange={selectBranch} id="home-store-branch"/></div>
+                {productsLoading && <p role="status" className="mb-5 text-sm text-black/60">Đang tải sản phẩm…</p>}
+                {productsError && <div role="alert" className="mb-5 text-sm text-red-600">{productsError} <button type="button" className="underline" onClick={reloadProducts}>Thử lại</button></div>}
                 <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 md:gap-5">
                   {featured.map((product) => (
                     <Link
@@ -239,14 +248,14 @@ export default function Home() {
                       className="group flex min-w-0 flex-col items-start"
                     >
                       <div className="mb-3 aspect-square w-full overflow-hidden rounded-[13px] bg-[#F0EEED] lg:rounded-[20px]">
-                        <img
-                          src={productVisuals[product.id].image}
+                        {product.image ? <img
+                          src={product.image}
                           alt={product.name}
                           width={295}
                           height={298}
                           loading="lazy"
-                          className="size-full object-contain transition-transform duration-500 group-hover:scale-110"
-                        />
+                          className="size-full object-cover object-center transition-transform duration-500 group-hover:scale-110"
+                        /> : <div className="flex size-full items-center justify-center text-sm text-black/50">Chưa có ảnh</div>}
                       </div>
                       <h3 className="text-base font-bold xl:text-xl">
                         {product.name}
@@ -289,6 +298,7 @@ export default function Home() {
                 >
                   GÓI TẬP DÀNH CHO BẠN
                 </h2>
+                {planResource.error&&<p role="alert" className="mb-4 text-sm text-red-600">{planResource.error}</p>}
                 <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 md:gap-5">
                   {packages.map((plan) => (
                     <Link
@@ -312,9 +322,7 @@ export default function Home() {
                           </span>
                         )}
                         <span className={`rounded-full bg-white px-4 py-2 text-sm ${plan.image ? "absolute bottom-3 right-3" : ""}`}>
-                          {plan.sessions
-                            ? `${plan.sessions} buổi`
-                            : `${plan.months} tháng`}
+                          {plan.duration}
                         </span>
                       </div>
                       <h3 className="text-base font-bold xl:text-xl">

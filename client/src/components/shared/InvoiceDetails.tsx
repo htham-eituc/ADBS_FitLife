@@ -1,3 +1,6 @@
+import { useLocation } from "react-router";
+import { useActiveMember } from "@/data/member-characters";
+import { member as demoMember } from "@/data/member";
 // Adapted to the official TailAdmin Single Invoice demo layout using existing UI primitives.
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { member, money, formatDate, type Invoice } from "@/data/member";
+import { money, formatDate, type Invoice } from "@/data/member";
 
 export default function InvoiceDetails({
   selected,
@@ -27,6 +30,9 @@ export default function InvoiceDetails({
   selected: Invoice | null;
   onClose: () => void;
 }) {
+  const activeMember = useActiveMember();
+  const { pathname } = useLocation();
+  const member = pathname.startsWith("/member/") ? activeMember : demoMember;
   const paid = selected?.status === "Đã thanh toán";
   return (
     <Dialog

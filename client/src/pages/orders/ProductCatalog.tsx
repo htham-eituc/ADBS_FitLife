@@ -51,14 +51,16 @@ export type CatalogProduct = {
   type: string;
   price: number;
   stock?: number;
-  image?: string;
+  available?: boolean;
+  stockLabel?: string;
+  image?: string | null;
   duration?: string;
 };
 function CatalogImage({ product, className }: { product: CatalogProduct; className: string }) {
-  const image = product.image || productVisuals[product.id]?.image;
+  const image = product.image === undefined ? productVisuals[product.id]?.image : product.image;
   const Icon = product.type === "Gói dịch vụ" ? DumbbellsIcon : BoxIcon;
   return image ? (
-    <img src={image} alt={product.name} width={320} height={320} loading="lazy" className={cn(className, product.type === "Gói dịch vụ" && "object-cover object-center")} />
+    <img src={image} alt={product.name} width={320} height={320} loading="lazy" className={cn(className, "object-cover object-center")} />
   ) : (
     <div className={`${className} flex flex-col items-center justify-center gap-3 bg-gray-100 p-3 text-black`}>
       <Icon aria-hidden="true" className="size-8" />
@@ -82,7 +84,9 @@ export default function ProductCatalog({
   canAdd,
   getAvailableQuantity,
   onAdd,
+  branchName = homeBranch.name,
 }: {
+  branchName?: string;
   products: CatalogProduct[];
   discountPercent: number;
   tier: string;
@@ -167,7 +171,7 @@ export default function ProductCatalog({
           titleClassName="font-bold"
           action={
             <Badge size="sm" color="primary">
-              {homeBranch.name}
+              {branchName}
             </Badge>
           }
         >
@@ -221,7 +225,7 @@ export default function ProductCatalog({
                   aria-label={`Xem chi tiết ${product.name}`}
                   onClick={() => selectProduct(product)}
                 >
-                  <CatalogImage product={product} className="aspect-square w-full object-contain transition-transform duration-500 group-hover:scale-110" />
+                  <CatalogImage product={product} className="aspect-square w-full transition-transform duration-500 group-hover:scale-110" />
                 </Button>
                 <CardHeader className="px-0 pt-3 pb-2">
                   <CardTitle className="line-clamp-2 text-base font-bold xl:text-xl">
@@ -251,7 +255,7 @@ export default function ProductCatalog({
                   </CardDescription>
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge
-                      status={product.stock === undefined ? "Đang bán" : product.stock > 0 ? "Còn hàng" : "Hết hàng"}
+                      status={product.stockLabel ?? (product.stock === undefined ? "Đang bán" : product.stock > 0 ? "Còn hàng" : "Hết hàng")}
                     />
                     <CardDescription className="text-xs">
                       {product.stock === undefined ? product.duration : `Còn ${product.stock}`}
@@ -309,7 +313,7 @@ export default function ProductCatalog({
           {selected && (
             <>
               <DialogHeader className="flex-row items-center gap-4 pr-8">
-                <CatalogImage product={selected} className="size-24 shrink-0 rounded-lg border border-gray-200 object-contain sm:size-28" />
+                <CatalogImage product={selected} className="size-24 shrink-0 rounded-lg border border-gray-200 sm:size-28" />
                 <div className="min-w-0 space-y-2">
                   <DialogTitle className="text-base">{selected.name}</DialogTitle>
                   <CardTitle className="mb-0 text-2xl font-bold text-brand-600">
@@ -329,7 +333,7 @@ export default function ProductCatalog({
                     </div>
                   )}
                   <ProductRating productId={selected.id} />
-                  <CardDescription>{selected.stock === undefined ? selected.duration : `Kho: ${selected.stock}`}</CardDescription>
+                  <CardDescription>{selected.stockLabel ?? (selected.stock === undefined ? selected.duration : `Kho: ${selected.stock}`)}</CardDescription>
                 </div>
               </DialogHeader>
               <Separator />
@@ -338,7 +342,7 @@ export default function ProductCatalog({
                   aria-hidden="true"
                   className="size-5 shrink-0 text-brand-500"
                 />
-                <CardDescription>Nhận tại {homeBranch.name}</CardDescription>
+                <CardDescription>Nhận tại {branchName}</CardDescription>
               </div>
               <Separator />
               <Field className="flex-row flex-wrap items-center justify-between gap-3">

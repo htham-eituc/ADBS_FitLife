@@ -1,203 +1,113 @@
-import { useState } from "react";
+import { useState } from 'react';
+import { useSearchParams } from 'react-router';
+import type { Receipt, Options } from '@/api/catalog';
+import type { Product } from '@/api/products';
+import { useResource } from '@/hooks/use-resource';
+import { useActiveBranch, selectBranch } from '@/data/active-branch';
+import { money } from '@/data/member';
+import { BranchSelect, ResourceState } from '@/components/shared/CatalogForm';
+import { PageHeading, InfoTable, InfoCell } from '@/components/shared/MemberPage';
+import { SectionCard } from '@/components/shared/StaffPage';
+import { Button } from '@/components/ui/button';
 import {
-  InfoCell,
-  InfoTable,
-  PageHeading,
-} from "@/components/shared/MemberPage";
-import SketchDialog from "@/components/shared/SketchDialog";
-import { SectionCard, SelectField } from "@/components/shared/StaffPage";
-import { Button } from "@/components/ui/button";
-import { CardDescription } from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { TableRow } from "@/components/ui/table";
-import { InboxIcon } from "@/icons/inbox";
-import { XIcon } from "@/icons/x";
-import {
-  homeBranch,
-  products,
-  receiptTotal,
-  stockReceipts,
-  type StockReceipt,
-} from "@/data/branch";
-import { formatDate, isoDate, money } from "@/data/member";
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+} from '@/components/ui/dialog';
+import StockReceiptEditor from './StockReceiptEditor';
 
-type DraftLine = { product: string; quantity: number; cost: number };
-const PRODUCT_NAMES = products
-  .filter((item) => item.status === "Đang bán")
-  .map((item) => item.name);
+function receiptTotal(receipt: Receipt) {
+  return receipt.lines.reduce((sum, line) => sum + line.quantity * line.import_price, 0);
+}
 
 export default function StockReceipts() {
-  const [open, setOpen] = useState(false);
-  const [viewing, setViewing] = useState<StockReceipt | null>(null);
-  const [product, setProduct] = useState(PRODUCT_NAMES[0]);
-  const [quantity, setQuantity] = useState(1);
-  const [cost, setCost] = useState(0);
-  const [lines, setLines] = useState<DraftLine[]>([]);
-  const invalid = quantity <= 0 || cost <= 0;
+  const branch = useActiveBranch();
+  const [params, setParams] = useSearchParams();
+  const options = useResource<Options>('/catalog/options');
+  const products = useResource<Product[]>('/products');
+  const receipts = useResource<Receipt[]>('/stock-receipts?branch_id=' + branch);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [viewingReceipt, setViewingReceipt] = useState<Receipt | null>(null);
+
+  const productId = Number(params.get('product_id'));
+  const presetProductId = Number.isInteger(productId) && productId > 0 && productId <= 2147483647 ? productId : 0;
+  const loading = options.loading || receipts.loading || products.loading;
+  const error = options.error || receipts.error || products.error;
+
+  function reload() {
+    options.reload();
+    receipts.reload();
+    products.reload();
+  }
+
+  function closeEditor() {
+    setEditorOpen(false);
+    if (params.has('product_id')) {
+      const next = new URLSearchParams(params);
+      next.delete('product_id');
+      setParams(next, { replace: true });
+    }
+  }
 
   return (
     <div className="space-y-6">
       <PageHeading
         title="Nhập hàng"
-        description={`Phiếu nhập sản phẩm vào kho ${homeBranch.name}.`}
+        description="Quản lý phiếu nhập hàng theo chi nhánh."
         action={
-          <Button onClick={() => setOpen(true)}>
-            <InboxIcon className="size-5" />
+          <Button disabled={!options.data || !products.data} onClick={() => setEditorOpen(true)}>
             Lập phiếu nhập
           </Button>
         }
       />
-      <SectionCard
-        title="Phiếu nhập gần đây"
-        description="Phiếu hợp lệ có hiệu lực ngay khi gửi, không cần quản lý duyệt; tồn kho được cộng theo từng dòng."
-      >
-        <InfoTable
-          headers={[
-            "Phiếu",
-            "Ngày nhập",
-            "Người lập",
-            "Số dòng",
-            "Giá trị nhập",
-            "",
-          ]}
-        >
-          {stockReceipts.map((receipt) => (
-            <TableRow key={receipt.id}>
-              <InfoCell>{receipt.id}</InfoCell>
-              <InfoCell>{formatDate(receipt.date)}</InfoCell>
-              <InfoCell>{receipt.staff}</InfoCell>
+      <BranchSelect branches={options.data?.branches ?? []} value={branch} onChange={selectBranch} />
+      <ResourceState loading={loading} error={error} onRetry={reload} />
+
+      <SectionCard title="Phiếu nhập đã xác nhận">
+        <InfoTable headers={['Mã phiếu', 'Chi nhánh', 'Ngày nhập', 'Người lập', 'Số dòng', 'Giá trị', 'Thao tác']}>
+          {(receipts.data ?? []).map(receipt => (
+            <tr key={receipt.receipt_id} data-receipt-id={receipt.receipt_id}>
+              <InfoCell>{receipt.receipt_id}</InfoCell>
+              <InfoCell>{receipt.branch_name}</InfoCell>
+              <InfoCell>{new Date(receipt.received_at).toLocaleString('vi-VN')}</InfoCell>
+              <InfoCell>{receipt.staff_name}</InfoCell>
               <InfoCell>{receipt.lines.length}</InfoCell>
               <InfoCell>{money(receiptTotal(receipt))}</InfoCell>
               <InfoCell>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setViewing(receipt)}
-                >
-                  Xem
-                </Button>
+                <Button size="sm" variant="outline" onClick={() => setViewingReceipt(receipt)}>Xem</Button>
               </InfoCell>
-            </TableRow>
+            </tr>
           ))}
         </InfoTable>
       </SectionCard>
 
-      <SketchDialog
-        open={open}
-        onOpenChange={setOpen}
-        title="Lập phiếu nhập"
-        description={`${homeBranch.name} - ${formatDate(isoDate(0))}`}
-        actionLabel="Gửi phiếu nhập"
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_6rem_8rem]">
-          <SelectField
-            label="Sản phẩm"
-            value={product}
-            options={PRODUCT_NAMES}
-            onChange={setProduct}
-          />
-          <Field>
-            <FieldLabel htmlFor="receipt-qty">Số lượng</FieldLabel>
-            <Input
-              id="receipt-qty"
-              type="number"
-              min={1}
-              value={quantity}
-              onChange={(event) => setQuantity(Number(event.target.value))}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="receipt-cost">Đơn giá nhập</FieldLabel>
-            <Input
-              id="receipt-cost"
-              type="number"
-              min={0}
-              step={1000}
-              value={cost}
-              onChange={(event) => setCost(Number(event.target.value))}
-            />
-          </Field>
-        </div>
-        <Button
-          variant="outline"
-          disabled={invalid}
-          onClick={() => {
-            setLines((current) => [...current, { product, quantity, cost }]);
-            setQuantity(1);
-            setCost(0);
-          }}
-        >
-          Thêm dòng
-        </Button>
-        {lines.length > 0 && (
-          <InfoTable
-            headers={["Sản phẩm", "Số lượng", "Đơn giá", "Thành tiền", ""]}
-          >
-            {lines.map((line, index) => (
-              <TableRow key={`${line.product}-${index}`}>
-                <InfoCell>{line.product}</InfoCell>
+      {(editorOpen || presetProductId > 0) && options.data && products.data && (
+        <StockReceiptEditor
+          options={options.data}
+          products={products.data}
+          preset={presetProductId}
+          onClose={closeEditor}
+        />
+      )}
+
+      <Dialog open={!!viewingReceipt} onOpenChange={open => { if (!open) setViewingReceipt(null); }}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Phiếu nhập #{viewingReceipt?.receipt_id}</DialogTitle>
+            <DialogDescription>{viewingReceipt?.branch_name} — {viewingReceipt?.staff_name}</DialogDescription>
+          </DialogHeader>
+          <InfoTable headers={['Mã sản phẩm', 'Sản phẩm', 'Số lượng', 'Giá nhập', 'Thành tiền']}>
+            {viewingReceipt?.lines.map(line => (
+              <tr key={line.line_no}>
+                <InfoCell>{line.product_id}</InfoCell>
+                <InfoCell>{line.product_name}</InfoCell>
                 <InfoCell>{line.quantity}</InfoCell>
-                <InfoCell>{money(line.cost)}</InfoCell>
-                <InfoCell>{money(line.quantity * line.cost)}</InfoCell>
-                <InfoCell>
-                  <Button
-                    size="icon-xs"
-                    variant="ghost"
-                    aria-label={`Bỏ dòng ${line.product}`}
-                    onClick={() =>
-                      setLines((current) =>
-                        current.filter((_, i) => i !== index),
-                      )
-                    }
-                  >
-                    <XIcon className="size-4" />
-                  </Button>
-                </InfoCell>
-              </TableRow>
+                <InfoCell>{money(line.import_price)}</InfoCell>
+                <InfoCell>{money(line.quantity * line.import_price)}</InfoCell>
+              </tr>
             ))}
           </InfoTable>
-        )}
-        {invalid && (
-          <CardDescription>
-            Số lượng và đơn giá nhập phải lớn hơn 0.
-          </CardDescription>
-        )}
-      </SketchDialog>
-
-      <SketchDialog
-        open={!!viewing}
-        onOpenChange={(value) => {
-          if (!value) setViewing(null);
-        }}
-        title={viewing ? `Phiếu nhập ${viewing.id}` : "Phiếu nhập"}
-      >
-        {viewing && (
-          <>
-            <CardDescription>
-              {formatDate(viewing.date)} - {viewing.staff} - {homeBranch.name}
-            </CardDescription>
-            <InfoTable
-              headers={["Sản phẩm", "Số lượng", "Đơn giá nhập", "Thành tiền"]}
-            >
-              {viewing.lines.map((line) => (
-                <TableRow key={line.product}>
-                  <InfoCell>{line.product}</InfoCell>
-                  <InfoCell>{line.quantity}</InfoCell>
-                  <InfoCell>{money(line.cost)}</InfoCell>
-                  <InfoCell>{money(line.quantity * line.cost)}</InfoCell>
-                </TableRow>
-              ))}
-            </InfoTable>
-            <CardDescription>
-              Tổng giá trị:{" "}
-              <strong className="text-gray-800">
-                {money(receiptTotal(viewing))}
-              </strong>
-            </CardDescription>
-          </>
-        )}
-      </SketchDialog>
+          <p className="text-xs text-black/60">Phiếu đã cộng kho. Điều chỉnh số lượng thực tế tại màn hình Tồn kho.</p>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
