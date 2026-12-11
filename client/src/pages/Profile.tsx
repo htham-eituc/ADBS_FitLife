@@ -1,3 +1,4 @@
+import { useActiveMember } from "@/data/member-characters";
 import InfoList from "@/components/shared/InfoList";
 import { TierIcon } from "@/icons/tier";
 import { tierColor } from "@/data/tiers";
@@ -23,10 +24,10 @@ import { Separator } from "@/components/ui/separator";
 import { UserIcon } from "@/icons/user";
 import { PencilIcon } from "@/icons/pencil";
 import { PageIcon } from "@/icons/page";
-import { member } from "@/data/member";
 import InfoField from "@/components/shared/InfoField";
 
 export default function Profile() {
+  const member = useActiveMember()!;
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get("tab") === "plans" ? "plans" : "info";
   const setTab = (value: string) => {

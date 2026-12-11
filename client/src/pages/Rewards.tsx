@@ -1,3 +1,4 @@
+import { useActiveMember } from "@/data/member-characters";
 import { TierIcon } from "@/icons/tier";
 import { PageHeading } from "@/components/shared/MemberPage";
 import {
@@ -10,10 +11,11 @@ import { Progress } from "@/components/ui/progress-bar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { CheckIcon } from "@/icons/check";
-import { member, money, invoices, formatDate } from "@/data/member";
+import { money, invoices, formatDate } from "@/data/member";
 import { TIERS as tiers } from "@/data/tiers";
 
 export default function Rewards() {
+  const member = useActiveMember()!;
   const currentTier =
     tiers.find((tier) => tier.name === member.tier) ?? tiers[0];
   const nextTier = tiers.find((tier) => tier.threshold > member.spending);

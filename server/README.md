@@ -24,7 +24,16 @@ server/
     └── validators/                # Pure request-data validation rules
 ```
 
-For a request, the flow is `route → validation middleware → controller → service → repository`; the response returns through the controller. Services should not depend on Express, and repositories should not decide HTTP status codes. Add new resource files to the corresponding layer rather than growing `app.js`.
+For a request, the flow is `route → validation middleware → controller → service → repository`; the response returns through the controller. Services should not depend on Express, and repositories should not decide HTTP status codes.
+
+Product, Inventory and Catalog use explicit named controller/service functions,
+matching the staff module from the server refactor. Invoice request validation
+and phone normalization stay outside repositories. Invoice payment calls
+`inventoryRepository.getProductForSale` and `deductStockInTransaction` with its
+existing SQL transaction: stock, payment and invoice status commit or roll back
+together. There is no standalone stock-deduction endpoint.
+
+Add new resource files to the corresponding layer rather than growing `app.js`.
 
 ## 1. Local Development Architecture
 
@@ -132,3 +141,110 @@ Each member runs an independent copy of `FitLifeHubDB` on their own computer.
 - Keep performance benchmarks reproducible by documenting the dataset, SQL queries, and optimization settings.
 
 **Important:** Git synchronizes source code and SQL scripts, not the actual database contents. Pulling the repository does not automatically update your local SQL Server database.
+
+## Product and Inventory
+
+The current UI scope is Product Catalog and Inventory. Manager Catalog opens Products directly. Sales has Stock receipts and Inventory. Branch selection remains available for stock by location. Added Branch, Service/package and Amenity management screens stay hidden.
+
+### Dependencies
+
+Keep the existing refactor style: route -> validator -> controller -> service -> repository -> mssql. Services use explicit async functions and map database errors to AppError; repositories contain parameterized SQL. The original app.js export and inline listen startup remain in place.
+
+| Module | Route | Controller | Service | Repository | Validator |
+| --- | --- | --- | --- | --- | --- |
+| Product | productRoutes.js | productController.js | productService.js | productRepository.js | productValidator.js |
+| Inventory | inventoryRoutes.js | inventoryController.js | inventoryService.js | inventoryRepository.js | inventoryValidator.js |
+
+validationRules.js shares pure field checks. Product creation inserts the catalog row and one zero-quantity STOCK row for every branch in the same transaction (QT01/QT05). Receiving is a separate Inventory operation. transaction.js handles commit/rollback. Product/Inventory do not depend on the hidden catalog service/controller/error wrapper.
+
+### Database and startup
+
+Only migration 001 and 002 are required; see ../database/migrations/README.md. 002 adds images/generated IDs, including receipt IDs. Receipt/stock consistency is handled in the repository transaction using the original tables; no audit table, threshold columns or request keys are required.
+
+The active local server/.env and server/.env.product-test point to fitline_hub_test. The previous default config is retained locally in the ignored server/.env.before-product-fix file; FitLifeHubDB itself is unchanged. Use a database with migration 002 applied: the current Product API reads image_url. On another machine copy .env.product-test.example, fill local credentials and keep it out of Git. The SQL login needs Product/Stock/receipt CRUD, SELECT on referenced tables and UPDATE on ProductIdSequence/StockReceiptIdSequence. The application is a role-switching demo, not an authentication system.
+
+From the root, with Node 22+:
+
+```powershell
+npm run dev:product
+```
+
+React runs on localhost:5173; API on port 4000. Vite proxies /api and /uploads. Do not start a second instance if this app already uses those ports.
+
+### API and behavior
+
+- GET/POST /api/products; GET/PUT/DELETE /api/products/:productId. GET accepts branch_id and returns real stock/reference counts. Creation only accepts product fields and initializes real zero-stock rows at every branch. It does not create a receipt; receive goods separately from Stock receipts.
+- POST /api/products/image accepts raw JPG/PNG/WebP bytes, up to 5 MB. Files are stored in server/uploads/products (gitignored); keep them across restarts. The DB stores the returned URL. HTTP(S)/site-relative URLs are also accepted.
+- GET /api/catalog/options returns branch/staff choices; this existing URL is owned by Inventory.
+- GET /api/inventory?branch_id=... returns stock for that branch. PUT /api/inventory/:branchId/:productId accepts quantity and expected_quantity. Stock rows stay present at quantity zero; there is no stock-delete endpoint.
+- GET /api/stock-receipts with optional branch_id; POST accepts branch_id, staff_id and distinct product lines containing product_id, quantity, import_price. Each successful submission creates a receipt and adds stock in one transaction. Staff must be assigned to the selected branch.
+
+No history/threshold/correction screens or retry-key API are included. Products with positive stock, receipt or invoice history remain protected from deletion; stop selling instead. A never-used product may be deleted together with its initialized zero-stock rows in one transaction. The storefront shows selling items and real branch quantities; zero/missing stock is out of stock without a separate not-received label. Existing member checkout remains the frontend order demo.
+
+### Data and verification
+
+Seeds are separate from migrations and never run automatically at startup. Seed 002 uses the original UI products. Seed 003 only synchronizes the optional service catalog. User-created data is preserved.
+
+```powershell
+npm test
+npm run test:products:db -w server
+npm run test:inventory:db -w server
+npm run build -w client
+npm run lint -w client
+```
+
+There are 55 validation cases, 11 Product DB tests and 9 basic Inventory DB tests. SQL suites explicitly require fitline_hub_test, use only disposable records and clean those records up. They exercise CRUD/images, real zero-stock initialization across every branch, separate receipts, multi-line rollback, staff assignment, integer limits, adjustments and stale quantities. Tests also verify that zero stock cannot be removed and deletion of a referenced product rolls back without losing its stock rows. A separate clean-schema check also verified the API using only 001 + sample seed 001 + 002.
+
+Specification reference: the supplied FitLife logical-design report, QT01 (report page 4), QT05 (page 9) and stock constraints (page 29), requires one STOCK row per branch/product initialized to zero. Creating a new Branch is outside this change; its future implementation must also initialize zero stock for all products. QT03 payment/invoice processing and deduction after successful payment remain a separate, unfinished backend module.
+
+
+## Payment confirmation and stock availability
+
+The selected member's database phone identifies their invoices. Local role-play
+profiles do not create MEMBER records. A profile without a matching database phone
+cannot submit an order; its member profile must be created by the member module.
+The invoice discount uses the database member's tier, not the local demo tier.
+
+- POST /api/invoices creates a persisted `Chờ thanh toán` invoice after checking
+  branch status, product status, current prices and stock. It does not reserve stock.
+- GET /api/invoices?member_phone=... lists member orders; `branch_id` filters staff
+  invoices. GET /api/invoice-members supplies real database member choices.
+- POST /api/invoices/:id/confirm-payment takes `method` (`Tiền mặt` or `Chuyển khoản`),
+  `expected_total` and `expected_prices` (line_no/unit_price). This records the
+  employee's confirmation; it does not connect to banks or verify money transfer.
+- Changed prices return `price_changed` and the updated invoice without posting
+  payment or stock, so the employee can review the new amount and confirm again.
+- Confirmation locks the invoice and branch stock in one transaction, records the
+  payment, subtracts stock, issues purchased plans and updates points/spending.
+  Repeated confirmation of a paid invoice returns `already_paid` without posting
+  again. Insufficient stock, a stopped product or a closed branch rejects payment.
+  Any error rolls back the whole payment. Paid invoices have no edit/delete API.
+
+Existing databases: run only the marked `BEGIN payment setup` block at the end of
+migration 002. It adds generated ID defaults to four existing tables and adds
+`Chuyển khoản` to the invoice method constraint. Existing rows/keys and previous
+simulated-payment fixtures are preserved. Do not rerun the full 001/002 migration
+on an already configured database.
+
+For a restricted SQL app user, a database administrator must grant the following
+object permissions (replace `[app_user]` with the actual database user). These are
+in addition to the existing Product/Inventory permissions; no database-wide role,
+ALTER permission or DELETE permission is needed for the application.
+
+```sql
+GRANT SELECT ON dbo.MEMBER TO [app_user];
+GRANT SELECT ON dbo.TIER TO [app_user];
+GRANT SELECT ON dbo.WORK_ASSIGNMENT TO [app_user];
+GRANT SELECT, INSERT, UPDATE ON dbo.INVOICE TO [app_user];
+GRANT SELECT, INSERT, UPDATE ON dbo.INVOICE_LINE TO [app_user];
+GRANT SELECT, INSERT ON dbo.PRODUCT_LINE TO [app_user];
+GRANT SELECT, INSERT ON dbo.PLAN_LINE TO [app_user];
+GRANT SELECT, INSERT ON dbo.PAYMENT_TXN TO [app_user];
+GRANT SELECT, INSERT ON dbo.MEMBER_PLAN TO [app_user];
+GRANT SELECT, INSERT ON dbo.POINT_TRANSACTION TO [app_user];
+GRANT SELECT, INSERT, UPDATE ON dbo.MEMBER_YEAR_STAT TO [app_user];
+GRANT UPDATE ON OBJECT::dbo.InvoiceIdSequence TO [app_user];
+GRANT UPDATE ON OBJECT::dbo.PaymentTxnIdSequence TO [app_user];
+GRANT UPDATE ON OBJECT::dbo.PointTransactionIdSequence TO [app_user];
+GRANT UPDATE ON OBJECT::dbo.MemberPlanIdSequence TO [app_user];
+```

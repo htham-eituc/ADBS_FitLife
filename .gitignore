@@ -15,3 +15,6 @@ coverage/
 
 *.log
 .DS_Store
+!server/.env.product-test.example
+
+/server/uploads/

@@ -1,100 +1,82 @@
-import { StatCard } from "@/components/shared/StaffPage";
-import { useState } from "react";
-import {
-  InfoCell,
-  InfoTable,
-  PageHeading,
-} from "@/components/shared/MemberPage";
-import { SectionCard, StatusBadge } from "@/components/shared/StaffPage";
-import { CardDescription } from "@/components/ui/card";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import { TableRow } from "@/components/ui/table";
-import { SearchIcon } from "@/icons/search";
-import { homeBranch, products, stockStatus } from "@/data/branch";
-import { money } from "@/data/member";
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { catalogApi, type InventoryRow, type Options } from '@/api/catalog';
+import { useResource } from '@/hooks/use-resource';
+import { useActiveBranch, selectBranch } from '@/data/active-branch';
+import { BranchSelect, CatalogForm, CatalogField, ResourceState } from '@/components/shared/CatalogForm';
+import { PageHeading, InfoTable, InfoCell } from '@/components/shared/MemberPage';
+import { SectionCard, StatusBadge } from '@/components/shared/StaffPage';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+
+function AdjustmentEditor({ item, onClose }: {
+  item: InventoryRow;
+  onClose: () => void;
+}) {
+  const [quantity, setQuantity] = useState(item.quantity);
+
+  async function save() {
+    await catalogApi.adjust(item.branch_id, item.product_id, {
+      quantity,
+      expected_quantity: item.quantity,
+    });
+    onClose();
+  }
+
+  return (
+    <CatalogForm
+      actionLabel="Lưu điều chỉnh"
+      title="Điều chỉnh tồn kho"
+      description={item.name + ' — số lượng hiện tại: ' + item.quantity}
+      onClose={onClose}
+      onSave={save}
+    >
+        <CatalogField label="Số lượng thực tế sau kiểm kê" id="inventory-quantity">
+          <Input id="inventory-quantity" type="number" min={0} max={2147483647}
+            step={1} required value={quantity} onChange={event => setQuantity(Number(event.target.value))} />
+        </CatalogField>
+      <p className="text-xs text-black/60">Nhập thêm hàng bằng phiếu nhập. Điều chỉnh dùng để cập nhật số lượng thực tế sau kiểm kê.</p>
+    </CatalogForm>
+  );
+}
 
 export default function Inventory() {
-  const [query, setQuery] = useState("");
-  const q = query.trim().toLocaleLowerCase("vi");
-  const rows = products.filter((item) =>
-    [item.id, item.name, item.type]
-      .join(" ")
-      .toLocaleLowerCase("vi")
-      .includes(q),
+  const branch = useActiveBranch();
+  const navigate = useNavigate();
+  const options = useResource<Options>('/catalog/options');
+  const resource = useResource<InventoryRow[]>('/inventory?branch_id=' + branch);
+  const [query, setQuery] = useState('');
+  const [editor, setEditor] = useState<InventoryRow | null>(null);
+  const rows = (resource.data ?? []).filter(product =>
+    (product.name + ' ' + product.category).toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi'))
   );
-  const selling = products.filter((item) => item.status === "Đang bán");
 
   return (
     <div className="space-y-6">
-      <PageHeading
-        title="Tồn kho"
-        description={`Số lượng tồn theo sản phẩm tại ${homeBranch.name}.`}
-      />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <StatCard label="Sản phẩm đang bán" value={selling.length} />
-        <StatCard
-          label="Hết hàng"
-          value={selling.filter((item) => item.stock === 0).length}
-          hint="Không bán được cho đến khi nhập thêm"
-        />
-      </div>
-      <SectionCard
-        title="Tồn kho theo sản phẩm"
-        action={
-          <InputGroup className="h-10 sm:w-72">
-            <InputGroupAddon align="inline-start">
-              <SearchIcon className="size-5 text-gray-400" />
-            </InputGroupAddon>
-            <InputGroupInput
-              placeholder="Tìm sản phẩm..."
-              aria-label="Tìm sản phẩm"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </InputGroup>
-        }
-      >
-        <InfoTable
-          headers={[
-            "Mã",
-            "Sản phẩm",
-            "Loại",
-            "Giá bán",
-            "Tồn kho",
-            "Tình trạng",
-          ]}
-        >
-          {rows.map((item) => (
-            <TableRow key={item.id}>
-              <InfoCell>{item.id}</InfoCell>
-              <InfoCell>{item.name}</InfoCell>
-              <InfoCell>{item.type}</InfoCell>
-              <InfoCell>{money(item.price)}</InfoCell>
-              <InfoCell>
-                <span className="font-semibold">{item.stock}</span>
-              </InfoCell>
-              <InfoCell>
-                <StatusBadge
-                  status={
-                    item.status === "Ngừng bán"
-                      ? "Ngừng bán"
-                      : stockStatus(item.stock)
-                  }
-                />
-              </InfoCell>
-            </TableRow>
+      <PageHeading title="Tồn kho" description="Theo dõi số lượng sản phẩm theo từng chi nhánh."
+        action={<Button onClick={() => navigate('/sales/stock-receipts')}>Nhập hàng</Button>} />
+      <BranchSelect branches={options.data?.branches ?? []} value={branch} onChange={selectBranch} />
+      <ResourceState loading={resource.loading || options.loading} error={resource.error || options.error}
+        onRetry={() => { resource.reload(); options.reload(); }} />
+      <SectionCard title="Sản phẩm tại chi nhánh" description={options.data?.branches.find(item => item.branch_id === branch)?.name}>
+        <Input aria-label="Tìm sản phẩm tồn kho" placeholder="Tìm tên hoặc loại sản phẩm"
+          value={query} onChange={event => setQuery(event.target.value)} className="mb-4" />
+        <InfoTable headers={['Mã', 'Sản phẩm', 'Loại', 'Số lượng', 'Tồn kho', 'Trạng thái bán', 'Thao tác']}>
+          {rows.map(item => (
+            <tr key={item.product_id} data-stock-product={item.product_id}>
+              <InfoCell>{item.product_id}</InfoCell><InfoCell>{item.name}</InfoCell>
+              <InfoCell>{item.category}</InfoCell><InfoCell>{item.quantity}</InfoCell>
+              <InfoCell><StatusBadge status={item.quantity === 0 ? 'Hết hàng' : 'Còn hàng'} /></InfoCell>
+              <InfoCell><StatusBadge status={item.status} /></InfoCell>
+              <InfoCell><div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => navigate('/sales/stock-receipts?product_id=' + item.product_id)}>Nhập hàng</Button>
+                <Button size="sm" variant="outline" disabled={!item.has_stock} onClick={() => setEditor(item)}>Điều chỉnh</Button>
+              </div></InfoCell>
+            </tr>
           ))}
         </InfoTable>
-        <CardDescription>
-          Tồn kho gắn theo cặp chi nhánh – sản phẩm và không được âm. Số tồn
-          tăng khi phiếu nhập được gửi và giảm khi hóa đơn có sản phẩm được
-          thanh toán.
-        </CardDescription>
       </SectionCard>
+      {editor && <AdjustmentEditor item={editor} onClose={() => setEditor(null)} />}
     </div>
   );
 }
