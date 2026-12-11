@@ -1,3 +1,4 @@
+import MemberAccountDropdown from "./MemberAccountDropdown";
 import { ACCOUNTS } from "@/data/accounts";
 import { roleLabel, type Role } from "@/layouts/navigation";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -16,6 +17,7 @@ type ProfileDropdownProps = {
 };
 
 export default function ProfileDropdown({ role }: ProfileDropdownProps) {
+  if (role === "member") return <MemberAccountDropdown />;
   const account = ACCOUNTS[role];
   return (
     <DropdownMenu>

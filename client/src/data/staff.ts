@@ -1,4 +1,4 @@
-import { formatDate, isoDate, member } from "./member";
+import { formatDate, isoDate } from "./member";
 
 const today = new Date();
 const monthLabel = (offset: number) => {
@@ -15,42 +15,12 @@ export const PAYROLL_PERIODS = [
 
 export const teachingSessions = [
   {
-    id: "LH2201",
-    date: isoDate(0),
-    time: "08:00",
-    member: member.name,
-    branch: "Chi nhánh Quận 1",
-    plan: "PT 10 buổi – còn 8",
-    status: "Chờ xác nhận",
-    note: "",
-  },
-  {
-    id: "LH2202",
-    date: isoDate(0),
-    time: "18:00",
-    member: member.name,
-    branch: "Chi nhánh Quận 1",
-    plan: "PT 10 buổi – còn 8",
-    status: "Đã đặt",
-    note: "",
-  },
-  {
     id: "LH2206",
     date: isoDate(0),
     time: "20:00",
     member: "Trương Mỹ Duyên",
     branch: "Chi nhánh Quận 1",
     plan: "PT 10 buổi – còn 9",
-    status: "Đã đặt",
-    note: "",
-  },
-  {
-    id: "LH2205",
-    date: isoDate(2),
-    time: "18:00",
-    member: member.name,
-    branch: "Chi nhánh Quận 1",
-    plan: "PT 10 buổi – còn 8",
     status: "Đã đặt",
     note: "",
   },
@@ -62,16 +32,6 @@ export const teachingSessions = [
     branch: "Chi nhánh Quận 1",
     plan: "PT 20 buổi – còn 14",
     status: "Đã đặt",
-    note: "",
-  },
-  {
-    id: "LH2198",
-    date: isoDate(-2),
-    time: "18:00",
-    member: member.name,
-    branch: "Chi nhánh Quận 1",
-    plan: "PT 10 buổi",
-    status: "Đã hoàn thành",
     note: "",
   },
   {

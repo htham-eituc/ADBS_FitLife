@@ -8,7 +8,7 @@ import SavedInvoiceDetails from '@/components/shared/SavedInvoiceDetails';
 import { Button } from '@/components/ui/button';
 import { money, formatDate } from '@/data/member';
 export default function Billing() {
-  const member=useActiveMember();
+  const member=useActiveMember()!;
   const invoices=useResource<Invoice[]>('/invoices?member_phone='+encodeURIComponent(member.phone.replace(/[\s.-]/g,'')));
   const [selected,setSelected]=useState<Invoice|null>(null);
   return <div className="space-y-6">

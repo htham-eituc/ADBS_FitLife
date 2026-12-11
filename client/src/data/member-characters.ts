@@ -1,30 +1,20 @@
-import { useSyncExternalStore } from "react";
-import { member } from "./member";
-import { TIERS } from "./tiers";
+import { useEffect, useSyncExternalStore } from "react";
+import { memberApi, memberCode, type Member, type MemberInput } from "../api/members";
 
-export type MemberTier = (typeof TIERS)[number]["name"];
-export type MemberCharacter = typeof member;
-const STORAGE_KEY = "fitlife.member-characters.v1";
-const ACTIVE_KEY = "fitlife.active-member.v1";
-export const DEFAULT_MEMBER_ID = member.id;
-const initialCharacters: MemberCharacter[] = [{ ...member }];
-const isCharacter = (value: unknown): value is MemberCharacter => {
-  if (!value || typeof value !== "object") return false;
-  const item = value as Record<string, unknown>;
-  return ["id", "name", "email", "phone", "branch", "tier"].every((key) => typeof item[key] === "string")
-    && ["points", "spending", "year"].every((key) => typeof item[key] === "number" && Number.isFinite(item[key]));
+export type MemberCharacter = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  branch: string;
+  tier: string;
+  points: number;
+  spending: number;
+  year: number;
 };
-function readCharacters(): MemberCharacter[] {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
-    if (Array.isArray(saved) && saved.length && saved.every(isCharacter)
-      && new Set(saved.map((item) => item.id)).size === saved.length) {
-      return [...initialCharacters, ...saved.filter((item) => item.id !== DEFAULT_MEMBER_ID)];
-    }
-  } catch { /* Use the demo character when storage is unavailable or invalid. */ }
-  return initialCharacters;
-}
-let characters = readCharacters();
+const ACTIVE_KEY = "fitlife.active-member.v2";
+let characters: MemberCharacter[] = [];
+let loadState = { loading: true, error: "" };
 let activeId: string | null = null;
 try { activeId = sessionStorage.getItem(ACTIVE_KEY); } catch { /* Selection still works in memory. */ }
 const listeners = new Set<() => void>();
@@ -33,9 +23,60 @@ const subscribe = (listener: () => void) => {
   return () => { listeners.delete(listener); };
 };
 const notify = () => listeners.forEach((listener) => listener());
-export const getActiveMember = () => characters.find((item) => item.id === activeId) ?? characters[0];
+let pending: Promise<void> | null = null;
+let revision = 0;
+
+function toCharacter(profile: Member): MemberCharacter {
+  return {
+    id: memberCode(profile.member_id),
+    name: profile.full_name,
+    email: profile.email,
+    phone: profile.phone,
+    branch: "Chưa có chi nhánh đăng ký",
+    tier: profile.tier_name,
+    points: profile.year_points,
+    spending: profile.year_spending,
+    year: new Date().getFullYear(),
+  };
+}
+
+export function refreshMemberCharacters(): Promise<void> {
+  if (pending) return pending;
+  const requestRevision = revision;
+  loadState = { loading: true, error: "" };
+  notify();
+  pending = memberApi.list().then((profiles) => {
+    // A create response received during this request is newer than the list.
+    if (requestRevision !== revision) return;
+    characters = profiles.map(toCharacter);
+    notify();
+  }).catch((cause) => {
+    loadState = { loading: false, error: cause instanceof Error ? cause.message : "Không tải được danh sách hội viên." };
+    throw cause;
+  }).finally(() => {
+    pending = null;
+    loadState = { ...loadState, loading: false };
+    notify();
+  });
+  return pending;
+}
+
+function useMemberRefresh() {
+  useEffect(() => {
+    const refresh = () => { void refreshMemberCharacters().catch(() => { /* The picker shows loading errors. */ }); };
+    refresh();
+    window.addEventListener("fitlife:members-changed", refresh);
+    return () => window.removeEventListener("fitlife:members-changed", refresh);
+  }, []);
+}
+
+export const getActiveMember = () => characters.find((item) => item.id === activeId) ?? characters[0] ?? null;
 export function useActiveMember() {
+  useMemberRefresh();
   return useSyncExternalStore(subscribe, getActiveMember);
+}
+export function useMemberLoadState() {
+  return useSyncExternalStore(subscribe, () => loadState);
 }
 export function useMemberCharacters() {
   return useSyncExternalStore(subscribe, () => characters);
@@ -46,28 +87,11 @@ export function selectMemberCharacter(id: string) {
   try { sessionStorage.setItem(ACTIVE_KEY, id); } catch { /* Keep the in-memory selection. */ }
   notify();
 }
-export function createMemberCharacter(name: string, details?: { email: string; phone: string; branch: string; tier: MemberTier }) {
-  const trimmedName = name.trim();
-  if (!trimmedName || trimmedName.length > 80) throw new Error("Tên nhân vật cần từ 1 đến 80 ký tự.");
-  if (characters.some((item) => item.name.toLocaleLowerCase("vi") === trimmedName.toLocaleLowerCase("vi"))) {
-    throw new Error("Tên nhân vật đã tồn tại. Bạn chọn tên khác nhé.");
-  }
-  if (details && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email.trim())
-    || !/^(?:\+84|0)[0-9]{9,10}$/.test(details.phone.replace(/[\s.-]/g, ""))
-    || !details.branch.trim())) {
-    throw new Error("Vui lòng nhập email, số điện thoại và chi nhánh hợp lệ.");
-  }
-  const tier = details?.tier ?? TIERS[0].name;
-  if (!TIERS.some((item) => item.name === tier)) {
-    throw new Error("Hạng hội viên không hợp lệ.");
-  }
-  const character: MemberCharacter = { ...member, ...(details ? {
-    email: details.email.trim(), phone: details.phone.trim(), branch: details.branch.trim(),
-  } : {}), tier, id: "HV-" + crypto.randomUUID(), name: trimmedName };
-  const next = [...characters, character];
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); }
-  catch { throw new Error("Không lưu được nhân vật. Hãy cho phép trình duyệt lưu dữ liệu rồi thử lại."); }
-  characters = next;
+export async function createMemberCharacter(input: MemberInput) {
+  const profile = await memberApi.create(input);
+  const character = toCharacter(profile);
+  revision += 1;
+  characters = [character, ...characters.filter((item) => item.id !== character.id)];
   notify();
   return character;
 }

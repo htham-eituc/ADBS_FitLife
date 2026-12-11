@@ -24,7 +24,7 @@ import {
   members,
   ptBookings,
 } from "@/data/front-desk";
-import { formatDate, isoDate, member, visits } from "@/data/member";
+import { formatDate, isoDate } from "@/data/member";
 import {
   revenuePeriodSamples,
   checkinSlots,
@@ -52,15 +52,6 @@ export default function BranchReports() {
         in: row.in,
         out: row.out,
       })),
-    ...(picked.id === member.id
-      ? visits.map((row) => ({
-          key: row.date,
-          date: row.date,
-          branch: row.branch,
-          in: row.start,
-          out: row.end,
-        }))
-      : []),
   ];
   const memberSessions = ptBookings.filter((row) => row.member === picked.name);
   const revenueRows = revenuePeriodSamples[period];

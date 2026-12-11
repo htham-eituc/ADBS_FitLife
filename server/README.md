@@ -200,9 +200,16 @@ Specification reference: the supplied FitLife logical-design report, QT01 (repor
 
 ## Payment confirmation and stock availability
 
-The selected member's database phone identifies their invoices. Local role-play
-profiles do not create MEMBER records. A profile without a matching database phone
-cannot submit an order; its member profile must be created by the member module.
+The selected member's database phone identifies their invoices. The navbar member
+picker loads profiles from GET /api/members and registers new members through
+POST /api/members, using the same usp_CreateMember procedure as the front desk.
+Migration 003 and its documented procedure/view permissions are required. Only database members are selectable; the frontend demo account has been removed.
+Old browser-only profiles are not imported. When no saved selection exists, the
+first member returned by the API is used; an empty database shows the member picker
+instead of a fabricated profile.
+Registration requires name, phone, email, national ID, gender and birth date. Tier,
+points and spending come from the database; the member schema has no registration
+branch field. Only the selected account ID is kept in sessionStorage.
 The invoice discount uses the database member's tier, not the local demo tier.
 
 - POST /api/invoices creates a persisted `Chờ thanh toán` invoice after checking
