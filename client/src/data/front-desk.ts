@@ -1,28 +1,11 @@
-import { isoDate, member } from "./member";
+import { isoDate } from "./member";
 
 import { TIERS } from "./tiers";
 export { TIERS, tierColor } from "./tiers";
-type TierName = (typeof TIERS)[number]["name"];
 export const tierDiscount = (tier: string) =>
   TIERS.find((item) => item.name === tier)?.discount ?? 0;
 
 export const members = [
-  {
-    id: member.id,
-    name: member.name,
-    phone: member.phone,
-    email: member.email,
-    idCard: "079xxxxxx001",
-    cardCode: "QR-HV0001",
-    gender: "Nữ",
-    birthday: "2002-05-14",
-    registered: isoDate(-30),
-    tier: member.tier as TierName,
-    spending: member.spending,
-    plans: "Gym 3 tháng, PT 10 buổi, Vé Spa",
-    status: "Còn hiệu lực",
-    lastVisit: isoDate(0),
-  },
   {
     id: "HV0002",
     name: "Nguyễn Minh Khang",
@@ -173,17 +156,6 @@ export const counterInvoices = [
     status: "Chờ thanh toán",
   },
   {
-    id: "HD0003",
-    date: isoDate(-1),
-    time: "19:10",
-    member: member.name,
-    staff: "Trần Thu Hà",
-    item: "Gia hạn Gym 3 tháng",
-    amount: 3000000,
-    method: "—",
-    status: "Chờ thanh toán",
-  },
-  {
     id: "HD0105",
     date: isoDate(-1),
     time: "08:45",
@@ -259,16 +231,6 @@ export const checkins = [
     manualReason: "Quên check-out lượt trước, đóng lượt cũ",
   },
   {
-    id: "LV9010",
-    memberId: member.id,
-    member: member.name,
-    gate: "Cửa 1",
-    in: "07:48",
-    out: "09:10",
-    manualBy: null,
-    manualReason: null,
-  },
-  {
     id: "LV9008",
     memberId: "HV0008",
     member: "Trương Mỹ Duyên",
@@ -303,24 +265,6 @@ export const checkins = [
 export const TRAINERS = ["HLV Minh (mẫu)", "HLV An (mẫu)", "HLV Trang (mẫu)"];
 export const ptBookings = [
   {
-    id: "LH2201",
-    date: isoDate(0),
-    time: "08:00",
-    member: member.name,
-    trainer: "HLV Minh (mẫu)",
-    plan: "PT 10 buổi",
-    status: "Chờ xác nhận",
-  },
-  {
-    id: "LH2202",
-    date: isoDate(0),
-    time: "18:00",
-    member: member.name,
-    trainer: "HLV Minh (mẫu)",
-    plan: "PT 10 buổi",
-    status: "Đã đặt",
-  },
-  {
     id: "LH2203",
     date: isoDate(0),
     time: "19:00",
@@ -339,15 +283,6 @@ export const ptBookings = [
     status: "Đã đặt",
   },
   {
-    id: "LH2205",
-    date: isoDate(2),
-    time: "18:00",
-    member: member.name,
-    trainer: "HLV Minh (mẫu)",
-    plan: "PT 10 buổi",
-    status: "Đã đặt",
-  },
-  {
     id: "LH2199",
     date: isoDate(-1),
     time: "17:00",
@@ -355,15 +290,6 @@ export const ptBookings = [
     trainer: "HLV An (mẫu)",
     plan: "PT 20 buổi",
     status: "Hủy",
-  },
-  {
-    id: "LH2198",
-    date: isoDate(-2),
-    time: "18:00",
-    member: member.name,
-    trainer: "HLV Minh (mẫu)",
-    plan: "PT 10 buổi",
-    status: "Đã hoàn thành",
   },
 ];
 export type PtBooking = (typeof ptBookings)[number];

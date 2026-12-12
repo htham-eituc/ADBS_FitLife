@@ -1,5 +1,5 @@
-import { useActiveMember } from "./data/member-characters";
-import { useEffect, type ComponentType } from "react";
+import { useActiveMember, useMemberLoadState } from "./data/member-characters";
+import { useEffect, useState, type ComponentType } from "react";
 import {
   Link,
   Navigate,
@@ -13,6 +13,7 @@ import { APP_ROUTES, ROLE_BASE_PATHS, getRoleHomePath, getPagePath } from "./lay
 import { Button } from "./components/ui/button";
 import { Card, CardDescription, CardTitle } from "./components/ui/card";
 import MainLayout from "./layouts/MainLayout";
+import MemberAccountPicker from "./components/layout/MemberAccountPicker";
 import { ROLES, type PageId } from "./layouts/navigation";
 import Home from "./pages/Home";
 import Schedule from "./pages/Schedule";
@@ -70,6 +71,8 @@ const PAGES: Record<PageId, ComponentType> = {
 function ApplicationLayout() {
   const { pathname } = useLocation();
   const activeMember = useActiveMember();
+  const memberState = useMemberLoadState();
+  const [pickerOpen, setPickerOpen] = useState(false);
   const navigate = useNavigate();
   const normalizedPath = pathname.replace(/\/+$/, "").toLowerCase() || "/";
   const current = APP_ROUTES.find((route) => route.path === normalizedPath);
@@ -86,7 +89,16 @@ function ApplicationLayout() {
       page={current.page}
       onRoleChange={(role) => navigate(getRoleHomePath(role))}
     >
-      <Outlet key={current.role === "member" ? activeMember.id : current.role} />
+      {current.role === "member" && !activeMember ? (
+        <Card className="space-y-4 p-6">
+          <CardTitle>{memberState.loading ? "Đang tải hội viên…" : "Chưa có tài khoản hội viên"}</CardTitle>
+          <CardDescription role={memberState.error ? "alert" : "status"}>
+            {memberState.error || (memberState.loading ? "Vui lòng chờ trong giây lát." : "Chọn hoặc tạo hội viên để tiếp tục.")}
+          </CardDescription>
+          {!memberState.loading && <Button onClick={() => setPickerOpen(true)}>Chọn hội viên</Button>}
+        </Card>
+      ) : <Outlet key={current.role === "member" ? activeMember?.id : current.role} />}
+      {pickerOpen && <MemberAccountPicker onClose={() => setPickerOpen(false)} />}
     </MainLayout>
   );
 }

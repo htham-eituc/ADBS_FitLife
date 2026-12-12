@@ -19,17 +19,6 @@ export const money = (value: number) =>
   new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
     value,
   );
-export const member = {
-  id: "HV0001",
-  name: "Meo Meo",
-  email: "demo@fitlife.example",
-  phone: "0900 000 001",
-  branch: "Chi nhánh Quận 1",
-  tier: "Gold",
-  points: 240,
-  spending: 24000000,
-  year: today.getFullYear(),
-};
 export const plans = [
   {
     id: "GYM01",
@@ -83,8 +72,8 @@ export const invoices = [
   },
 ];
 export const visits = [
-  { date: isoDate(-1), branch: member.branch, start: "17:45", end: "19:10" },
-  { date: isoDate(-2), branch: member.branch, start: "17:50", end: "19:15" },
+  { date: isoDate(-1), branch: "Chi nhánh Quận 1", start: "17:45", end: "19:10" },
+  { date: isoDate(-2), branch: "Chi nhánh Quận 1", start: "17:50", end: "19:15" },
   {
     date: isoDate(-4),
     branch: "Chi nhánh Quận 3",

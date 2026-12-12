@@ -1,14 +1,12 @@
 import type { Role } from "@/layouts/navigation";
-import { member } from "./member";
 import { homeBranch } from "./branch";
 
 const HOME_BRANCH = homeBranch.name;
 
 export const ACCOUNTS: Record<
-  Role,
+  Exclude<Role, "member">,
   { name: string; email: string; branch: string }
 > = {
-  member: { name: member.name, email: member.email, branch: member.branch },
   reception: {
     name: "Trần Thu Hà",
     email: "le.tan@fitlife.example",
