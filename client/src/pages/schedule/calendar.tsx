@@ -27,16 +27,14 @@ import {
 import type { CalendarEvent } from "./types";
 import CalendarViewSelect from "./view-selector";
 
-import { INITIAL_EVENTS } from "./data";
 import { CalendarIcon } from "@/icons/calendar";
 
-export default function Calendar({ onBook }: { onBook: () => void }) {
+export default function Calendar({ onBook, events, onSelect }: { onBook?: () => void; events: CalendarEvent[]; onSelect?: (event: CalendarEvent) => void }) {
   const locale = "vi-VN";
   const dataDayClass = (today: boolean) =>
     today
       ? "text-title-sm font-semibold text-brand-500"
       : "text-title-sm font-semibold text-gray-800";
-  const events = INITIAL_EVENTS;
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(
     null,
   );
@@ -54,6 +52,7 @@ export default function Calendar({ onBook }: { onBook: () => void }) {
   const handleEventClick = (info: EventClickInfo) => {
     const event = events.find((item) => item.id === info.event.id);
     if (event) {
+      if (onSelect) { onSelect(event); return; }
       setSelectedEvent(event);
       setIsOpen(true);
     }
@@ -118,7 +117,7 @@ export default function Calendar({ onBook }: { onBook: () => void }) {
           headerToolbar={{
             start: "prev today next title",
             center: "",
-            end: "addEventButton",
+            end: onBook ? "addEventButton" : "",
           }}
           headerToolbarClass="sticky top-0! z-20! bg-white flex-wrap! flex-row! items-center justify-between gap-3 sm:gap-4 [padding-inline:16px]! sm:[padding-inline:24px]! pt-4 sm:pt-6 pb-3 sm:pb-4"
           toolbarTitleClass="first-letter:uppercase text-base! sm:text-lg! font-semibold! text-gray-800"

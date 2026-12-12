@@ -34,7 +34,7 @@ import Teaching from "./pages/trainer/Teaching";
 import TrainerReviews from "./pages/trainer/TrainerReviews";
 import TrainerPayslip from "./pages/trainer/TrainerPayslip";
 import Catalog from "./pages/manager/Catalog";
-import Staff from "./pages/manager/Staff";
+import Staff from "./pages/director/Staff";
 import Payroll from "./pages/manager/Payroll";
 import BranchReports from "./pages/manager/BranchReports";
 import SystemReports from "./pages/director/SystemReports";
@@ -133,6 +133,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      <Route path="/admin/staff" element={<LegacyMemberRedirect to={getPagePath('director', 'staff')} />} />
       {ROLES.filter(({ id }) => id !== "gate").map(({ id }) => (
         <Route
           key={id}
