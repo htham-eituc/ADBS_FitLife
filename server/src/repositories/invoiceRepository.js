@@ -31,12 +31,13 @@ async function getMembers(phone = null) {
   return result.recordset;
 }
 
-async function getInvoices({ branchId = null, memberPhone = null, invoiceId = null } = {}) {
+async function getInvoices({ branchId = null, memberPhone = null, invoiceId = null, from = null, to = null, status = null } = {}) {
   const pool = await poolPromise;
   const result = await pool.request()
     .input('branch', sql.Int, branchId)
     .input('phone', sql.VarChar(20), memberPhone)
     .input('id', sql.Int, invoiceId)
+    .input('from', sql.Date, from).input('to', sql.Date, to).input('status', sql.NVarChar(20), status)
     .query(`
       SELECT
         i.invoice_id, i.member_id, i.branch_id, i.staff_id, i.applied_tier_id,
@@ -58,7 +59,10 @@ async function getInvoices({ branchId = null, memberPhone = null, invoiceId = nu
       ) totals
       WHERE (@branch IS NULL OR i.branch_id = @branch)
         AND (@phone IS NULL OR m.phone = @phone)
-        AND (@id IS NULL OR i.invoice_id = @id);
+        AND (@id IS NULL OR i.invoice_id = @id)
+        AND (@from IS NULL OR i.created_at >= @from)
+        AND (@to IS NULL OR i.created_at < DATEADD(day,1,@to))
+        AND (@status IS NULL OR i.status = @status);
 
       SELECT * FROM #invoices ORDER BY invoice_id DESC;
 

@@ -12,6 +12,7 @@ procedures; files under `../seeds/` are separate, optional development data.
 | 005 | `005_branch_management.sql` | Branch management and service assignments |
 | 006 | `006_service_images.sql` | Default service images |
 | 007 | `007_service_descriptions.sql` | Service and amenity descriptions |
+| 008 | `008_billing_reports.sql` | Billing and reporting indexes |
 
 ## Fresh database setup
 
@@ -116,6 +117,13 @@ Adds generated branch IDs and `usp_SaveBranch`, `usp_SetBranchServices` and
 staff or PT records. This migration can be rerun to update its procedures;
 sequence/default creation is guarded. Existing rows and indexes are preserved.
 
+Older versions of migration 001 created BRANCH_AMENITY without `quantity`.
+Migration 005 adds the missing column and initializes existing assignments to 1.
+Review these quantities in the catalog because the old schema did not store
+counts. Existing quantities are unchanged if the column is already present.
+If 005 previously failed with `Invalid column name 'quantity'`, rerun the entire
+updated 005 script; then continue with 006 and 007. Do not rerun 001 or 004.
+
 Restricted users need EXECUTE on the three procedures and SELECT on BRANCH,
 BRANCH_PHONE, ACCESS_GATE, WORK_ASSIGNMENT, PT_APPOINTMENT, CHECKIN, SERVICE_PLAN
 and vw_MemberPlanStatus. Catalog endpoints also require SELECT/INSERT/UPDATE/DELETE
@@ -133,6 +141,16 @@ Existing nonempty image URLs are preserved. This script can be rerun.
 
 ## 007: Service and amenity descriptions
 
+Adds nullable `description` columns to SERVICE and AMENITY if an older schema
+does not have them. If 007 failed with `Invalid column name 'description'`,
+rerun the entire updated script; existing description columns are preserved.
+
 Updates known original seed descriptions and earlier generated descriptions for
 the five services and ten sample amenities. It preserves user-edited text,
 amenity names, images, assignments and plans. This script can be rerun.
+
+## 008: Billing and reporting indexes
+
+Run `008_billing_reports.sql` after 001-007. It adds indexes for paid-invoice
+reporting, member invoice history, and points history. It can be rerun and does
+not change payment, inventory, plan activation or tier rules.

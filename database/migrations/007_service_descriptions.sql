@@ -1,9 +1,23 @@
 /* Short service/amenity copy for the member catalog. Apply after 001-006.
    Upgrade NULL/blank, original seed text or the exact earlier generated copy.
    Preserve custom descriptions, names, images, assignments and plans.
-   Safe to rerun; no seed, schema or index changes. */
+   Adds missing description columns on older schemas. Safe to rerun. */
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
+-- Compile the updates in a separate batch after upgrading older schemas.
+BEGIN TRY
+    BEGIN TRANSACTION;
+    IF COL_LENGTH('dbo.SERVICE', 'description') IS NULL
+        ALTER TABLE dbo.SERVICE ADD description NVARCHAR(300) NULL;
+    IF COL_LENGTH('dbo.AMENITY', 'description') IS NULL
+        ALTER TABLE dbo.AMENITY ADD description NVARCHAR(300) NULL;
+    COMMIT TRANSACTION;
+END TRY
+BEGIN CATCH
+    IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;
+GO
 BEGIN TRY
     BEGIN TRANSACTION;
     UPDATE s SET description=d.description

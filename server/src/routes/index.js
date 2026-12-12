@@ -11,6 +11,7 @@ const ptRoutes = require('./ptRoutes');
 
 const router = express.Router();
 
+router.use(require('./reportRoutes'));
 router.use(healthRoutes);
 router.use(productRoutes);
 router.use(inventoryRoutes);
