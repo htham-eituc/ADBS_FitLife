@@ -49,7 +49,7 @@ It is not a performance or concurrency test dataset.
 
 ## 002: Images and generated IDs
 
-Only migrations 001 and 002 are required. The previous experimental migrations 003 through 006 have been removed; their inventory history, thresholds and cross-table service extensions are not part of the current Product/Inventory scope.
+Migrations 001 and 002 establish the Product/Inventory schema. Apply the current module migrations documented below as needed; the removed experimental inventory migrations are not required.
 
 002 adds nullable image_url columns to PRODUCT, SERVICE and SERVICE_PLAN, plus database-generated defaults for Product, Service, Amenity, ServicePlan and StockReceipt keys. Existing IDs and foreign keys stay valid. New application inserts omit these IDs. It also checks nonblank catalog names and basic image URL shape. It does not create a new inventory table. It fills only missing branch/product stock pairs with quantity zero, preserving existing quantities. Seed 002 does the same after adding catalog products.
 
@@ -101,6 +101,8 @@ sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -i database/migrations/003_
 A restricted application user also needs `GRANT EXECUTE ON dbo.usp_CreateMember`, `usp_UpdateMember`, `usp_DeleteMember` and `usp_RefreshMemberPlanStatus`, plus `GRANT SELECT ON dbo.vw_MemberSummary` and `dbo.vw_MemberPlanStatus`.
 
 ## 004: Branch management
+
+Both `004_branch_management.sql` and `004_staff_pt.sql` are required for the combined application. They extend separate modules and can be applied in either order after 003. Run each script explicitly; do not treat their shared numeric prefix as a single migration.
 
 Apply `004_branch_management.sql` after 001-003. This adds generated branch IDs
 and three stored procedures: `usp_SaveBranch`, `usp_SetBranchServices` and
@@ -157,3 +159,10 @@ preserved. The script can be rerun safely and does not change indexes or schema.
 ```powershell
 sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/006_service_descriptions.sql
 ```
+## 004: Staff and PT
+
+Run `004_staff_pt.sql` once after 003. It adds generated staff and appointment IDs, an active-assignment index, staff and PT stored procedures. The server uses these procedures for changes that span records or require concurrency checks. Availability and commission inputs are read directly. An existing database must have no duplicate active assignments or duplicate non-cancelled slots for the same member plan before the new indexes are created.
+
+The trainer marks a booked session complete after its end time. The procedure deducts one PT session and records completion in one transaction. Cancellation leaves the session balance unchanged. Transfers or departures with upcoming booked sessions are rejected until those appointments are handled. The current application has no authentication; the trainer ID supplied to completion identifies the trainer for the selected appointment but is not proof of login.
+
+Restricted application users need `EXECUTE` on `usp_CreateStaff`, `usp_UpdateStaff`, `usp_TransferStaff`, `usp_EndStaffAssignment`, `usp_DeleteStaff`, `usp_CreatePtAppointment`, `usp_CancelPtAppointment`, `usp_CompletePtAppointment`, and `usp_ReviewTrainer`, plus read access to the staff, branch, plan, appointment, review, and commission tables used by the endpoints. The commission-rate editor also needs update and insert access to `COMMISSION_RATE`.

@@ -10,4 +10,10 @@ async function createStaff(req, res) {
   return res.status(201).json(staff);
 }
 
-module.exports = { getStaff, createStaff };
+const getOne=async(req,res)=>res.json(await staffService.getOne(Number(req.params.id)));
+const history=async(req,res)=>res.json(await staffService.getHistory(Number(req.params.id)));
+const update=async(req,res)=>res.json(await staffService.updateStaff(Number(req.params.id),req.body));
+const transfer=async(req,res)=>res.json(await staffService.transfer(Number(req.params.id),req.body));
+const end=async(req,res)=>res.json(await staffService.endAssignment(Number(req.params.id),req.body.end_date));
+const remove=async(req,res)=>{await staffService.remove(Number(req.params.id));res.status(204).end();};
+module.exports = { getStaff, createStaff,getOne,history,update,transfer,end,remove };

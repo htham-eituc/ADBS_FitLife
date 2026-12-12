@@ -1,94 +1,34 @@
-﻿import SketchDialog from "@/components/shared/SketchDialog";
-import FormSelect from "@/components/shared/FormSelect";
-import { FormInput, SelectField } from "@/components/shared/StaffPage";
-import { CardDescription } from "@/components/ui/card";
-import { BRANCH_NAMES } from "@/data/branch";
-import { members } from "@/data/front-desk";
-import {
-  firstPtSlot,
-  getPtAvailability,
-  type PtSlotSelection,
-} from "@/data/pt-availability";
-import { isoDate } from "@/data/member";
+import {useEffect,useState} from 'react';
+import FormDialog from '@/components/shared/FormDialog';
+import {ptApi,type Slot} from '@/api/staff-pt';
+import {memberApi,type Member,type MemberPlan} from '@/api/members';
+import {request} from '@/api/http';
+import {useActiveMember} from '@/data/member-characters';
+import {useActiveBranch} from '@/data/active-branch';
+import type {PtSlotSelection} from '@/data/pt-availability';
 
-export default function BookingDialog({
-  open,
-  onOpenChange,
-  selection,
-  onSelectionChange,
-  forMember = false,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  selection: PtSlotSelection;
-  onSelectionChange: (selection: PtSlotSelection) => void;
-  forMember?: boolean;
-}) {
-  const trainers = getPtAvailability(selection.branch, selection.date);
-  const times =
-    trainers.find((row) => row.trainer === selection.trainer)?.slots ?? [];
-  return (
-    <SketchDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={forMember ? "Đặt lịch PT hộ hội viên" : "Đặt lịch PT"}
-      actionLabel="Xác nhận đặt lịch"
-    >
-      {forMember && (
-        <FormSelect
-          label="Hội viên"
-          options={members.map((item) => `${item.id} - ${item.name}`)}
-        />
-      )}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <SelectField
-          label="Chi nhánh"
-          value={selection.branch}
-          options={BRANCH_NAMES}
-          onChange={(branch) =>
-            onSelectionChange(firstPtSlot(branch, selection.date))
-          }
-        />
-        <FormInput
-          id="booking-date"
-          label="Ngày tập"
-          type="date"
-          min={isoDate()}
-          max={isoDate(14)}
-          value={selection.date}
-          onChange={(e) =>
-            onSelectionChange(firstPtSlot(selection.branch, e.target.value))
-          }
-        />
-        <SelectField
-          label="Huấn luyện viên"
-          value={selection.trainer || "Không có HLV trống"}
-          options={
-            trainers.length
-              ? trainers.map((row) => row.trainer)
-              : ["Không có HLV trống"]
-          }
-          onChange={(trainer) => {
-            const row = trainers.find((item) => item.trainer === trainer);
-            if (row)
-              onSelectionChange({ ...selection, trainer, time: row.slots[0] });
-          }}
-        />
-        <SelectField
-          label="Giờ bắt đầu"
-          value={selection.time || "Không có giờ trống"}
-          options={times.length ? times : ["Không có giờ trống"]}
-          onChange={(time) => {
-            if (times.includes(time)) onSelectionChange({ ...selection, time });
-          }}
-        />
-      </div>
-      <FormSelect label="Gói PT" options={["PT 10 buổi - Còn 8 buổi"]} />
-      {!times.length && (
-        <CardDescription role="status">
-          Chọn chi nhánh hoặc ngày khác để xem giờ trống.
-        </CardDescription>
-      )}
-    </SketchDialog>
-  );
+const today=()=>new Date().toLocaleDateString('sv-SE');
+export default function BookingDialog({open,onOpenChange,forMember=false,onBooked}:{open:boolean;onOpenChange:(open:boolean)=>void;selection?:PtSlotSelection;onSelectionChange?:(selection:PtSlotSelection)=>void;forMember?:boolean;onBooked?:()=>void}){
+ const active=useActiveMember(),activeBranch=useActiveBranch();
+ const [branches,setBranches]=useState<{branch_id:number;name:string}[]>([]),[branch,setBranch]=useState(activeBranch),[date,setDate]=useState(today()),[slots,setSlots]=useState<Slot[]>([]);
+ const [members,setMembers]=useState<Member[]>([]),[member,setMember]=useState(0),[plans,setPlans]=useState<MemberPlan[]>([]),[plan,setPlan]=useState(0),[trainer,setTrainer]=useState(0),[time,setTime]=useState('');
+ const [error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const [slotKey,setSlotKey]=useState(''),[planKey,setPlanKey]=useState('');
+ useEffect(()=>{if(!open)return;let current=true;ptApi.availability(branch,date).then(rows=>{if(!current)return;setSlots(rows);setTrainer(rows[0]?.trainer_id??0);setTime(rows[0]?.start_time??'');setSlotKey(`${branch}/${date}`);}).catch(e=>{if(current)setError(e.message);});return()=>{current=false;};},[open,branch,date]);
+ useEffect(()=>{if(!open)return;request<{branch_id:number;name:string}[]>('/pt/branches').then(setBranches).catch(e=>setError(e.message));if(forMember)memberApi.list().then(rows=>{setMembers(rows);setMember(rows[0]?.member_id??0);}).catch(e=>setError(e.message));else Promise.resolve().then(()=>setMember(active?Number(active.id.replace(/\D/g,'')):0));},[open,forMember,active]);
+ useEffect(()=>{if(!open||!member)return;let current=true;memberApi.plans(member).then(rows=>{if(!current)return;const eligible=rows.filter(p=>p.plan_type==='Gói PT'&&p.start_date<=date&&(p.remaining_sessions??0)>0&&(!p.end_date||p.end_date>=date));setPlans(eligible);setPlan(eligible[0]?.member_plan_id??0);setPlanKey(`${member}/${date}`);}).catch(e=>{if(current)setError(e.message);});return()=>{current=false;};},[open,member,date]);
+ const trainers=[...new Map(slots.map(s=>[s.trainer_id,s.trainer_name])).entries()];
+ const times=slots.filter(s=>s.trainer_id===trainer);
+ const ready=slotKey===`${branch}/${date}`&&planKey===`${member}/${date}`;
+ const book=async()=>{if(busy||!ready||!plan||!trainer||!time)return;setBusy(true);setError('');try{await ptApi.book({member_plan_id:plan,trainer_id:trainer,branch_id:branch,appt_date:date,start_time:time});onOpenChange(false);onBooked?.();window.dispatchEvent(new Event('fitlife:pt-changed'));}catch(e){setError(e instanceof Error?e.message:'Không đặt được lịch.');}finally{setBusy(false);}};
+ return <FormDialog open={open} onOpenChange={value=>{if(!busy)onOpenChange(value);}} title={forMember?'Đặt lịch PT hộ hội viên':'Đặt lịch PT'} actionLabel="Xác nhận đặt lịch" onSubmit={event=>{event.preventDefault();void book();}} submitting={busy} submitDisabled={!ready||!plan||!trainer||!time}>
+ {error&&<p role="alert" className="text-red-600">{error}</p>}
+ {forMember&&<label>Hội viên<select className="block w-full rounded border p-2" value={member} onChange={e=>{setMember(Number(e.target.value));setPlan(0);setPlans([]);}}>{members.map(m=><option key={m.member_id} value={m.member_id}>{m.full_name}</option>)}</select></label>}
+ <label>Chi nhánh<select className="block w-full rounded border p-2" value={branch} onChange={e=>setBranch(Number(e.target.value))}>{branches.map(b=><option key={b.branch_id} value={b.branch_id}>{b.name}</option>)}</select></label>
+ <label>Ngày tập<input className="block w-full rounded border p-2" type="date" min={today()} value={date} onChange={e=>setDate(e.target.value)}/></label>
+ <label>Huấn luyện viên<select className="block w-full rounded border p-2" value={trainer} onChange={e=>{const id=Number(e.target.value);setTrainer(id);setTime(slots.find(s=>s.trainer_id===id)?.start_time??'');}}>{trainers.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+ <label>Giờ bắt đầu<select className="block w-full rounded border p-2" value={time} onChange={e=>setTime(e.target.value)}>{times.map(s=><option key={s.start_time}>{s.start_time}</option>)}</select></label>
+ <label>Gói PT<select className="block w-full rounded border p-2" value={plan} onChange={e=>setPlan(Number(e.target.value))}>{plans.map(p=><option key={p.member_plan_id} value={p.member_plan_id}>{p.plan_name} – còn {p.remaining_sessions} buổi</option>)}</select></label>
+ {!plans.length&&<p>Hội viên chưa có gói PT còn hiệu lực.</p>}{!slots.length&&<p>Không có HLV trống ngày này.</p>}
+ </FormDialog>;
 }

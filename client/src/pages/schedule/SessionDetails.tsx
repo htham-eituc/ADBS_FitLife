@@ -82,13 +82,6 @@ export default function SessionDetails({ open, onOpenChange, event }: Props) {
           </>
         )}
         <DialogFooter>
-          <Button disabled>
-            {status === "Đã hoàn thành"
-              ? "Đánh giá HLV"
-              : status === "Chờ xác nhận"
-                ? "Xác nhận buổi tập"
-                : "Hủy lịch"}
-          </Button>
           <DialogClose render={<Button variant="outline" />}>Đóng</DialogClose>
         </DialogFooter>
       </DialogContent>

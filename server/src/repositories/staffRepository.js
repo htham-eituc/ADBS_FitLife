@@ -1,83 +1,44 @@
 const { sql, poolPromise } = require('../config/database');
-
-const STAFF_SELECT = `
-  SELECT
-    s.staff_id, s.full_name, s.phone,
-    w.position, w.branch_id, b.name AS branch_name,
-    CONVERT(CHAR(10), w.start_date, 23) AS start_date,
-    sal.base_salary
-  FROM dbo.STAFF s
-  JOIN dbo.WORK_ASSIGNMENT w ON w.staff_id = s.staff_id AND w.end_date IS NULL
-  JOIN dbo.BRANCH b ON b.branch_id = w.branch_id
-  OUTER APPLY (
-    SELECT TOP 1 h.base_salary
-    FROM dbo.SALARY_HISTORY h
-    WHERE h.staff_id = s.staff_id
-    ORDER BY h.effective_date DESC
-  ) sal
-`;
-
+const detailSql = `SELECT s.staff_id,s.full_name,s.phone,t.avg_rating,w.branch_id,b.name AS branch_name,w.position,
+ CONVERT(char(10),w.start_date,23) AS start_date,
+ (SELECT TOP 1 h.base_salary FROM dbo.SALARY_HISTORY h WHERE h.staff_id=s.staff_id ORDER BY h.effective_date DESC) AS base_salary
+ FROM dbo.STAFF s LEFT JOIN dbo.TRAINER t ON t.staff_id=s.staff_id
+ OUTER APPLY (SELECT TOP 1 * FROM dbo.WORK_ASSIGNMENT w WHERE w.staff_id=s.staff_id AND w.end_date IS NULL ORDER BY w.start_date DESC) w
+ LEFT JOIN dbo.BRANCH b ON b.branch_id=w.branch_id`;
+const req = async () => (await poolPromise).request();
+const idReq = async id => (await req()).input('staff_id',sql.Int,id);
 async function getStaff(branchId) {
-  const pool = await poolPromise;
-  const result = await pool.request()
-    .input('branch_id', sql.Int, branchId)
-    .query(`
-      ${STAFF_SELECT}
-      WHERE @branch_id IS NULL OR w.branch_id = @branch_id
-      ORDER BY s.staff_id
-    `);
-
-  return result.recordset;
+ const r=await (await req()).input('branch_id',sql.Int,branchId).query(`${detailSql} WHERE @branch_id IS NULL OR w.branch_id=@branch_id ORDER BY s.staff_id`);
+ return r.recordset;
 }
-
-async function createStaff(staff) {
-  const pool = await poolPromise;
-  const result = await pool.request()
-    .input('staff_id', sql.Int, staff.staff_id)
-    .input('full_name', sql.NVarChar(150), staff.full_name.trim())
-    .input('phone', sql.VarChar(20), staff.phone.trim())
-    .input('position', sql.NVarChar(30), staff.position)
-    .input('branch_id', sql.Int, staff.branch_id)
-    .input('start_date', sql.Date, staff.start_date)
-    .input('base_salary', sql.Decimal(19, 2), staff.base_salary)
-    .query(`
-      BEGIN TRY
-        BEGIN TRANSACTION;
-
-        -- Each branch can have only one active branch manager.
-        IF @position = N'Quản lý chi nhánh' AND EXISTS (
-          SELECT 1
-          FROM dbo.WORK_ASSIGNMENT WITH (UPDLOCK, HOLDLOCK)
-          WHERE branch_id = @branch_id
-            AND position = N'Quản lý chi nhánh'
-            AND end_date IS NULL
-        )
-          THROW 50001, N'Chi nhánh đã có quản lý', 1;
-
-        INSERT INTO dbo.STAFF (staff_id, full_name, phone)
-        VALUES (@staff_id, @full_name, @phone);
-
-        INSERT INTO dbo.WORK_ASSIGNMENT (staff_id, start_date, branch_id, position)
-        VALUES (@staff_id, @start_date, @branch_id, @position);
-
-        INSERT INTO dbo.SALARY_HISTORY (staff_id, effective_date, base_salary)
-        VALUES (@staff_id, @start_date, @base_salary);
-
-        IF @position = N'HLV'
-          INSERT INTO dbo.TRAINER (staff_id) VALUES (@staff_id);
-
-        COMMIT TRANSACTION;
-      END TRY
-      BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW;
-      END CATCH;
-
-      ${STAFF_SELECT}
-      WHERE s.staff_id = @staff_id;
-    `);
-
-  return result.recordset[0];
+async function getOne(id) {
+ const r=await (await idReq(id)).query(`${detailSql} WHERE s.staff_id=@staff_id`);
+ return r.recordset[0] ?? null;
 }
-
-module.exports = { getStaff, createStaff };
+async function getHistory(id) {
+ const r=await (await idReq(id)).query(`SELECT w.branch_id,b.name AS branch_name,w.position,CONVERT(char(10),w.start_date,23) AS start_date,CONVERT(char(10),w.end_date,23) AS end_date
+ FROM dbo.WORK_ASSIGNMENT w JOIN dbo.BRANCH b ON b.branch_id=w.branch_id WHERE w.staff_id=@staff_id ORDER BY w.start_date DESC;
+ SELECT CONVERT(char(10),effective_date,23) AS effective_date,base_salary FROM dbo.SALARY_HISTORY WHERE staff_id=@staff_id ORDER BY effective_date DESC`);
+ return {assignments:r.recordsets[0],salaries:r.recordsets[1]};
+}
+async function createStaff(v) {
+ const r=await (await req()).input('full_name',sql.NVarChar(150),v.full_name).input('phone',sql.VarChar(20),v.phone)
+ .input('branch_id',sql.Int,v.branch_id).input('position',sql.NVarChar(30),v.position)
+ .input('start_date',sql.Date,v.start_date).input('base_salary',sql.Decimal(19,2),v.base_salary).execute('dbo.usp_CreateStaff');
+ return getOne(r.recordset[0].staff_id);
+}
+async function updateStaff(id,v) {
+ await (await idReq(id)).input('full_name',sql.NVarChar(150),v.full_name).input('phone',sql.VarChar(20),v.phone)
+ .input('base_salary',sql.Decimal(19,2),v.base_salary ?? null).input('effective_date',sql.Date,v.effective_date ?? null).execute('dbo.usp_UpdateStaff');
+ return getOne(id);
+}
+async function transfer(id,v) {
+ await (await idReq(id)).input('branch_id',sql.Int,v.branch_id).input('position',sql.NVarChar(30),v.position).input('start_date',sql.Date,v.start_date).execute('dbo.usp_TransferStaff');
+ return getOne(id);
+}
+async function endAssignment(id,endDate) {
+ await (await idReq(id)).input('end_date',sql.Date,endDate).execute('dbo.usp_EndStaffAssignment');
+ return getOne(id);
+}
+async function remove(id) {await (await idReq(id)).execute('dbo.usp_DeleteStaff');}
+module.exports={getStaff,getOne,getHistory,createStaff,updateStaff,transfer,endAssignment,remove};

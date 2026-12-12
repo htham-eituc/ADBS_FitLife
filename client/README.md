@@ -99,8 +99,8 @@ The header role menu lists every actor from the process specification. Choosing 
 | Lễ tân | Members (search, register, edit, card/QR code), Point of sale (cash received for cash payments), Entry/exit with manual opening, PT bookings, Member care with viewer-chosen thresholds | QT02, QT03, QT06, QT07, QT11 |
 | Nhân viên bán hàng | Point of sale, Stock receipts, Inventory | QT03, QT05 |
 | Huấn luyện viên | Teaching schedule, Reviews, Payslip by branch | QT07, QT08, QT10 |
-| Quản lý chi nhánh | Catalog (branch, gates, packages, products), Staff (hiring, transfers, resignation), Payroll, Branch reports including a member's visit and PT history | QT01, QT09, QT10, QT11 |
-| Ban giám đốc | System reports, Tier thresholds | QT04, QT11 |
+| Quản lý chi nhánh | Catalog (branch, gates, packages, products), Payroll, Branch reports including a member's visit and PT history | QT01, QT10, QT11 |
+| Ban giám đốc | System reports, Staff (hiring, transfers, resignation), Tier thresholds | QT04, QT09, QT11 |
 | Cửa kiểm soát | Card/QR scan form and recent entries | QT06 |
 
 Fields shown on staff screens follow the ERD in the Phase 1 report (for example `CHECKIN.manual_by/manual_reason`, `PAYSLIP` with `PAYSLIP_COMMISSION` per branch, `WORK_ASSIGNMENT` for transfers). Business rules such as tier discounts, points, stock checks, check-in validation and PT overbooking are left to the database; the screens only collect input and show results, and saving actions stay disabled like the member screens. Threshold figures in the demo data are sample rows, not fixed rules.
@@ -125,8 +125,8 @@ Each screen has a browser URL, defined in `src/layouts/routes.ts`. Menu links, d
 | Reception | `/reception/members`, `/reception/pos`, `/reception/check-ins`, `/reception/pt-bookings`, `/reception/member-care` |
 | Sales | `/sales/pos`, `/sales/stock-receipts`, `/sales/inventory` |
 | Trainer | `/trainer/schedule`, `/trainer/reviews`, `/trainer/payslip` |
-| Branch manager | `/admin/catalog`, `/admin/staff`, `/admin/payroll`, `/admin/reports` |
-| Director | `/director/reports`, `/director/tiers` |
+| Branch manager | `/admin/catalog`, `/admin/payroll`, `/admin/reports` |
+| Director | `/director/reports`, `/director/staff`, `/director/tiers` |
 | Access gate | `/gate` |
 
 `/` redirects to `/member/schedule`. Role base URLs (`/member`, `/admin`, `/reception`, `/sales`, `/trainer`, `/director`) redirect to that role's first screen. Legacy member paths such as `/schedule` and `/plans` redirect to their `/member/...` equivalents, preserving query strings and fragments. Unknown URLs show a not-found screen.

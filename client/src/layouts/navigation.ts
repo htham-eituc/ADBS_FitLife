@@ -108,12 +108,12 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
   ],
   manager: [
     { page: "catalog", label: "Danh mục", Icon: BuildingIcon },
-    { page: "staff", label: "Nhân sự", Icon: UsersIcon },
     { page: "payroll", label: "Bảng lương", Icon: WalletIcon },
     { page: "branch-reports", label: "Báo cáo", Icon: ChartIcon },
   ],
   director: [
     { page: "system-reports", label: "Báo cáo", Icon: ChartIcon },
+    { page: "staff", label: "Nhân sự", Icon: UsersIcon },
     { page: "tiers", label: "Hạng hội viên", Icon: StarIcon },
   ],
   gate: [{ page: "gate", label: "Quét thẻ", Icon: DoorIcon }],
