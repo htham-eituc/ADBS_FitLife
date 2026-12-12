@@ -1,4 +1,4 @@
-/* Branch management. Apply after 001-003. No seed, gate/HR/PT writes or index changes.
+/* Branch management. Apply after 001-004. No seed, gate/HR/PT writes or index changes.
    Procedures own atomic branch configuration and service-removal checks.
    Branch status is selected directly; gate/HR/PT workflows remain independent. */
 SET ANSI_NULLS ON;
@@ -8,7 +8,7 @@ GO
 BEGIN TRY
     BEGIN TRANSACTION;
     IF OBJECT_ID('dbo.vw_MemberPlanStatus', 'V') IS NULL
-        THROW 50001, 'Migration 004 requires migrations 001-003.', 1;
+        THROW 50001, 'Migration 005 requires migrations 001-003.', 1;
     IF OBJECT_ID('dbo.BranchIdSequence', 'SO') IS NULL
     BEGIN
         DECLARE @next BIGINT, @statement NVARCHAR(MAX);

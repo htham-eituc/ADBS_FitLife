@@ -1,4 +1,4 @@
-/* Short service/amenity copy for the member catalog. Apply after 001-005.
+/* Short service/amenity copy for the member catalog. Apply after 001-006.
    Upgrade NULL/blank, original seed text or the exact earlier generated copy.
    Preserve custom descriptions, names, images, assignments and plans.
    Safe to rerun; no seed, schema or index changes. */

@@ -2,14 +2,14 @@
 
 ## 1. Chuẩn bị
 
-DB cần migrations 001 → 002 → 003 → **004_branch_management.sql**.
-Không chạy lại seed hoặc reset DB hiện tại. Migration 004 đã được áp dụng trên
-DB local `fitline_hub_test` trong phiên làm việc này. Nếu đã chạy bản 004 cũ,
+DB cần migrations 001 → 002 → 003 → 004_staff_pt.sql → **005_branch_management.sql**.
+Không chạy lại seed hoặc reset DB hiện tại. Migration 005 đã được áp dụng trên
+DB local `fitline_hub_test` trong phiên làm việc này. Nếu đã chạy bản branch management cũ,
 chạy lại cùng file để cập nhật stored procedures và bỏ điều kiện cửa/nhân sự/PT
 khi đổi trạng thái. Không reset hoặc sửa dữ liệu đã có. Máy khác chạy:
 
 ```powershell
-sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/004_branch_management.sql
+sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/005_branch_management.sql
 ```
 
 Kiểm tra `.env` trỏ đúng DB; quyền tài khoản ứng dụng được liệt kê trong
@@ -133,7 +133,7 @@ Truy vấn đọc và CRUD tiện ích vẫn ở repository. Các API plans, gat
 
 ## 8. Navbar hội viên và đồng bộ ảnh dịch vụ
 
-1. Máy khác chạy thêm `005_service_images.sql`; `002` đã có cột `SERVICE.image_url`
+1. Máy khác chạy thêm `006_service_images.sql`; `002` đã có cột `SERVICE.image_url`
    nên không chạy lại `002`. Máy local phiên này đã được áp dụng `005`.
 2. Quản lý → Danh mục → Dịch vụ → Chỉnh sửa → chọn ảnh JPG/PNG/WebP (tối đa 5 MB).
 3. Đợi tải ảnh xong, xem ảnh preview rồi bấm **Lưu**. Tải file chỉ tạo URL ảnh;

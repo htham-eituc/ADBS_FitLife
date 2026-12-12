@@ -258,7 +258,7 @@ GRANT UPDATE ON OBJECT::dbo.MemberPlanIdSequence TO [app_user];
 
 ## Branch, branch services and amenities (module 01)
 
-Apply migration 004 after 001-003. `/admin/catalog?tab=branches`, `services`
+Apply migrations 001-004, then 005_branch_management.sql. `/admin/catalog?tab=branches`, `services`
 and `amenities` provide the new management tabs alongside Products.
 GET/POST `/api/branches`, GET/PUT/DELETE `/api/branches/:branchId` use the new
 branch route/validator/controller/service/repository layers. SQL-heavy branch
