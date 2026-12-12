@@ -58,6 +58,8 @@ export default function Staff() {
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState(() => emptyForm(activeBranch));
   const [query, setQuery] = useState('');
+  const [branchFilter, setBranchFilter] = useState('');
+  const [positionFilter, setPositionFilter] = useState('');
   const [page, setPage] = useState(1);
 
   const load = () => staffApi.list().then(setRows).catch(cause => {
@@ -175,13 +177,16 @@ export default function Staff() {
   }[mode] : '';
 
   const normalizedQuery = searchText(query.trim());
-  const filteredRows = rows.filter(row => !normalizedQuery || [
+  const filteredRows = rows.filter(row =>
+    (!branchFilter || String(row.branch_id) === branchFilter)
+    && (!positionFilter || (positionFilter === 'departed' ? !row.position : row.position === positionFilter))
+    && (!normalizedQuery || [
     row.staff_id,
     row.full_name,
     row.phone,
     row.position,
     row.branch_name,
-  ].some(value => searchText(value).includes(normalizedQuery)));
+  ].some(value => searchText(value).includes(normalizedQuery))));
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageRows = filteredRows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -199,7 +204,7 @@ export default function Staff() {
       {error && !mode && !selected && <p role="alert" className="text-red-600">{error}</p>}
 
       <SectionCard title="Nhân viên">
-        <div className="flex flex-col gap-3 px-4 pb-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="flex flex-wrap items-center gap-3 px-4 pb-4 sm:px-6">
           <label className="relative block w-full sm:max-w-sm">
             <span className="sr-only">Tìm nhân viên</span>
             <SearchIcon className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-black/40" />
@@ -209,6 +214,21 @@ export default function Staff() {
               onChange={event => { setQuery(event.target.value); setPage(1); }}
               className="ps-11"
             />
+          </label>
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-black/60 sm:flex-none">
+            Chi nhánh
+            <select className="h-12 w-full rounded-full border border-black/10 bg-white px-4 text-sm text-black sm:max-w-56" value={branchFilter} onChange={event => { setBranchFilter(event.target.value); setPage(1); }}>
+              <option value="">Tất cả chi nhánh</option>
+              {branches.map(branch => <option key={branch.branch_id} value={branch.branch_id}>{branch.name}</option>)}
+            </select>
+          </label>
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-black/60 sm:flex-none">
+            Chức vụ
+            <select className="h-12 w-full rounded-full border border-black/10 bg-white px-4 text-sm text-black sm:max-w-56" value={positionFilter} onChange={event => { setPositionFilter(event.target.value); setPage(1); }}>
+              <option value="">Tất cả chức vụ</option>
+              {positions.map(position => <option key={position} value={position}>{position}</option>)}
+              <option value="departed">Đã nghỉ</option>
+            </select>
           </label>
           <p className="shrink-0 text-sm text-black/60" aria-live="polite">
             {filteredRows.length ? `Hiển thị ${firstVisible}–${lastVisible} / ${filteredRows.length} nhân viên` : 'Không tìm thấy nhân viên'}
@@ -243,7 +263,7 @@ export default function Staff() {
                 </DropdownMenu>
               </div>
             </InfoCell>
-          </TableRow>) : <TableRow><TableCell colSpan={7} className="px-6 py-10 text-center text-sm text-black/55">{query ? 'Không có kết quả phù hợp với từ khóa.' : 'Chưa có nhân viên.'}</TableCell></TableRow>}
+          </TableRow>) : <TableRow><TableCell colSpan={7} className="px-6 py-10 text-center text-sm text-black/55">{query || branchFilter || positionFilter ? 'Không có nhân viên phù hợp với tìm kiếm và bộ lọc.' : 'Chưa có nhân viên.'}</TableCell></TableRow>}
         </InfoTable>
         <div className="flex flex-col gap-3 border-t border-black/5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="text-sm text-black/60">Trang {currentPage} / {totalPages}</p>

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import {
@@ -7,7 +6,6 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown';
 import { UserIcon } from '@/icons/user';
-import { getPagePath } from '@/layouts/routes';
 import { roleLabel } from '@/layouts/navigation';
 import { selectEmployee, useEmployeeAccounts, type EmployeeRole } from '@/data/employee-accounts';
 
@@ -38,9 +36,6 @@ export default function EmployeeAccountDropdown({ role }: { role: EmployeeRole }
         <DropdownMenuItem closeOnClick onClick={() => { setMenuOpen(false); setVisibleCount(EMPLOYEES_PER_PAGE); setPickerOpen(true); }}>
           Đổi tài khoản nhân viên
         </DropdownMenuItem>
-        {role === 'manager' && <DropdownMenuItem render={<Link to={getPagePath('manager', 'staff')} />}>
-          Quản lý nhân sự
-        </DropdownMenuItem>}
       </DropdownMenuContent>
     </DropdownMenu>
     <Dialog open={pickerOpen} onOpenChange={open => {
@@ -68,9 +63,6 @@ export default function EmployeeAccountDropdown({ role }: { role: EmployeeRole }
             <span className="text-xs text-black/60">NV{employee.staff_id} · {employee.branch_name ?? 'Chưa phân công'}</span>
             <span className="mt-auto text-xs font-medium">{active?.staff_id === employee.staff_id ? 'Đang sử dụng' : 'Chọn tài khoản'}</span>
           </button>)}
-          {role === 'manager' && <Link to={getPagePath('manager', 'staff')} onClick={() => setPickerOpen(false)} className="flex min-h-44 flex-col items-center justify-center gap-3 rounded-[20px] border-2 border-dashed border-black/20 p-5 text-center hover:border-black hover:bg-[#F2F0F1]">
-            <span className="text-4xl font-light">+</span><span className="text-sm font-medium">Thêm hoặc quản lý nhân viên</span>
-          </Link>}
         </div>
         {candidates.length > EMPLOYEES_PER_PAGE && <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-black/60">Đang hiển thị {visibleCandidates.length} / {candidates.length} tài khoản</p>
