@@ -18,7 +18,16 @@ function validateInvoiceId(value) {
 }
 
 function validateInvoiceFilters(query) {
+  let dates;
+  try { dates = require('./reportValidator').filters(query); }
+  catch (error) { return { error: error.message }; }
   const filters = {};
+  if (dates.from) filters.from = dates.from;
+  if (dates.to) filters.to = dates.to;
+  if (query.status !== undefined) {
+    if (!['Chờ thanh toán', 'Đã thanh toán'].includes(query.status)) return { error: 'Invalid invoice status' };
+    filters.status = query.status;
+  }
   if (query.branch_id !== undefined) {
     const result = validateInvoiceId(query.branch_id);
     if (result.error) {

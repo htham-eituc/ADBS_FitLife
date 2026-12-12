@@ -1,4 +1,5 @@
 /* Branch management. Apply after 001-004. No seed, gate/HR/PT writes or index changes.
+   Upgrade older BRANCH_AMENITY tables that stored assignments without quantities.
    Procedures own atomic branch configuration and service-removal checks.
    Branch status is selected directly; gate/HR/PT workflows remain independent. */
 SET ANSI_NULLS ON;
@@ -9,6 +10,15 @@ BEGIN TRY
     BEGIN TRANSACTION;
     IF OBJECT_ID('dbo.vw_MemberPlanStatus', 'V') IS NULL
         THROW 50001, 'Migration 005 requires migrations 001-003.', 1;
+    IF COL_LENGTH('dbo.BRANCH_AMENITY', 'quantity') IS NULL
+    BEGIN
+        -- An existing assignment represents at least one amenity. The old schema
+        -- did not record counts; review these initial quantities in the catalog.
+        ALTER TABLE dbo.BRANCH_AMENITY ADD quantity INT NOT NULL
+            CONSTRAINT DF_BRANCH_AMENITY_quantity_upgrade DEFAULT (1) WITH VALUES;
+        -- Match fresh migration 001: future inserts must supply their quantity.
+        ALTER TABLE dbo.BRANCH_AMENITY DROP CONSTRAINT DF_BRANCH_AMENITY_quantity_upgrade;
+    END;
     IF OBJECT_ID('dbo.BranchIdSequence', 'SO') IS NULL
     BEGIN
         DECLARE @next BIGINT, @statement NVARCHAR(MAX);

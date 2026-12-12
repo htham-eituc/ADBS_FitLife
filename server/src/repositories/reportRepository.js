@@ -1,0 +1,61 @@
+const { sql, poolPromise } = require('../config/database');
+async function request(filters) {
+  const pool = await poolPromise;
+  return pool.request().input('branch', sql.Int, filters.branchId).input('member', sql.Int, filters.memberId)
+    .input('from', sql.Date, filters.from).input('to', sql.Date, filters.to).input('year', sql.Int, filters.year).input('grain', sql.VarChar(5), filters.grain || 'day');
+}
+async function finance(filters) {
+  const r = await request(filters);
+  const result = await r.query(`
+    SELECT i.invoice_id,i.branch_id,b.name AS branch_name,i.paid_at,i.discount,
+      totals.subtotal,totals.subtotal-i.discount AS revenue
+    INTO #paid FROM dbo.INVOICE i JOIN dbo.BRANCH b ON b.branch_id=i.branch_id
+    CROSS APPLY (SELECT COALESCE(SUM(CONVERT(decimal(19,2),quantity)*unit_price),0) AS subtotal FROM dbo.INVOICE_LINE WHERE invoice_id=i.invoice_id) totals
+    WHERE i.status=N'Đã thanh toán' AND (@branch IS NULL OR i.branch_id=@branch)
+      AND (@from IS NULL OR i.paid_at>=@from) AND (@to IS NULL OR i.paid_at<DATEADD(day,1,@to));
+    SELECT COUNT(*) AS invoices,COALESCE(SUM(revenue),0) AS revenue,COALESCE(SUM(discount),0) AS discount FROM #paid;
+    SELECT branch_id,branch_name,COUNT(*) AS invoices,SUM(revenue) AS revenue FROM #paid GROUP BY branch_id,branch_name ORDER BY revenue DESC,branch_id;
+    SELECT LEFT(CONVERT(char(10),paid_at,23),CASE @grain WHEN 'month' THEN 7 WHEN 'year' THEN 4 ELSE 10 END) AS day,SUM(revenue) AS revenue FROM #paid GROUP BY LEFT(CONVERT(char(10),paid_at,23),CASE @grain WHEN 'month' THEN 7 WHEN 'year' THEN 4 ELSE 10 END) ORDER BY day;
+    SELECT CASE WHEN pl.product_id IS NOT NULL THEN 'product' ELSE 'plan' END AS kind,
+      COALESCE(CONVERT(varchar(30),pl.product_id),sp.plan_code) AS item_id,COALESCE(p.name,s.name) AS name,
+      SUM(CONVERT(bigint,l.quantity)) AS quantity,SUM(CONVERT(decimal(19,2),l.quantity)*l.unit_price) AS gross_revenue
+    FROM #paid i JOIN dbo.INVOICE_LINE l ON l.invoice_id=i.invoice_id
+    LEFT JOIN dbo.PRODUCT_LINE pl ON pl.invoice_id=l.invoice_id AND pl.line_no=l.line_no
+    LEFT JOIN dbo.PRODUCT p ON p.product_id=pl.product_id
+    LEFT JOIN dbo.PLAN_LINE sp ON sp.invoice_id=l.invoice_id AND sp.line_no=l.line_no
+    LEFT JOIN dbo.SERVICE_PLAN s ON s.plan_code=sp.plan_code
+    GROUP BY CASE WHEN pl.product_id IS NOT NULL THEN 'product' ELSE 'plan' END,COALESCE(CONVERT(varchar(30),pl.product_id),sp.plan_code),COALESCE(p.name,s.name)
+    ORDER BY quantity DESC,gross_revenue DESC,item_id;
+    SELECT t.tier_id,t.tier_name,t.min_annual_spend,t.discount_pct,COUNT(m.member_id) AS members
+    FROM dbo.TIER t LEFT JOIN (SELECT m.member_id,chosen.tier_id FROM dbo.MEMBER m
+      OUTER APPLY (SELECT TOP (1) tier_id FROM dbo.TIER WHERE min_annual_spend<=COALESCE((SELECT spending FROM dbo.MEMBER_YEAR_STAT WHERE member_id=m.member_id AND [year]=@year),0) ORDER BY min_annual_spend DESC) chosen) m ON m.tier_id=t.tier_id
+    GROUP BY t.tier_id,t.tier_name,t.min_annual_spend,t.discount_pct ORDER BY t.min_annual_spend;
+    SELECT p.txn_id,p.invoice_id,i.member_id,m.full_name AS member_name,b.name AS branch_name,
+      p.amount,p.result,CONVERT(varchar(19),p.txn_time,126) AS txn_time,i.payment_method
+    FROM dbo.PAYMENT_TXN p JOIN dbo.INVOICE i ON i.invoice_id=p.invoice_id
+    JOIN dbo.MEMBER m ON m.member_id=i.member_id JOIN dbo.BRANCH b ON b.branch_id=i.branch_id
+    WHERE (@branch IS NULL OR i.branch_id=@branch) AND (@from IS NULL OR p.txn_time>=@from)
+      AND (@to IS NULL OR p.txn_time<DATEADD(day,1,@to))
+    ORDER BY p.txn_time DESC,p.txn_id DESC;
+    DROP TABLE #paid;
+  `);
+  return { summary: result.recordsets[0][0], branches: result.recordsets[1], daily: result.recordsets[2], popular: result.recordsets[3], tiers: result.recordsets[4], payments: result.recordsets[5] };
+}
+async function loyalty(filters) {
+  const r = await request(filters);
+  const result = await r.query(`
+    SELECT m.member_id,m.full_name,COALESCE(y.points,0) AS points,COALESCE(y.spending,0) AS spending,
+      currentTier.tier_name,currentTier.discount_pct,nextTier.tier_name AS next_tier,nextTier.min_annual_spend AS next_threshold
+    FROM dbo.MEMBER m LEFT JOIN dbo.MEMBER_YEAR_STAT y ON y.member_id=m.member_id AND y.[year]=@year
+    OUTER APPLY (SELECT TOP (1) * FROM dbo.TIER WHERE min_annual_spend<=COALESCE(y.spending,0) ORDER BY min_annual_spend DESC) currentTier
+    OUTER APPLY (SELECT TOP (1) * FROM dbo.TIER WHERE min_annual_spend>COALESCE(y.spending,0) ORDER BY min_annual_spend) nextTier
+    WHERE m.member_id=@member;
+    SELECT p.txn_id,p.invoice_id,p.points,CONVERT(varchar(19),p.created_at,126) AS created_at,b.name AS branch_name
+    FROM dbo.POINT_TRANSACTION p JOIN dbo.INVOICE i ON i.invoice_id=p.invoice_id JOIN dbo.BRANCH b ON b.branch_id=i.branch_id
+    WHERE i.member_id=@member AND p.created_at>=DATEFROMPARTS(@year,1,1) AND p.created_at<DATEFROMPARTS(@year+1,1,1)
+    ORDER BY p.created_at DESC,p.txn_id DESC;
+    SELECT tier_id,tier_name,min_annual_spend,discount_pct FROM dbo.TIER ORDER BY min_annual_spend;
+  `);
+  return { member: result.recordsets[0][0] || null, history: result.recordsets[1], tiers: result.recordsets[2], year: filters.year };
+}
+module.exports = { finance, loyalty };
