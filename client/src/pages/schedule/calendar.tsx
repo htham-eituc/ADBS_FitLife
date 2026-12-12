@@ -29,7 +29,7 @@ import CalendarViewSelect from "./view-selector";
 
 import { CalendarIcon } from "@/icons/calendar";
 
-export default function Calendar({ onBook, events }: { onBook: () => void; events: CalendarEvent[] }) {
+export default function Calendar({ onBook, events, onSelect }: { onBook?: () => void; events: CalendarEvent[]; onSelect?: (event: CalendarEvent) => void }) {
   const locale = "vi-VN";
   const dataDayClass = (today: boolean) =>
     today
@@ -52,6 +52,7 @@ export default function Calendar({ onBook, events }: { onBook: () => void; event
   const handleEventClick = (info: EventClickInfo) => {
     const event = events.find((item) => item.id === info.event.id);
     if (event) {
+      if (onSelect) { onSelect(event); return; }
       setSelectedEvent(event);
       setIsOpen(true);
     }
@@ -116,7 +117,7 @@ export default function Calendar({ onBook, events }: { onBook: () => void; event
           headerToolbar={{
             start: "prev today next title",
             center: "",
-            end: "addEventButton",
+            end: onBook ? "addEventButton" : "",
           }}
           headerToolbarClass="sticky top-0! z-20! bg-white flex-wrap! flex-row! items-center justify-between gap-3 sm:gap-4 [padding-inline:16px]! sm:[padding-inline:24px]! pt-4 sm:pt-6 pb-3 sm:pb-4"
           toolbarTitleClass="first-letter:uppercase text-base! sm:text-lg! font-semibold! text-gray-800"

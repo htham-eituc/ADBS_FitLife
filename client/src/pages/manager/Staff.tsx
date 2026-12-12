@@ -15,8 +15,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown';
 import { HorizontalDotsIcon } from '@/icons/horizontal-dots';
+import { SearchIcon } from '@/icons/search';
+import { Input } from '@/components/ui/input';
+import { PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
+import { TableCell } from '@/components/ui/table';
 
 const positions = ['Quản lý chi nhánh', 'Lễ tân', 'Nhân viên bán hàng', 'HLV'];
+const PAGE_SIZE = 10;
 type Branch = { branch_id: number; name: string };
 type FormMode = 'create' | 'edit' | 'transfer' | 'end';
 const today = () => new Date().toLocaleDateString('sv-SE');
@@ -34,6 +39,14 @@ function emptyForm(branchId: number) {
   };
 }
 
+function searchText(value: string | number | null | undefined) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLocaleLowerCase('vi-VN');
+}
+
 export default function Staff() {
   const activeBranch = useActiveBranch();
   const [rows, setRows] = useState<Staff[]>([]);
@@ -44,6 +57,8 @@ export default function Staff() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState(() => emptyForm(activeBranch));
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
 
   const load = () => staffApi.list().then(setRows).catch(cause => {
     setError(cause instanceof Error ? cause.message : 'Không tải được nhân viên.');
@@ -159,6 +174,20 @@ export default function Staff() {
     end: 'Ghi nhận nghỉ việc',
   }[mode] : '';
 
+  const normalizedQuery = searchText(query.trim());
+  const filteredRows = rows.filter(row => !normalizedQuery || [
+    row.staff_id,
+    row.full_name,
+    row.phone,
+    row.position,
+    row.branch_name,
+  ].some(value => searchText(value).includes(normalizedQuery)));
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageRows = filteredRows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const firstVisible = filteredRows.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0;
+  const lastVisible = Math.min(currentPage * PAGE_SIZE, filteredRows.length);
+
   return (
     <div className="space-y-6">
       <PageHeading
@@ -170,8 +199,23 @@ export default function Staff() {
       {error && !mode && !selected && <p role="alert" className="text-red-600">{error}</p>}
 
       <SectionCard title="Nhân viên">
+        <div className="flex flex-col gap-3 px-4 pb-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <label className="relative block w-full sm:max-w-sm">
+            <span className="sr-only">Tìm nhân viên</span>
+            <SearchIcon className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-black/40" />
+            <Input
+              value={query}
+              placeholder="Tìm theo mã, tên, điện thoại, chức vụ, chi nhánh"
+              onChange={event => { setQuery(event.target.value); setPage(1); }}
+              className="ps-11"
+            />
+          </label>
+          <p className="shrink-0 text-sm text-black/60" aria-live="polite">
+            {filteredRows.length ? `Hiển thị ${firstVisible}–${lastVisible} / ${filteredRows.length} nhân viên` : 'Không tìm thấy nhân viên'}
+          </p>
+        </div>
         <InfoTable headers={['Mã', 'Họ tên', 'Điện thoại', 'Chức vụ', 'Chi nhánh', 'Lương cơ bản', 'Tác vụ']}>
-          {rows.map(row => <TableRow key={row.staff_id}>
+          {pageRows.length ? pageRows.map(row => <TableRow key={row.staff_id}>
             <InfoCell>{row.staff_id}</InfoCell>
             <InfoCell>{row.full_name}</InfoCell>
             <InfoCell>{row.phone}</InfoCell>
@@ -199,8 +243,29 @@ export default function Staff() {
                 </DropdownMenu>
               </div>
             </InfoCell>
-          </TableRow>)}
+          </TableRow>) : <TableRow><TableCell colSpan={7} className="px-6 py-10 text-center text-sm text-black/55">{query ? 'Không có kết quả phù hợp với từ khóa.' : 'Chưa có nhân viên.'}</TableCell></TableRow>}
         </InfoTable>
+        <div className="flex flex-col gap-3 border-t border-black/5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p className="text-sm text-black/60">Trang {currentPage} / {totalPages}</p>
+          <div className="flex items-center gap-2 sm:justify-end">
+            <PaginationPrevious
+              href="#"
+              size="sm"
+              variant="outline"
+              text="Trước"
+              disabled={currentPage <= 1}
+              onClick={event => { event.preventDefault(); setPage(currentPage - 1); }}
+            />
+            <PaginationNext
+              href="#"
+              size="sm"
+              variant="outline"
+              text="Sau"
+              disabled={currentPage >= totalPages}
+              onClick={event => { event.preventDefault(); setPage(currentPage + 1); }}
+            />
+          </div>
+        </div>
       </SectionCard>
 
       <FormDialog
@@ -212,7 +277,7 @@ export default function Staff() {
         submitting={busy}
         onSubmit={submit}
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4">
           {(mode === 'create' || mode === 'edit') && <>
             <label>Họ tên
               <input className="block w-full rounded border p-2" required value={form.full_name} onChange={event => setForm({ ...form, full_name: event.target.value })} />

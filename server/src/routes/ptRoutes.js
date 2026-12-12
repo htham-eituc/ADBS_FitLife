@@ -4,7 +4,7 @@ const AppError=require('../errors/AppError');
 const router=express.Router();
 const request=async()=> (await poolPromise).request();
 const positive=v=>Number.isInteger(Number(v))&&Number(v)>0&&Number(v)<=2147483647;
-const date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v));
+const date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
 const time=v=>typeof v==='string'&&/^\d{2}:00$/.test(v)&&Number(v.slice(0,2))<24;
 const dbError=e=>{
  if(e instanceof AppError)return e;
@@ -39,7 +39,7 @@ router.get('/pt/availability',wrap(async(req,res)=>{
  JOIN dbo.WORK_ASSIGNMENT w ON w.staff_id=t.staff_id AND w.branch_id=@branch AND w.position=N'HLV' AND w.start_date<=@date AND (w.end_date IS NULL OR w.end_date>=@date)
  JOIN dbo.BRANCH b ON b.branch_id=w.branch_id AND b.status=N'Mở cửa'
  CROSS APPLY (SELECT DATEADD(hour,n.n,CONVERT(time(0),'00:00')) AS start_time FROM (VALUES(0),(1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12),(13),(14),(15),(16),(17),(18),(19),(20),(21),(22)) n(n)) slot
- WHERE slot.start_time>=b.open_time AND DATEADD(hour,1,slot.start_time)<=b.close_time
+ WHERE @date>=CONVERT(date,SYSDATETIME()) AND slot.start_time>=b.open_time AND DATEADD(hour,1,slot.start_time)<=b.close_time
  AND (@date>CONVERT(date,SYSDATETIME()) OR slot.start_time>CONVERT(time(0),SYSDATETIME()))
  AND NOT EXISTS(SELECT 1 FROM dbo.PT_APPOINTMENT a WHERE a.trainer_id=t.staff_id AND a.appt_date=@date AND a.start_time=slot.start_time AND a.status<>N'Hủy')
  ORDER BY s.full_name,slot.start_time`);
@@ -47,7 +47,7 @@ router.get('/pt/availability',wrap(async(req,res)=>{
 }));
 router.post('/pt/appointments',wrap(async(req,res)=>{
  const v=req.body;if(!positive(v.member_plan_id)||!positive(v.trainer_id)||!positive(v.branch_id)||!date(v.appt_date)||!time(v.start_time))throw new AppError(400,'Dữ liệu đặt lịch không hợp lệ.');
- const r=await (await request()).input('member_plan_id',sql.Int,v.member_plan_id).input('trainer_id',sql.Int,v.trainer_id).input('branch_id',sql.Int,v.branch_id).input('appt_date',sql.Date,v.appt_date).input('start_time',sql.Time(0),v.start_time).execute('dbo.usp_CreatePtAppointment');
+ const r=await (await request()).input('member_plan_id',sql.Int,v.member_plan_id).input('trainer_id',sql.Int,v.trainer_id).input('branch_id',sql.Int,v.branch_id).input('appt_date',sql.Date,v.appt_date).input('start_time',sql.Time(0),new Date(`1970-01-01T${v.start_time}:00Z`)).execute('dbo.usp_CreatePtAppointment');
  res.status(201).json(r.recordset[0]);
 }));
 router.post('/pt/appointments/:id/cancel',wrap(async(req,res)=>{
