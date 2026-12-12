@@ -1,82 +1,14 @@
-import {
-  InfoCell,
-  InfoTable,
-  PageHeading,
-} from "@/components/shared/MemberPage";
-import { BarList, SectionCard, StatCard } from "@/components/shared/StaffPage";
-import { CardDescription } from "@/components/ui/card";
-import { TableRow } from "@/components/ui/table";
-import { StarFilledIcon } from "@/icons/star-filled";
-import { formatDate } from "@/data/member";
-import { trainerReviews } from "@/data/staff";
-
-function Stars({ value }: { value: number }) {
-  return (
-    <span
-      className="inline-flex gap-0.5 text-[#FFC633] [--icon-color:#FFC633]"
-      aria-label={`${value} sao`}
-    >
-      {Array.from({ length: 5 }, (_, index) => (
-        <StarFilledIcon
-          key={index}
-          className={index < value ? "size-4" : "size-4 text-gray-200"}
-        />
-      ))}
-    </span>
-  );
-}
-
-export default function TrainerReviews() {
-  const average =
-    trainerReviews.reduce((sum, item) => sum + item.stars, 0) /
-    trainerReviews.length;
-  const distribution = [5, 4, 3, 2, 1].map((stars) => ({
-    label: `${stars} sao`,
-    value: trainerReviews.filter((item) => item.stars === stars).length,
-  }));
-
-  return (
-    <div className="space-y-6">
-      <PageHeading
-        title="Đánh giá"
-        description="Đánh giá của hội viên cho các buổi PT đã hoàn thành."
-      />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <StatCard
-          label="Điểm trung bình"
-          value={
-            <span className="flex items-center gap-2">
-              {average.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}
-              <Stars value={Math.round(average)} />
-            </span>
-          }
-          hint={`${trainerReviews.length} đánh giá`}
-        />
-        <SectionCard className="lg:col-span-2" title="Phân bố điểm">
-          <BarList items={distribution} format={(value) => `${value} lượt`} />
-        </SectionCard>
-      </div>
-      <SectionCard
-        title="Nhận xét gần đây"
-        description="Mỗi buổi có tối đa một đánh giá, gửi trong 7 ngày sau buổi tập."
-      >
-        <InfoTable headers={["Ngày", "Hội viên", "Điểm", "Nhận xét"]}>
-          {trainerReviews.map((item) => (
-            <TableRow key={item.id}>
-              <InfoCell>{formatDate(item.date)}</InfoCell>
-              <InfoCell>{item.member}</InfoCell>
-              <InfoCell>
-                <Stars value={item.stars} />
-              </InfoCell>
-              <InfoCell>
-                <CardDescription className="max-w-md whitespace-normal">
-                  {item.comment}
-                </CardDescription>
-              </InfoCell>
-            </TableRow>
-          ))}
-        </InfoTable>
-      </SectionCard>
-    </div>
-  );
+import {useEffect,useState} from 'react';
+import {ptApi,staffApi,type Staff} from '@/api/staff-pt';
+import {useActiveBranch} from '@/data/active-branch';
+import {PageHeading,InfoTable,InfoCell} from '@/components/shared/MemberPage';
+import {SectionCard,StatCard} from '@/components/shared/StaffPage';
+import {TableRow} from '@/components/ui/table';
+export default function TrainerReviews(){
+ const branch=useActiveBranch(),[trainers,setTrainers]=useState<Staff[]>([]),[id,setId]=useState(0),[reviews,setReviews]=useState<Awaited<ReturnType<typeof ptApi.reviews>>>([]),[error,setError]=useState('');
+ useEffect(()=>{staffApi.list(branch).then(rows=>{const t=rows.filter(r=>r.position==='HLV');setTrainers(t);setId(t[0]?.staff_id??0);}).catch(e=>setError(e.message));},[branch]);
+ useEffect(()=>{if(id)ptApi.reviews(id).then(setReviews).catch(e=>setError(e.message));},[id]);
+ const average=reviews.length?reviews.reduce((n,r)=>n+r.rating,0)/reviews.length:0;
+ return <div className="space-y-6"><PageHeading title="Đánh giá HLV" description="Đánh giá từ những buổi PT đã hoàn thành."/><label>Huấn luyện viên<select className="ml-2 rounded border p-2" value={id} onChange={e=>setId(Number(e.target.value))}>{trainers.map(t=><option value={t.staff_id} key={t.staff_id}>{t.full_name}</option>)}</select></label>{error&&<p role="alert" className="text-red-600">{error}</p>}
+ <StatCard label="Điểm trung bình" value={average.toFixed(1)} hint={`${reviews.length} đánh giá`}/><SectionCard title="Nhận xét"><InfoTable headers={['Ngày','Hội viên','Điểm','Nhận xét']}>{reviews.map(r=><TableRow key={r.appointment_id}><InfoCell>{new Date(r.reviewed_at).toLocaleDateString('vi-VN')}</InfoCell><InfoCell>{r.member_name}</InfoCell><InfoCell>{r.rating}/5</InfoCell><InfoCell>{r.comment??'—'}</InfoCell></TableRow>)}</InfoTable></SectionCard></div>;
 }

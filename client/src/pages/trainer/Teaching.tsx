@@ -1,169 +1,18 @@
-import { StatCard } from "@/components/shared/StaffPage";
-import { useState } from "react";
-import {
-  InfoCell,
-  InfoTable,
-  PageHeading,
-} from "@/components/shared/MemberPage";
-import SketchDialog from "@/components/shared/SketchDialog";
-import { SectionCard, StatusBadge } from "@/components/shared/StaffPage";
-import { Button } from "@/components/ui/button";
-import { CardDescription } from "@/components/ui/card";
-import { TableRow } from "@/components/ui/table";
-import { formatDate, isoDate } from "@/data/member";
-import { teachingSessions, type TeachingSession } from "@/data/staff";
-
-export default function Teaching() {
-  const [sessions, setSessions] = useState(teachingSessions);
-  const [cancelling, setCancelling] = useState<TeachingSession | null>(null);
-  const [message, setMessage] = useState("");
-  const [confirming, setConfirming] = useState<TeachingSession | null>(null);
-  const today = sessions.filter((item) => item.date === isoDate(0));
-  const others = sessions.filter((item) => item.date !== isoDate(0));
-
-  return (
-    <div className="space-y-6">
-      <PageHeading
-        title="Lịch dạy"
-        description="Các buổi PT 1-1 bạn phụ trách."
-      />
-      {message && <CardDescription role="status">{message}</CardDescription>}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="Buổi hôm nay" value={today.length} />
-        <StatCard
-          label="Sắp tới"
-          value={others.filter((item) => item.date > isoDate(0)).length}
-        />
-        <StatCard
-          label="Đã hoàn thành"
-          value={
-            sessions.filter((item) => item.status === "Đã hoàn thành").length
-          }
-        />
-      </div>
-
-      <SectionCard
-        title="Hôm nay"
-        description="Buổi chỉ hoàn thành khi cả HLV và hội viên xác nhận trên ứng dụng; mỗi buổi hoàn thành trừ một buổi của gói."
-      >
-        <InfoTable
-          headers={["Giờ", "Hội viên", "Chi nhánh", "Gói", "Trạng thái", ""]}
-        >
-          {today.map((item) => (
-            <TableRow key={item.id}>
-              <InfoCell>{item.time}</InfoCell>
-              <InfoCell>{item.member}</InfoCell>
-              <InfoCell>{item.branch}</InfoCell>
-              <InfoCell>{item.plan}</InfoCell>
-              <InfoCell>
-                <StatusBadge status={item.status} />
-                {item.status !== "Hủy" && item.note && (
-                  <CardDescription>{item.note}</CardDescription>
-                )}
-              </InfoCell>
-              <InfoCell>
-                {item.status === "Đã đặt" && (
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setConfirming(item)}
-                    >
-                      Xác nhận hoàn thành
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setCancelling(item)}
-                    >
-                      Hủy lịch
-                    </Button>
-                  </div>
-                )}
-              </InfoCell>
-            </TableRow>
-          ))}
-        </InfoTable>
-      </SectionCard>
-
-      <SectionCard title="Sắp tới và gần đây">
-        <InfoTable
-          headers={["Ngày", "Giờ", "Hội viên", "Gói", "Trạng thái", ""]}
-        >
-          {others.map((item) => (
-            <TableRow key={item.id}>
-              <InfoCell>{formatDate(item.date)}</InfoCell>
-              <InfoCell>{item.time}</InfoCell>
-              <InfoCell>{item.member}</InfoCell>
-              <InfoCell>{item.plan}</InfoCell>
-              <InfoCell>
-                <StatusBadge status={item.status} />
-                {item.status !== "Hủy" && item.note && (
-                  <CardDescription>{item.note}</CardDescription>
-                )}
-              </InfoCell>
-              <InfoCell>
-                {item.status === "Đã đặt" && item.date >= isoDate() && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setCancelling(item)}
-                  >
-                    Hủy lịch
-                  </Button>
-                )}
-              </InfoCell>
-            </TableRow>
-          ))}
-        </InfoTable>
-      </SectionCard>
-
-      <SketchDialog
-        open={!!cancelling}
-        onOpenChange={(open) => {
-          if (!open) setCancelling(null);
-        }}
-        title="Hủy lịch PT"
-        actionLabel="Xác nhận hủy lịch"
-        onAction={() => {
-          if (!cancelling) return;
-          setSessions((rows) =>
-            rows.map((row) =>
-              row.id === cancelling.id
-                ? {
-                    ...row,
-                    status: "Hủy",
-                    note: "HLV hủy lịch - Không trừ buổi",
-                  }
-                : row,
-            ),
-          );
-          setMessage(
-            `Đã hủy lịch ${cancelling.id}. Không trừ buổi của hội viên.`,
-          );
-          setCancelling(null);
-        }}
-      >
-        <CardDescription>
-          {cancelling?.member} - {cancelling?.time} -{" "}
-          {cancelling && formatDate(cancelling.date)}. Hủy lịch không trừ buổi.
-        </CardDescription>
-      </SketchDialog>
-      <SketchDialog
-        open={!!confirming}
-        onOpenChange={(open) => {
-          if (!open) setConfirming(null);
-        }}
-        title="Xác nhận buổi tập"
-        actionLabel="Xác nhận hoàn thành"
-      >
-        {confirming && (
-          <CardDescription>
-            {confirming.member} - {confirming.time} hôm nay - {confirming.plan}.
-            Sau khi hội viên cũng xác nhận, lịch chuyển sang Đã hoàn thành.
-          </CardDescription>
-        )}
-      </SketchDialog>
-    </div>
-  );
+import {useEffect,useState} from 'react';
+import {ptApi,staffApi,type Appointment,type Staff} from '@/api/staff-pt';
+import {useActiveBranch} from '@/data/active-branch';
+import {Button} from '@/components/ui/button';
+import {PageHeading,InfoTable,InfoCell} from '@/components/shared/MemberPage';
+import {SectionCard} from '@/components/shared/StaffPage';
+import {TableRow} from '@/components/ui/table';
+export default function Teaching(){
+ const branch=useActiveBranch(),[trainers,setTrainers]=useState<Staff[]>([]),[trainer,setTrainer]=useState(0),[rows,setRows]=useState<Appointment[]>([]),[error,setError]=useState('');
+ useEffect(()=>{staffApi.list(branch).then(all=>{const t=all.filter(s=>s.position==='HLV');setTrainers(t);setTrainer(current=>t.some(x=>x.staff_id===current)?current:t[0]?.staff_id??0);}).catch(e=>setError(e.message));},[branch]);
+ const load=()=>{if(trainer)ptApi.appointments({trainer_id:trainer}).then(setRows).catch(e=>setError(e.message));};
+ useEffect(()=>{load();},[trainer]);
+ const act=async(row:Appointment,kind:'cancel'|'complete')=>{try{if(kind==='cancel')await ptApi.cancel(row.appointment_id);else await ptApi.complete(row.appointment_id,trainer);await load();window.dispatchEvent(new Event('fitlife:pt-changed'));}catch(e){setError(e instanceof Error?e.message:'Không cập nhật được lịch.');}};
+ return <div className="space-y-6"><PageHeading title="Lịch dạy" description="HLV ghi nhận buổi tập đã hoàn thành."/>
+ <label>Huấn luyện viên<select className="ml-2 rounded border p-2" value={trainer} onChange={e=>setTrainer(Number(e.target.value))}>{trainers.map(t=><option key={t.staff_id} value={t.staff_id}>{t.full_name}</option>)}</select></label>
+ {error&&<p role="alert" className="text-red-600">{error}</p>}
+ <SectionCard title="Buổi PT"><InfoTable headers={['Ngày','Giờ','Hội viên','Chi nhánh','Gói','Trạng thái','']}>{rows.map(r=><TableRow key={r.appointment_id}><InfoCell>{r.appt_date}</InfoCell><InfoCell>{r.start_time}</InfoCell><InfoCell>{r.member_name}</InfoCell><InfoCell>{r.branch_name}</InfoCell><InfoCell>{r.plan_name}</InfoCell><InfoCell>{r.status}</InfoCell><InfoCell>{r.status==='Đã đặt'&&<div className="flex gap-2"><Button size="sm" onClick={()=>act(r,'complete')}>Hoàn thành</Button><Button size="sm" variant="outline" onClick={()=>act(r,'cancel')}>Hủy</Button></div>}</InfoCell></TableRow>)}</InfoTable></SectionCard></div>;
 }

@@ -27,16 +27,14 @@ import {
 import type { CalendarEvent } from "./types";
 import CalendarViewSelect from "./view-selector";
 
-import { INITIAL_EVENTS } from "./data";
 import { CalendarIcon } from "@/icons/calendar";
 
-export default function Calendar({ onBook }: { onBook: () => void }) {
+export default function Calendar({ onBook, events }: { onBook: () => void; events: CalendarEvent[] }) {
   const locale = "vi-VN";
   const dataDayClass = (today: boolean) =>
     today
       ? "text-title-sm font-semibold text-brand-500"
       : "text-title-sm font-semibold text-gray-800";
-  const events = INITIAL_EVENTS;
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(
     null,
   );

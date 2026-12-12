@@ -1,293 +1,40 @@
-import InfoList from "@/components/shared/InfoList";
-import TransferAppointments from "@/components/shared/TransferAppointments";
-import { useState } from "react";
-import FormSelect from "@/components/shared/FormSelect";
-import InfoField from "@/components/shared/InfoField";
-import {
-  InfoCell,
-  InfoTable,
-  PageHeading,
-} from "@/components/shared/MemberPage";
-import SketchDialog from "@/components/shared/SketchDialog";
-import {
-  FormInput,
-  SectionCard,
-  StatCard,
-  StatusBadge,
-} from "@/components/shared/StaffPage";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { CardDescription } from "@/components/ui/card";
-import { TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BRANCH_NAMES, homeBranch } from "@/data/branch";
-import { formatDate, isoDate, money } from "@/data/member";
-import {
-  POSITIONS,
-  salaryHistory,
-  staffMembers,
-  transfers,
-  workHistory,
-  type StaffMember,
-} from "@/data/staff";
+import {useEffect,useState,type FormEvent} from 'react';
+import {staffApi,type Staff,type StaffHistory} from '@/api/staff-pt';
+import {request} from '@/api/http';
+import {useActiveBranch} from '@/data/active-branch';
+import {Button} from '@/components/ui/button';
+import {PageHeading,InfoTable,InfoCell} from '@/components/shared/MemberPage';
+import {SectionCard} from '@/components/shared/StaffPage';
+import {TableRow} from '@/components/ui/table';
 
-export default function Staff() {
-  const [selected, setSelected] = useState<StaffMember | null>(null);
-  const [transferOpen, setTransferOpen] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [leaveOpen, setLeaveOpen] = useState(false);
-  const staffOptions = staffMembers.map(
-    (item) => `${item.id} – ${item.name} (${item.position})`,
-  );
-  const trainers = staffMembers.filter((item) => item.position === "HLV");
-  const history = selected
-    ? (workHistory[selected.id] ?? [
-        {
-          branch: selected.branch,
-          position: selected.position,
-          from: selected.since,
-          to: null,
-        },
-      ])
-    : [];
-  const salaries = selected
-    ? (salaryHistory[selected.id] ?? [
-        { from: selected.since, salary: selected.salary },
-      ])
-    : [];
-
-  return (
-    <div className="space-y-6">
-      <PageHeading
-        title="Nhân sự"
-        description={`Hồ sơ nhân viên, lịch sử công tác và điều chuyển tại ${homeBranch.name}.`}
-        action={
-          <>
-            <Button variant="outline" onClick={() => setCreateOpen(true)}>
-              Thêm nhân viên
-            </Button>
-            <Button variant="outline" onClick={() => setLeaveOpen(true)}>
-              Nghỉ việc
-            </Button>
-            <Button onClick={() => setTransferOpen(true)}>Điều chuyển</Button>
-          </>
-        }
-      />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Nhân viên đang làm" value={staffMembers.length} />
-        <StatCard label="Huấn luyện viên" value={trainers.length} />
-        <StatCard label="Điều chuyển gần đây" value={transfers.length} />
-        <StatCard
-          label="Quỹ lương cơ bản"
-          value={money(
-            staffMembers.reduce((sum, item) => sum + item.salary, 0),
-          )}
-        />
-      </div>
-
-      <Tabs defaultValue="staff">
-        <TabsList>
-          <TabsTrigger value="staff">Nhân viên</TabsTrigger>
-          <TabsTrigger value="transfers">Điều chuyển</TabsTrigger>
-        </TabsList>
-        <TabsContent value="staff">
-          <SectionCard
-            title="Danh sách nhân viên"
-            description="Mỗi chi nhánh có đúng một quản lý tại một thời điểm."
-          >
-            <InfoTable
-              headers={[
-                "Mã",
-                "Họ tên",
-                "Chức vụ",
-                "Số điện thoại",
-                "Lương cơ bản",
-                "Trạng thái",
-                "",
-              ]}
-            >
-              {staffMembers.map((item) => (
-                <TableRow key={item.id}>
-                  <InfoCell>{item.id}</InfoCell>
-                  <InfoCell>{item.name}</InfoCell>
-                  <InfoCell>
-                    <Badge
-                      size="sm"
-                      color={item.position === "HLV" ? "primary" : "gray"}
-                    >
-                      {item.position}
-                    </Badge>
-                  </InfoCell>
-                  <InfoCell>{item.phone}</InfoCell>
-                  <InfoCell>{money(item.salary)}</InfoCell>
-                  <InfoCell>
-                    <StatusBadge status={item.status} />
-                  </InfoCell>
-                  <InfoCell>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setSelected(item)}
-                    >
-                      Xem
-                    </Button>
-                  </InfoCell>
-                </TableRow>
-              ))}
-            </InfoTable>
-          </SectionCard>
-        </TabsContent>
-        <TabsContent value="transfers">
-          <SectionCard
-            title="Lịch sử điều chuyển"
-            description="Mỗi lần điều chuyển đóng giai đoạn công tác cũ và mở giai đoạn mới tại chi nhánh đích."
-          >
-            <InfoTable
-              headers={[
-                "Nhân viên",
-                "Từ chi nhánh",
-                "Đến chi nhánh",
-                "Chức vụ",
-                "Ngày hiệu lực",
-              ]}
-            >
-              {transfers.map((item) => (
-                <TableRow key={item.id}>
-                  <InfoCell>{item.staff}</InfoCell>
-                  <InfoCell>{item.from}</InfoCell>
-                  <InfoCell>{item.to}</InfoCell>
-                  <InfoCell>{item.position}</InfoCell>
-                  <InfoCell>{formatDate(item.effective)}</InfoCell>
-                </TableRow>
-              ))}
-            </InfoTable>
-          </SectionCard>
-        </TabsContent>
-      </Tabs>
-
-      <SketchDialog
-        open={!!selected}
-        onOpenChange={(open) => {
-          if (!open) setSelected(null);
-        }}
-        title={selected ? `${selected.name} - ${selected.id}` : "Nhân viên"}
-        actionLabel="Lưu thay đổi"
-      >
-        {selected && (
-          <>
-            <InfoList>
-              <InfoField label="Chức vụ" value={selected.position} />
-              <InfoField label="Chi nhánh hiện tại" value={selected.branch} />
-              <InfoField label="Lương cơ bản" value={money(selected.salary)} />
-            </InfoList>
-            <Tabs defaultValue="work">
-              <TabsList>
-                <TabsTrigger value="work">Giai đoạn công tác</TabsTrigger>
-                <TabsTrigger value="salary">Lịch sử lương</TabsTrigger>
-              </TabsList>
-              <TabsContent value="work">
-                <InfoTable
-                  headers={["Chi nhánh", "Chức vụ", "Từ ngày", "Đến ngày"]}
-                >
-                  {history.map((row) => (
-                    <TableRow key={row.from}>
-                      <InfoCell>{row.branch}</InfoCell>
-                      <InfoCell>{row.position}</InfoCell>
-                      <InfoCell>{formatDate(row.from)}</InfoCell>
-                      <InfoCell>
-                        {row.to ? formatDate(row.to) : "Hiện tại"}
-                      </InfoCell>
-                    </TableRow>
-                  ))}
-                </InfoTable>
-              </TabsContent>
-              <TabsContent value="salary">
-                <InfoTable headers={["Hiệu lực từ", "Lương cơ bản"]}>
-                  {salaries.map((row) => (
-                    <TableRow key={row.from}>
-                      <InfoCell>{formatDate(row.from)}</InfoCell>
-                      <InfoCell>{money(row.salary)}</InfoCell>
-                    </TableRow>
-                  ))}
-                </InfoTable>
-              </TabsContent>
-            </Tabs>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormInput
-                id="staff-phone"
-                label="Số điện thoại"
-                defaultValue={selected.phone}
-              />
-              <FormInput
-                id="staff-salary"
-                label="Mức lương mới"
-                type="number"
-                min={1}
-                step={100000}
-                description="Mức lương mới có ngày hiệu lực riêng."
-              />
-            </div>
-          </>
-        )}
-      </SketchDialog>
-
-      <TransferAppointments />
-      <SketchDialog
-        open={transferOpen}
-        onOpenChange={setTransferOpen}
-        title="Điều chuyển công tác"
-        actionLabel="Áp dụng điều chuyển"
-      >
-        <FormSelect label="Nhân viên" options={staffOptions} />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormSelect
-            label="Chi nhánh đích"
-            options={BRANCH_NAMES.filter((name) => name !== homeBranch.name)}
-          />
-          <FormSelect label="Chức vụ" options={POSITIONS} />
-          <FormInput
-            id="transfer-date"
-            label="Ngày hiệu lực"
-            type="date"
-            min={isoDate(1)}
-          />
-        </div>
-        <CardDescription>
-          Ngày hiệu lực không được thuộc kỳ lương đã chốt. Với HLV, cần xử lý
-          các lịch bị ảnh hưởng.
-        </CardDescription>
-      </SketchDialog>
-
-      <SketchDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        title="Thêm nhân viên"
-        actionLabel="Tạo hồ sơ"
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormInput id="new-staff-name" label="Họ tên" />
-          <FormInput id="new-staff-phone" label="Số điện thoại" type="tel" />
-          <FormSelect label="Chức vụ" options={POSITIONS} />
-          <FormInput
-            id="new-staff-salary"
-            label="Lương cơ bản"
-            type="number"
-            min={1}
-            step={100000}
-          />
-          <FormInput id="new-staff-start" label="Ngày bắt đầu" type="date" />
-        </div>
-      </SketchDialog>
-
-      <SketchDialog
-        open={leaveOpen}
-        onOpenChange={setLeaveOpen}
-        title="Ghi nhận nghỉ việc"
-        actionLabel="Ghi nhận"
-      >
-        <FormSelect label="Nhân viên" options={staffOptions} />
-        <FormInput id="leave-date" label="Ngày nghỉ việc" type="date" />
-      </SketchDialog>
-    </div>
-  );
+const positions=['Quản lý chi nhánh','Lễ tân','Nhân viên bán hàng','HLV'];
+type Branch={branch_id:number;name:string};
+const today=()=>new Date().toLocaleDateString('sv-SE');
+export default function Staff(){
+ const activeBranch=useActiveBranch();
+ const [rows,setRows]=useState<Staff[]>([]),[branches,setBranches]=useState<Branch[]>([]),[selected,setSelected]=useState<Staff|null>(null),[history,setHistory]=useState<StaffHistory|null>(null);
+ const [mode,setMode]=useState<'create'|'edit'|'transfer'|'end'|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const [form,setForm]=useState({full_name:'',phone:'',position:'HLV',branch_id:activeBranch,start_date:today(),base_salary:'',effective_date:today(),end_date:today()});
+ const load=()=>staffApi.list().then(setRows).catch(e=>setError(e.message));
+ useEffect(()=>{load();request<Branch[]>('/pt/branches').then(setBranches).catch(()=>{});},[]);
+ useEffect(()=>{if(selected)staffApi.history(selected.staff_id).then(setHistory).catch(e=>setError(e.message));},[selected]);
+ const open=(next:typeof mode,row?:Staff)=>{setMode(next);setError('');setHistory(null);if(row){setSelected(row);setForm({full_name:row.full_name,phone:row.phone,position:row.position??'HLV',branch_id:row.branch_id??activeBranch,start_date:today(),base_salary:'',effective_date:today(),end_date:today()});}else{setSelected(null);setForm({full_name:'',phone:'',position:'HLV',branch_id:activeBranch,start_date:today(),base_salary:'',effective_date:today(),end_date:today()});}};
+ const submit=async(e:FormEvent)=>{e.preventDefault();if(busy||!mode)return;setBusy(true);setError('');try{
+  if(mode==='create')await staffApi.create({full_name:form.full_name,phone:form.phone,position:form.position,branch_id:form.branch_id,start_date:form.start_date,base_salary:Number(form.base_salary)});
+  if(mode==='edit'&&selected)await staffApi.update(selected.staff_id,{full_name:form.full_name,phone:form.phone,base_salary:form.base_salary?Number(form.base_salary):null,effective_date:form.base_salary?form.effective_date:null});
+  if(mode==='transfer'&&selected)await staffApi.transfer(selected.staff_id,{branch_id:form.branch_id,position:form.position,start_date:form.start_date});
+  if(mode==='end'&&selected)await staffApi.end(selected.staff_id,form.end_date);
+  setMode(null);setSelected(null);await load();
+ }catch(cause){setError(cause instanceof Error?cause.message:'Không lưu được.');}finally{setBusy(false);}};
+ const remove=async(row:Staff)=>{if(!window.confirm(`Xóa hồ sơ ${row.full_name}? Chỉ hồ sơ chưa có giao dịch được xóa.`))return;try{await staffApi.remove(row.staff_id);await load();}catch(e){setError(e instanceof Error?e.message:'Không xóa được.');}};
+ return <div className="space-y-6"><PageHeading title="Nhân sự" description="Hồ sơ, phân công và điều chuyển nhân viên." action={<Button onClick={()=>open('create')}>Thêm nhân viên</Button>}/>
+ {error&&<p role="alert" className="text-red-600">{error}</p>}
+ <SectionCard title="Nhân viên"><InfoTable headers={['Mã','Họ tên','Điện thoại','Chức vụ','Chi nhánh','Lương cơ bản','']}>{rows.map(row=><TableRow key={row.staff_id}><InfoCell>{row.staff_id}</InfoCell><InfoCell>{row.full_name}</InfoCell><InfoCell>{row.phone}</InfoCell><InfoCell>{row.position??'Đã nghỉ'}</InfoCell><InfoCell>{row.branch_name??'—'}</InfoCell><InfoCell>{row.base_salary?.toLocaleString('vi-VN')??'—'}</InfoCell><InfoCell><div className="flex flex-wrap gap-1"><Button size="sm" variant="outline" onClick={()=>{setSelected(row);setMode(null);}}>Xem</Button><Button size="sm" variant="outline" onClick={()=>open('edit',row)}>Sửa</Button>{row.position&&<><Button size="sm" variant="outline" onClick={()=>open('transfer',row)}>Điều chuyển</Button><Button size="sm" variant="outline" onClick={()=>open('end',row)}>Nghỉ việc</Button></>}<Button size="sm" variant="ghost" onClick={()=>remove(row)}>Xóa</Button></div></InfoCell></TableRow>)}</InfoTable></SectionCard>
+ {selected&&!mode&&<SectionCard title={`Lịch sử: ${selected.full_name}`}><Button variant="outline" onClick={()=>setSelected(null)}>Đóng</Button><h3 className="mt-4 font-medium">Phân công</h3><ul>{history?.assignments.map(a=><li key={a.start_date}>{a.start_date} – {a.end_date??'hiện tại'}: {a.position}, {a.branch_name}</li>)}</ul><h3 className="mt-4 font-medium">Lương</h3><ul>{history?.salaries.map(s=><li key={s.effective_date}>{s.effective_date}: {s.base_salary.toLocaleString('vi-VN')} ₫</li>)}</ul></SectionCard>}
+ {mode&&<SectionCard title={{create:'Thêm nhân viên',edit:'Sửa hồ sơ',transfer:'Điều chuyển',end:'Ghi nhận nghỉ việc'}[mode]}><form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+ {(mode==='create'||mode==='edit')&&<><label>Họ tên<input className="block w-full rounded border p-2" required value={form.full_name} onChange={e=>setForm({...form,full_name:e.target.value})}/></label><label>Điện thoại<input className="block w-full rounded border p-2" required value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/></label><label>Lương cơ bản {mode==='edit'&&'(để trống nếu không đổi)'}<input className="block w-full rounded border p-2" type="number" min="1" required={mode==='create'} value={form.base_salary} onChange={e=>setForm({...form,base_salary:e.target.value})}/></label>{mode==='edit'&&<label>Ngày hiệu lực lương<input className="block w-full rounded border p-2" type="date" value={form.effective_date} onChange={e=>setForm({...form,effective_date:e.target.value})}/></label>}</>}
+ {(mode==='create'||mode==='transfer')&&<><label>Chức vụ<select className="block w-full rounded border p-2" value={form.position} onChange={e=>setForm({...form,position:e.target.value})}>{positions.map(p=><option key={p}>{p}</option>)}</select></label><label>Chi nhánh<select className="block w-full rounded border p-2" value={form.branch_id} onChange={e=>setForm({...form,branch_id:Number(e.target.value)})}>{branches.map(b=><option key={b.branch_id} value={b.branch_id}>{b.name}</option>)}</select></label><label>Ngày bắt đầu<input className="block w-full rounded border p-2" type="date" required value={form.start_date} onChange={e=>setForm({...form,start_date:e.target.value})}/></label></>}
+ {mode==='end'&&<label>Ngày nghỉ<input className="block w-full rounded border p-2" type="date" required value={form.end_date} onChange={e=>setForm({...form,end_date:e.target.value})}/></label>}
+ <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={busy}>Lưu</Button><Button type="button" variant="outline" onClick={()=>setMode(null)}>Đóng</Button></div></form></SectionCard>}
+ </div>;
 }

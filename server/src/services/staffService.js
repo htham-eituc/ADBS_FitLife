@@ -1,32 +1,21 @@
-const AppError = require('../errors/AppError');
-const staffRepository = require('../repositories/staffRepository');
-
-async function getStaff(branchId) {
-  try {
-    return await staffRepository.getStaff(branchId);
-  } catch (error) {
-    throw new AppError(500, 'Không thể lấy danh sách nhân viên', { cause: error });
-  }
-}
-
-async function createStaff(staff) {
-  try {
-    return await staffRepository.createStaff(staff);
-  } catch (error) {
-    if ([2627, 2601].includes(error.number)) {
-      throw new AppError(409, 'Mã nhân viên đã tồn tại');
-    }
-
-    if (error.number === 50001) {
-      throw new AppError(409, 'Chi nhánh đã có quản lý');
-    }
-
-    if (error.number === 547) {
-      throw new AppError(400, 'Chi nhánh không tồn tại');
-    }
-
-    throw new AppError(500, 'Không thể thêm nhân viên', { cause: error });
-  }
-}
-
-module.exports = { getStaff, createStaff };
+const AppError=require('../errors/AppError');
+const repo=require('../repositories/staffRepository');
+const map=e=>{
+ if(e instanceof AppError)return e;
+ if(e.number===50001)return new AppError(400,e.message);
+ if([50002,2601,2627,547].includes(e.number))return new AppError(409,e.message);
+ if(e.number===50004)return new AppError(404,e.message);
+ return new AppError(500,'Không thể xử lý nhân viên.',{cause:e});
+};
+async function run(fn){try{return await fn();}catch(e){throw map(e);}}
+const required=async id=>{const row=await repo.getOne(id);if(!row)throw new AppError(404,'Không tìm thấy nhân viên.');return row;};
+module.exports={
+ getStaff:id=>run(()=>repo.getStaff(id)),
+ getOne:id=>run(()=>required(id)),
+ getHistory:id=>run(async()=>{await required(id);return repo.getHistory(id);}),
+ createStaff:v=>run(()=>repo.createStaff(v)),
+ updateStaff:(id,v)=>run(()=>repo.updateStaff(id,v)),
+ transfer:(id,v)=>run(()=>repo.transfer(id,v)),
+ endAssignment:(id,date)=>run(()=>repo.endAssignment(id,date)),
+ remove:(id)=>run(()=>repo.remove(id)),
+};

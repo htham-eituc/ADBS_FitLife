@@ -99,3 +99,11 @@ sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -i database/migrations/003_
 ```
 
 A restricted application user also needs `GRANT EXECUTE ON dbo.usp_CreateMember`, `usp_UpdateMember`, `usp_DeleteMember` and `usp_RefreshMemberPlanStatus`, plus `GRANT SELECT ON dbo.vw_MemberSummary` and `dbo.vw_MemberPlanStatus`.
+
+## 004: Staff and PT
+
+Run `004_staff_pt.sql` once after 003. It adds generated staff and appointment IDs, an active-assignment index, staff and PT stored procedures. The server uses these procedures for changes that span records or require concurrency checks. Availability and commission inputs are read directly. An existing database must have no duplicate active assignments or duplicate non-cancelled slots for the same member plan before the new indexes are created.
+
+The trainer marks a booked session complete after its end time. The procedure deducts one PT session and records completion in one transaction. Cancellation leaves the session balance unchanged. Transfers or departures with upcoming booked sessions are rejected until those appointments are handled. The current application has no authentication; the trainer ID supplied to completion identifies the trainer for the selected appointment but is not proof of login.
+
+Restricted application users need `EXECUTE` on `usp_CreateStaff`, `usp_UpdateStaff`, `usp_TransferStaff`, `usp_EndStaffAssignment`, `usp_DeleteStaff`, `usp_CreatePtAppointment`, `usp_CancelPtAppointment`, `usp_CompletePtAppointment`, and `usp_ReviewTrainer`, plus read access to the staff, branch, plan, appointment, review, and commission tables used by the endpoints. The commission-rate editor also needs update and insert access to `COMMISSION_RATE`.
