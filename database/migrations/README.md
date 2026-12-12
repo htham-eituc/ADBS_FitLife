@@ -99,3 +99,61 @@ sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -i database/migrations/003_
 ```
 
 A restricted application user also needs `GRANT EXECUTE ON dbo.usp_CreateMember`, `usp_UpdateMember`, `usp_DeleteMember` and `usp_RefreshMemberPlanStatus`, plus `GRANT SELECT ON dbo.vw_MemberSummary` and `dbo.vw_MemberPlanStatus`.
+
+## 004: Branch management
+
+Apply `004_branch_management.sql` after 001-003. This adds generated branch IDs
+and three stored procedures: `usp_SaveBranch`, `usp_SetBranchServices` and
+`usp_DeleteBranch`. Existing rows, seed files and indexes are unchanged. The
+migration can be rerun: the sequence/default is created once; procedures are
+updated with CREATE OR ALTER. Rerun 004 if an earlier version blocked branch
+status changes based on gates, managers or PT/staff assignments; the current
+version allows choosing either status directly without changing related records.
+
+```powershell
+sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/004_branch_management.sql
+```
+
+Use your database/server name if different. For a restricted application user,
+grant EXECUTE on these three procedures and SELECT on BRANCH, BRANCH_PHONE,
+ACCESS_GATE, WORK_ASSIGNMENT, PT_APPOINTMENT, CHECKIN, SERVICE_PLAN and
+vw_MemberPlanStatus. The existing catalog repositories also require SELECT,
+INSERT, UPDATE, DELETE on SERVICE, AMENITY, BRANCH_SERVICE and BRANCH_AMENITY,
+and UPDATE on ServiceIdSequence and AmenityIdSequence. No index or schema
+modification permission is required by the application.
+
+See [Branch management demo](../../docs/branch-management-demo.md) for setup,
+SQL verification, API behavior and ownership boundaries.
+
+## 005: Default service images
+
+Migration 002 already adds `SERVICE.image_url`. Do not rerun 002 on an existing
+DB. Run `005_service_images.sql` to fill missing service images with existing UI
+assets: Gym/gym.jpg, Yoga/yoga1.jpg, GroupX/groupx.jpg, PT/pt.jpg and
+Spa/spaticket.jpg under `/images/packages/`. Existing nonempty URLs are preserved;
+the script can be rerun. No table/index or seed file is changed.
+
+```powershell
+sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/005_service_images.sql
+```
+
+The navbar page `/member/facilities` reads `/api/branch-catalog` and shows only
+services/amenities assigned to the selected branch. Service images always come
+from `SERVICE.image_url`. Uploads use POST `/api/services/image`; saving the
+service through PUT `/api/services/:id` persists the URL.
+
+## 006: Service and amenity descriptions
+
+Run `006_service_descriptions.sql` after 001-005 to replace the five short seed
+service descriptions with concise Vietnamese text for the member discovery page.
+It also fills short descriptions for the ten sample amenities, matching their
+original sample IDs and known display names (or original numbered seed names).
+Amenity names are not changed.
+Only NULL/blank, exact original seed text or the earlier generated descriptions
+are updated, so rerunning also shortens the previous version of migration 006. Descriptions
+edited by users, service images, branch assignments, plans and seed files are
+preserved. The script can be rerun safely and does not change indexes or schema.
+
+```powershell
+sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/006_service_descriptions.sql
+```

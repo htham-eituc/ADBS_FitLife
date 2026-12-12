@@ -144,7 +144,7 @@ Each member runs an independent copy of `FitLifeHubDB` on their own computer.
 
 ## Product and Inventory
 
-The current UI scope is Product Catalog and Inventory. Manager Catalog opens Products directly. Sales has Stock receipts and Inventory. Branch selection remains available for stock by location. Added Branch, Service/package and Amenity management screens stay hidden.
+The current UI scope is Product Catalog and Inventory. Manager Catalog opens Products directly and includes Branches, Services and Amenities tabs. Sales has Stock receipts and Inventory. Branch selection remains available for stock by location. The ServicePlan screen stays outside module 01; its existing API is unchanged.
 
 ### Dependencies
 
@@ -255,3 +255,55 @@ GRANT UPDATE ON OBJECT::dbo.PaymentTxnIdSequence TO [app_user];
 GRANT UPDATE ON OBJECT::dbo.PointTransactionIdSequence TO [app_user];
 GRANT UPDATE ON OBJECT::dbo.MemberPlanIdSequence TO [app_user];
 ```
+
+## Branch, branch services and amenities (module 01)
+
+Apply migration 004 after 001-003. `/admin/catalog?tab=branches`, `services`
+and `amenities` provide the new management tabs alongside Products.
+GET/POST `/api/branches`, GET/PUT/DELETE `/api/branches/:branchId` use the new
+branch route/validator/controller/service/repository layers. SQL-heavy branch
+writes and service-removal checks use stored procedures. Branch list/detail
+queries and existing amenity CRUD stay in parameterized repositories.
+
+Branch status can be selected directly as open or temporarily closed, including
+on creation. Saving does not require a gate, manager or service, and does not
+block on assignments, booked PT appointments or attendance. Basic validation
+still checks hours, positive capacity, references and amenity quantities.
+Branch edits do not change gate, check-in, staff or appointment records. A never-used closed branch with zero
+stock can be deleted; branches with history/assignments/gates cannot.
+
+Both Branch and existing Services APIs call `usp_SetBranchServices`. Services
+can be removed without changing appointments or branch status, including the
+last service on an open branch. Removing a service with active
+member entitlements requires `confirm_service_removal: true`. This warning
+counts entitled members system-wide: purchased plans have no branch field.
+It does not revoke plans or change gate eligibility. Relationships take effect
+immediately; no new historical catalog tables are introduced.
+
+As elsewhere in this app, role selection is a demo, not authenticated access
+control. These screens do not implement login/branch authorization; production
+permissions need an authenticated user context shared by the team. Gate/device,
+HR/transfer, PT booking and plan-catalog interfaces remain owned by modules 02/03.
+
+Tests: `npm run test:branches:db -w server` runs isolated prefix-tagged fixtures
+against fitline_hub_test using .env.product-test, and cleans them afterwards.
+It requires the existing Windows administrator sqlcmd access for test fixtures;
+application requests still use the configured SQL app login.
+
+Demo and SQL checks: [docs/branch-management-demo.md](../docs/branch-management-demo.md).
+
+## Member service and amenity discovery
+
+`/member/facilities` is available from the member navbar. GET `/api/branch-catalog`
+returns public branch details, assigned services with DB image URLs, and amenities
+with quantities per branch. It does not return staff/member counts or management
+assignments. The member page filters by selected branch, supports search and shows
+closed/empty/error states. Focus/catalog-change events refresh the data.
+
+SERVICE.image_url is already in migration 002. Migration 005 fills only missing
+URLs from the existing UI package assets; existing custom images are preserved.
+POST `/api/services/image` validates raw JPG/PNG/WebP bytes (5 MB max), stores them
+under `server/uploads/services`, and returns the URL. PUT `/api/services/:id`
+persists the chosen URL when Save is pressed. Product uploads are unchanged.
+Service and plan images are independent: no plan prices, entitlements or plan
+images are changed. See the demo guide section 8 for verification.

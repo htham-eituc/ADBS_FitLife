@@ -1,4 +1,13 @@
+const serviceImageService = require('../services/serviceImageService');
 const catalogService = require('../services/catalogService');
+
+async function uploadServiceImage(req,res) {
+  return res.status(201).json(await serviceImageService.uploadServiceImage(req.body));
+}
+
+async function getBranchCatalog(req,res) {
+  return res.json(await catalogService.getBranchCatalog());
+}
 
 async function getServices(req, res) {
   const data = await catalogService.getServices();
@@ -76,6 +85,8 @@ async function deleteAmenity(req, res) {
 }
 
 module.exports = {
+  getBranchCatalog,
+  uploadServiceImage,
   getServices,
   getService,
   createService,

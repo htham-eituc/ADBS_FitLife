@@ -14,6 +14,7 @@ const PAGE_SLUGS: Record<PageId, string> = {
   schedule: "schedule",
   plans: "plans",
   orders: "orders",
+  facilities: "facilities",
   billing: "billing",
   history: "history",
   rewards: "rewards",

@@ -28,6 +28,7 @@ export type PageId =
   | "schedule"
   | "plans"
   | "orders"
+  | "facilities"
   | "billing"
   | "history"
   | "rewards"
@@ -82,6 +83,7 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
   member: [
     { page: "schedule", label: "Lịch tập", Icon: CalendarIcon },
     { page: "orders", label: "Cửa hàng", Icon: CartIcon },
+    { page: "facilities", label: "Dịch vụ & tiện ích", Icon: BuildingIcon },
     { page: "billing", label: "Hóa đơn", Icon: PageIcon },
     { page: "history", label: "Lịch sử", Icon: HourglassIcon },
     { page: "rewards", label: "Điểm và hạng", Icon: StarIcon },

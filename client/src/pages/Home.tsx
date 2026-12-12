@@ -1,7 +1,6 @@
 import {useResource} from '@/hooks/use-resource';
-import {useActiveBranch,selectBranch} from '@/data/active-branch';
-import type {Plan,Service,Options} from '@/api/catalog';
-import {BranchSelect} from '@/components/shared/CatalogForm';
+import {useActiveBranch} from '@/data/active-branch';
+import type {Plan,Service} from '@/api/catalog';
 import { useProducts } from "@/hooks/use-products";
 import { storefrontProduct, storefrontPlan } from "@/data/storefront-products";
 // Adapted from Shopco homepage/Header, ProductListSec, DressStyle and Reviews.
@@ -69,7 +68,7 @@ const steps = [
 export default function Home() {
   const navigate = useNavigate();
   const branchId=useActiveBranch();
-  const options=useResource<Options>('/catalog/options'),planResource=useResource<Plan[]>('/service-plans'),services=useResource<Service[]>('/services');
+  const planResource=useResource<Plan[]>('/service-plans'),services=useResource<Service[]>('/services');
   const {products,loading:productsLoading,error:productsError,reload:reloadProducts}=useProducts(branchId);
   const { state } = useLocation();
   const role: Role = ROLES.some((item) => item.id === state?.role)
@@ -84,7 +83,17 @@ export default function Home() {
     .filter((item) => item.status === "Đang bán")
     .slice(0, 4)
     .map(storefrontProduct);
-  const packages=(planResource.data??[]).filter(plan=>plan.status==='Đang bán'&&services.data?.some(service=>service.service_id===plan.service_id&&service.branch_ids.includes(branchId))).slice(0,4).map(storefrontPlan);
+  const packages = [
+    { service: 'Gym', months: 3, sessions: null },
+    { service: 'Yoga', months: 3, sessions: null },
+    { service: 'GroupX', months: 6, sessions: null },
+    { service: 'PT', months: 3, sessions: 10 },
+  ].flatMap(pick => {
+    const plan = (planResource.data ?? []).find(item => item.status === 'Đang bán'
+      && item.service_name === pick.service && item.duration_months === pick.months
+      && (pick.sessions === null || item.session_count === pick.sessions));
+    return plan ? [storefrontPlan(plan)] : [];
+  });
   return (
     <MotionConfig reducedMotion="user">
       <TooltipProvider>
@@ -212,7 +221,7 @@ export default function Home() {
             </section>
             <div className="bg-black px-4 text-white">
               <div className="mx-auto flex max-w-frame flex-wrap items-center justify-center gap-x-8 gap-y-5 py-8 md:justify-between md:py-10">
-                {(services.data??[]).filter(service=>service.branch_ids.includes(branchId)).map((item)=>item.name).map((service) => (
+                {(services.data??[]).map(item=>item.name==='PT'?'PT 1-1':item.name).map((service) => (
                   <span
                     key={service}
                     className="font-heading text-xl font-bold md:text-3xl"
@@ -237,7 +246,6 @@ export default function Home() {
                 >
                   ĐỒNG HÀNH CÙNG BUỔI TẬP
                 </h2>
-                <div className="mb-5"><BranchSelect branches={(options.data?.branches??[]).filter(b=>b.status==='Mở cửa')} value={branchId} onChange={selectBranch} id="home-store-branch"/></div>
                 {productsLoading && <p role="status" className="mb-5 text-sm text-black/60">Đang tải sản phẩm…</p>}
                 {productsError && <div role="alert" className="mb-5 text-sm text-red-600">{productsError} <button type="button" className="underline" onClick={reloadProducts}>Thử lại</button></div>}
                 <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 md:gap-5">
@@ -254,7 +262,7 @@ export default function Home() {
                           width={295}
                           height={298}
                           loading="lazy"
-                          className="size-full object-cover object-center transition-transform duration-500 group-hover:scale-110"
+                          className="size-full object-contain transition-transform duration-500 group-hover:scale-110"
                         /> : <div className="flex size-full items-center justify-center text-sm text-black/50">Chưa có ảnh</div>}
                       </div>
                       <h3 className="text-base font-bold xl:text-xl">
@@ -321,9 +329,6 @@ export default function Home() {
                             {plan.type}
                           </span>
                         )}
-                        <span className={`rounded-full bg-white px-4 py-2 text-sm ${plan.image ? "absolute bottom-3 right-3" : ""}`}>
-                          {plan.duration}
-                        </span>
                       </div>
                       <h3 className="text-base font-bold xl:text-xl">
                         {plan.name}

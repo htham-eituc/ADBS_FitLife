@@ -12,7 +12,9 @@
     "test:products": "vitest run tests/productValidator.test.mjs",
     "test:products:db": "vitest run tests/product.integration.test.mjs",
     "test:inventory:db": "vitest run tests/inventory.integration.test.mjs",
-    "test:checkout:db": "vitest run tests/checkout.integration.test.mjs"
+    "test:checkout:db": "vitest run tests/checkout.integration.test.mjs",
+    "test:branches:db": "vitest run tests/branches.integration.test.mjs",
+    "test:service-images:db": "vitest run tests/service-images.integration.test.mjs"
   },
   "keywords": [],
   "author": "",

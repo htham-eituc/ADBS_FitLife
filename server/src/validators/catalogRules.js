@@ -21,6 +21,7 @@ function service(body) {
     return { error: 'Loại dịch vụ, mô tả hoặc ảnh không hợp lệ.' };
   }
 
+  if (body.confirm_service_removal !== undefined && typeof body.confirm_service_removal !== 'boolean') return { error: 'Xác nhận gỡ dịch vụ không hợp lệ.' };
   return branchIds(body.branch_ids);
 }
 
