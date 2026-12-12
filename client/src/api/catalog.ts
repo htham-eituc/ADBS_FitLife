@@ -21,8 +21,9 @@ export type ServiceInput = {
   description: string | null;
   image_url: string | null;
   branch_ids: number[];
+  confirm_service_removal?: boolean;
 };
-export type Service = ServiceInput & { service_id: number; plan_count: number };
+export type Service = ServiceInput & { service_id: number; plan_count: number; active_member_count: number };
 export type PlanInput = {
   service_id: number;
   name: string;
@@ -73,7 +74,16 @@ export async function catalogMutation<T>(url: string, method: string, body?: unk
   return result;
 }
 
+export type MemberBranchCatalog = {
+  branches: (Pick<Branch,'branch_id'|'name'|'street'|'ward'|'city'|'status'> & {open_time:string;close_time:string;phones:string[]})[];
+  services: Pick<Service,'service_id'|'name'|'description'|'image_url'|'branch_ids'>[];
+  amenities: Amenity[];
+};
+
 export const catalogApi = {
+  uploadServiceImage: (file: File) => request<{image_url:string}>('/services/image', {
+    method:'POST',body:file,headers:{'Content-Type':file.type||'application/octet-stream'},
+  }),
   saveService: (id: number | null, body: ServiceInput) =>
     catalogMutation<Service>('/services' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', body),
   deleteService: (id: number) => catalogMutation<void>('/services/' + id, 'DELETE'),

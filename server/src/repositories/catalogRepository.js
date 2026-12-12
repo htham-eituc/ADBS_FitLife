@@ -7,11 +7,45 @@ function catalogDataError(number, message) {
   return error;
 }
 
+// Public discovery DTO: no employee, member, revenue or assignment details.
+async function getBranchCatalog() {
+  const pool=await poolPromise;
+  const result=await pool.request().query(`
+    SELECT branch_id,name,street,ward,city,status,
+      CONVERT(CHAR(8),open_time,108) AS open_time,CONVERT(CHAR(8),close_time,108) AS close_time
+    FROM dbo.BRANCH ORDER BY branch_id;
+    SELECT branch_id,phone FROM dbo.BRANCH_PHONE ORDER BY branch_id,phone;
+    SELECT s.service_id,s.name,s.description,s.image_url,bs.branch_id
+    FROM dbo.SERVICE s JOIN dbo.BRANCH_SERVICE bs ON bs.service_id=s.service_id
+    ORDER BY s.service_id,bs.branch_id;
+    SELECT a.amenity_id,a.name,a.description,ba.branch_id,ba.quantity
+    FROM dbo.AMENITY a JOIN dbo.BRANCH_AMENITY ba ON ba.amenity_id=a.amenity_id
+    ORDER BY a.amenity_id,ba.branch_id;
+  `);
+  const [branches,phones,services,amenities]=result.recordsets;
+  const serviceMap=new Map(),amenityMap=new Map();
+  for(const row of services){
+    if(!serviceMap.has(row.service_id)) serviceMap.set(row.service_id,{service_id:row.service_id,name:row.name,description:row.description,image_url:row.image_url,branch_ids:[]});
+    serviceMap.get(row.service_id).branch_ids.push(row.branch_id);
+  }
+  for(const row of amenities){
+    if(!amenityMap.has(row.amenity_id)) amenityMap.set(row.amenity_id,{amenity_id:row.amenity_id,name:row.name,description:row.description,branches:[]});
+    amenityMap.get(row.amenity_id).branches.push({branch_id:row.branch_id,quantity:row.quantity});
+  }
+  return {
+    branches:branches.map(branch=>({...branch,phones:phones.filter(row=>row.branch_id===branch.branch_id).map(row=>row.phone)})),
+    services:[...serviceMap.values()],amenities:[...amenityMap.values()],
+  };
+}
+
 async function getServices() {
   const pool = await poolPromise;
   const result = await pool.request().query(`
     SELECT s.*,
-      (SELECT COUNT(*) FROM dbo.SERVICE_PLAN p WHERE p.service_id = s.service_id) AS plan_count
+      (SELECT COUNT(*) FROM dbo.SERVICE_PLAN p WHERE p.service_id = s.service_id) AS plan_count,
+      (SELECT COUNT(DISTINCT v.member_id) FROM dbo.vw_MemberPlanStatus v
+        JOIN dbo.SERVICE_PLAN p ON p.plan_code=v.plan_code
+        WHERE p.service_id=s.service_id AND v.status=N'Còn hiệu lực') AS active_member_count
     FROM dbo.SERVICE s ORDER BY s.service_id;
     SELECT branch_id, service_id FROM dbo.BRANCH_SERVICE;
   `);
@@ -49,7 +83,6 @@ async function saveService(id, service) {
 
       await request.input('id', sql.Int, id).query(`
         UPDATE dbo.SERVICE SET name = @name, description = @desc, image_url = @image WHERE service_id = @id;
-        DELETE FROM dbo.BRANCH_SERVICE WHERE service_id = @id;
       `);
     } else {
       const result = await request.query(`
@@ -59,11 +92,17 @@ async function saveService(id, service) {
       serviceId = result.recordset[0].service_id;
     }
 
-    for (const branchId of service.branch_ids) {
-      await new sql.Request(databaseTransaction)
-        .input('branch', sql.Int, branchId)
-        .input('service', sql.Int, serviceId)
-        .query('INSERT INTO dbo.BRANCH_SERVICE(branch_id, service_id) VALUES(@branch, @service);');
+    const existing = await new sql.Request(databaseTransaction).input('id',sql.Int,serviceId)
+      .query('SELECT branch_id FROM dbo.BRANCH_SERVICE WHERE service_id=@id;');
+    const affected = [...new Set([...existing.recordset.map(row => row.branch_id), ...service.branch_ids])].sort((a,b)=>a-b);
+    for (const branchId of affected) {
+      const current = await new sql.Request(databaseTransaction).input('branch',sql.Int,branchId)
+        .query('SELECT service_id FROM dbo.BRANCH_SERVICE WITH (UPDLOCK,HOLDLOCK) WHERE branch_id=@branch;');
+      const ids = current.recordset.map(row=>row.service_id).filter(value=>value!==serviceId);
+      if (service.branch_ids.includes(branchId)) ids.push(serviceId);
+      await new sql.Request(databaseTransaction).input('branch_id',sql.Int,branchId)
+        .input('service_ids',sql.NVarChar(sql.MAX),JSON.stringify(ids))
+        .input('confirm_removal',sql.Bit,!!service.confirm_service_removal).execute('dbo.usp_SetBranchServices');
     }
     return serviceId;
   });
@@ -73,15 +112,21 @@ async function saveService(id, service) {
 
 async function deleteService(id) {
   return transaction(async databaseTransaction => {
-    const result = await new sql.Request(databaseTransaction)
-      .input('id', sql.Int, id)
-      .query(`
-        DELETE FROM dbo.BRANCH_SERVICE WHERE service_id = @id;
-        DELETE FROM dbo.SERVICE OUTPUT DELETED.service_id WHERE service_id = @id;
-      `);
-    if (!result.recordset?.length) {
-      throw catalogDataError(50004, 'Không tìm thấy dịch vụ.');
+    const related = await new sql.Request(databaseTransaction).input('id',sql.Int,id).query(`
+      SELECT service_id FROM dbo.SERVICE WITH (UPDLOCK,HOLDLOCK) WHERE service_id=@id;
+      SELECT 1 AS used FROM dbo.SERVICE_PLAN WHERE service_id=@id;
+      SELECT branch_id FROM dbo.BRANCH_SERVICE WHERE service_id=@id ORDER BY branch_id;
+    `);
+    if (!related.recordsets[0].length) throw catalogDataError(50004,'Không tìm thấy dịch vụ.');
+    if (related.recordsets[1].length) throw catalogDataError(50002,'Dịch vụ đã có gói, không thể xóa.');
+    for (const row of related.recordsets[2]) {
+      const current = await new sql.Request(databaseTransaction).input('branch',sql.Int,row.branch_id)
+        .input('id',sql.Int,id).query('SELECT service_id FROM dbo.BRANCH_SERVICE WHERE branch_id=@branch AND service_id<>@id;');
+      await new sql.Request(databaseTransaction).input('branch_id',sql.Int,row.branch_id)
+        .input('service_ids',sql.NVarChar(sql.MAX),JSON.stringify(current.recordset.map(item=>item.service_id)))
+        .execute('dbo.usp_SetBranchServices');
     }
+    await new sql.Request(databaseTransaction).input('id',sql.Int,id).query('DELETE FROM dbo.SERVICE WHERE service_id=@id;');
   });
 }
 
@@ -284,6 +329,7 @@ async function deleteAmenity(id) {
 }
 
 module.exports = {
+  getBranchCatalog,
   getServices,
   saveService,
   deleteService,

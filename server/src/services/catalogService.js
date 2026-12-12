@@ -11,7 +11,7 @@ function catalogError(error, removing = false) {
   if ([50001, 50003, 50005].includes(error.number)) {
     return new AppError(400, error.message);
   }
-  if (error.number === 50002) {
+  if ([50002, 50006].includes(error.number)) {
     return new AppError(409, error.message);
   }
   if ([2627, 2601].includes(error.number)) {
@@ -36,6 +36,10 @@ function requireCatalogItem(item) {
     throw new AppError(404, 'Không tìm thấy dữ liệu.');
   }
   return item;
+}
+
+async function getBranchCatalog() {
+  try { return await catalogRepository.getBranchCatalog(); } catch(error) { throw catalogError(error); }
 }
 
 async function getServices() {
@@ -126,6 +130,7 @@ async function getAmenity(id) {
 }
 
 module.exports = {
+  getBranchCatalog,
   getServices,
   saveService,
   deleteService,

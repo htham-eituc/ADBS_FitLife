@@ -19,6 +19,7 @@ import Home from "./pages/Home";
 import Schedule from "./pages/Schedule";
 import Plans from "./pages/Plans";
 import Orders from "./pages/Orders";
+import Facilities from "./pages/Facilities";
 import Billing from "./pages/Billing";
 import History from "./pages/History";
 import Rewards from "./pages/Rewards";
@@ -45,6 +46,7 @@ const PAGES: Record<PageId, ComponentType> = {
   schedule: Schedule,
   plans: Plans,
   orders: Orders,
+  facilities: Facilities,
   billing: Billing,
   history: History,
   rewards: Rewards,

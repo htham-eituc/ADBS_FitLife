@@ -4,6 +4,7 @@ const catalogValidator = require('../validators/catalogRules');
 const { validateBody } = require('../middleware/validate');
 const AppError = require('../errors/AppError');
 
+const {MAX_IMAGE_BYTES}=require('../config/storage');
 const router = express.Router();
 
 function validateCatalogParameter(req, res, next, value, name) {
@@ -20,6 +21,9 @@ function validateCatalogParameter(req, res, next, value, name) {
 
 router.param('id', validateCatalogParameter);
 router.param('code', validateCatalogParameter);
+
+router.get('/branch-catalog',catalogController.getBranchCatalog);
+router.post('/services/image',express.raw({type:['image/jpeg','image/png','image/webp','application/octet-stream'],limit:MAX_IMAGE_BYTES}),catalogController.uploadServiceImage);
 
 router.get('/services', catalogController.getServices);
 router.get('/services/:id', catalogController.getService);
