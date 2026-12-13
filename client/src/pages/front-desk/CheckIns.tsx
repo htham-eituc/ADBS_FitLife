@@ -1,124 +1,118 @@
-import { StatCard } from "@/components/shared/StaffPage";
-import { useState } from "react";
-import FormSelect from "@/components/shared/FormSelect";
-import {
-  InfoCell,
-  InfoTable,
-  PageHeading,
-} from "@/components/shared/MemberPage";
-import SketchDialog from "@/components/shared/SketchDialog";
-import { SectionCard, StatusBadge } from "@/components/shared/StaffPage";
-import { Badge } from "@/components/ui/badge";
+import { useEffect, useState } from "react";
+import { PageHeading } from "@/components/shared/MemberPage";
+import { SectionCard, StatCard } from "@/components/shared/StaffPage";
+import { BranchSelect, CatalogField, ResourceState } from "@/components/shared/CatalogForm";
 import { Button } from "@/components/ui/button";
 import { CardDescription } from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { DoorIcon } from "@/icons/door";
-import { homeBranch } from "@/data/branch";
-import { checkins, members } from "@/data/front-desk";
+import { selectBranch, useActiveBranch } from "@/data/active-branch";
+import { formatDate, isoDate } from "@/data/member";
+import { useResource } from "@/hooks/use-resource";
+import type { Options } from "@/api/catalog";
+import { CHECKINS_CHANGED, type BranchOccupancy, type Checkin } from "@/api/checkins";
+import CheckinTable from "./checkins/CheckinTable";
+import GateSettings from "./checkins/GateSettings";
+import ManualCheckinDialog, { type ManualAction } from "./checkins/ManualCheckinDialog";
 
 export default function CheckIns() {
-  const [manualOpen, setManualOpen] = useState(false);
-  const inside = checkins.filter((row) => !row.out);
+  const branchId = useActiveBranch();
+  const [date, setDate] = useState(isoDate(0));
+  const options = useResource<Options>("/catalog/options");
+  const summary = useResource<BranchOccupancy>(`/checkins/summary?branch_id=${branchId}`);
+  const visits = useResource<Checkin[]>(`/checkins?branch_id=${branchId}&date=${date}`);
+  const openVisits = useResource<Checkin[]>(`/checkins?branch_id=${branchId}&open=true`);
+  // Lượt quên check-out từ những ngày trước vẫn tính là đang trong chi nhánh.
+  const olderOpen = (openVisits.data ?? []).filter((visit) => visit.visit_date < date);
+
+  const [manual, setManual] = useState<{ memberId: number; action: ManualAction } | null>(null);
+  const [notice, setNotice] = useState("");
+
+  const { reload: reloadSummary } = summary;
+  const { reload: reloadVisits } = visits;
+  const { reload: reloadOpen } = openVisits;
+  useEffect(() => {
+    const reload = () => {
+      reloadSummary();
+      reloadVisits();
+      reloadOpen();
+    };
+    window.addEventListener(CHECKINS_CHANGED, reload);
+    return () => window.removeEventListener(CHECKINS_CHANGED, reload);
+  }, [reloadSummary, reloadVisits, reloadOpen]);
+
+  const branchName = summary.data?.branch_name ?? "chi nhánh";
+  const checkOut = (visit: Checkin) => setManual({ memberId: visit.member_id, action: "out" });
 
   return (
     <div className="space-y-6">
       <PageHeading
         title="Ra vào"
-        description={`Lượt check-in/check-out hôm nay tại ${homeBranch.name}.`}
+        description={`Lượt check-in/check-out tại ${branchName}.`}
         action={
-          <Button onClick={() => setManualOpen(true)}>
+          <Button onClick={() => setManual({ memberId: 0, action: "in" })}>
             <DoorIcon className="size-5" />
             Check in/out thủ công
           </Button>
         }
       />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <BranchSelect branches={options.data?.branches ?? []} value={branchId}
+          onChange={(id) => { selectBranch(id); setNotice(""); }} />
+        <CatalogField label="Ngày" id="checkin-date">
+          <Input id="checkin-date" type="date" value={date} max={isoDate(0)}
+            onChange={(event) => setDate(event.target.value || isoDate(0))} />
+        </CatalogField>
+      </div>
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
           label="Đang trong chi nhánh"
-          value={inside.length}
-          hint={`Sức chứa ${homeBranch.capacity}`}
+          value={summary.data?.inside_now ?? "—"}
+          hint={summary.data ? `Sức chứa ${summary.data.capacity}` : undefined}
         />
-        <StatCard label="Lượt vào hôm nay" value={checkins.length} />
+        <StatCard label="Lượt vào hôm nay" value={summary.data?.entries_today ?? "—"} />
         <StatCard
-          label="Xử lý thủ công"
-          value={checkins.filter((row) => row.manualBy).length}
+          label="Lượt ra hôm nay"
+          value={summary.data?.exits_today ?? "—"}
+          hint={summary.data ? `${summary.data.active_gates} cửa đang hoạt động` : undefined}
         />
       </div>
 
+      {notice && <p role="status" className="text-sm text-gray-600">{notice}</p>}
+
+      {olderOpen.length > 0 && (
+        <SectionCard
+          title="Chưa check-out từ những ngày trước"
+          description="Hội viên có lượt vào chưa đóng sẽ không quét vào lại được. Ghi giờ ra nếu hội viên đã rời chi nhánh."
+        >
+          <CheckinTable rows={olderOpen} showDate onCheckOut={checkOut} />
+        </SectionCard>
+      )}
+
       <SectionCard
-        title="Lượt ra vào hôm nay"
+        title={`Lượt ra vào ngày ${formatDate(date)}`}
         description="Lượt chưa có giờ ra là hội viên đang trong chi nhánh; mỗi hội viên chỉ có tối đa một lượt như vậy."
       >
-        <InfoTable
-          headers={[
-            "Lượt",
-            "Hội viên",
-            "Cửa",
-            "Giờ vào",
-            "Giờ ra",
-            "Trạng thái",
-            "Thủ công",
-          ]}
-        >
-          {checkins.map((row) => (
-            <TableRow key={row.id}>
-              <InfoCell>{row.id}</InfoCell>
-              <InfoCell>
-                {row.member}
-                <CardDescription>{row.memberId}</CardDescription>
-              </InfoCell>
-              <InfoCell>{row.gate}</InfoCell>
-              <InfoCell>{row.in}</InfoCell>
-              <InfoCell>{row.out ?? "—"}</InfoCell>
-              <InfoCell>
-                <StatusBadge
-                  status={row.out ? "Đã check-out" : "Đang trong CN"}
-                />
-              </InfoCell>
-              <InfoCell>
-                {row.manualBy ? (
-                  <>
-                    <Badge size="sm" color="warning">
-                      {row.manualBy}
-                    </Badge>
-                    <CardDescription>{row.manualReason}</CardDescription>
-                  </>
-                ) : (
-                  "—"
-                )}
-              </InfoCell>
-            </TableRow>
-          ))}
-        </InfoTable>
+        <ResourceState loading={visits.loading} error={visits.error || summary.error} onRetry={() => { visits.reload(); summary.reload(); }} />
+        {visits.data && (visits.data.length
+          ? <CheckinTable rows={visits.data} onCheckOut={checkOut} />
+          : <CardDescription>Chưa có lượt ra vào nào trong ngày này.</CardDescription>)}
       </SectionCard>
 
-      <SketchDialog
-        open={manualOpen}
-        onOpenChange={setManualOpen}
-        title="Check in/out thủ công"
-        actionLabel="Ghi nhận và mở cửa"
-      >
-        <FormSelect
-          label="Hội viên"
-          options={members.map((item) => `${item.id} – ${item.name}`)}
+      <GateSettings branchId={branchId} />
+
+      {manual && (
+        <ManualCheckinDialog
+          key={`${manual.memberId}-${manual.action}`}
+          branchId={branchId}
+          initialMemberId={manual.memberId}
+          initialAction={manual.action}
+          onClose={() => setManual(null)}
+          onDone={(message) => { setManual(null); setNotice(message); }}
         />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormSelect label="Cửa" options={homeBranch.gates} />
-          <FormSelect
-            label="Thao tác"
-            options={["Ghi lượt vào", "Ghi giờ ra"]}
-          />
-        </div>
-        <Field>
-          <FieldLabel htmlFor="manual-reason">Lý do</FieldLabel>
-          <Textarea
-            id="manual-reason"
-            placeholder="Ví dụ: thẻ lỗi, đã xác minh bằng CCCD..."
-          />
-        </Field>
-      </SketchDialog>
+      )}
     </div>
   );
 }

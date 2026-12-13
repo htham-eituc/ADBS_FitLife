@@ -13,6 +13,7 @@ procedures; files under `../seeds/` are separate, optional development data.
 | 006 | `006_service_images.sql` | Default service images |
 | 007 | `007_service_descriptions.sql` | Service and amenity descriptions |
 | 008 | `008_billing_reports.sql` | Billing and reporting indexes |
+| 009 | `009_checkins.sql` | Gates, check-in/check-out and visit history |
 
 ## Fresh database setup
 
@@ -29,6 +30,8 @@ sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrat
 sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/005_branch_management.sql
 sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/006_service_images.sql
 sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/007_service_descriptions.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/008_billing_reports.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/009_checkins.sql
 ```
 
 Stop if a command fails. Run each migration once unless its section explicitly
@@ -154,3 +157,22 @@ amenity names, images, assignments and plans. This script can be rerun.
 Run `008_billing_reports.sql` after 001-007. It adds indexes for paid-invoice
 reporting, member invoice history, and points history. It can be rerun and does
 not change payment, inventory, plan activation or tier rules.
+
+A restricted application user also needs `GRANT EXECUTE ON dbo.usp_CreateMember`, `usp_UpdateMember`, `usp_DeleteMember` and `usp_RefreshMemberPlanStatus`, plus `GRANT SELECT ON dbo.vw_MemberSummary` and `dbo.vw_MemberPlanStatus`.
+
+## 009: Check-ins
+
+`009_checkins.sql` covers gates, check-in/check-out and visit history. Run it once after 001-008; the entry check uses `vw_MemberPlanStatus` from 003.
+
+- `CHECKIN.checkin_id` gets a database-generated default (`CheckinIdSequence`). `ACCESS_GATE` gets `status` (`Hoạt động` / `Tạm ngưng`, existing gates become active) and an optional `description`.
+- `usp_CreateAccessGate` gives a new gate the next number in its branch. Updating a gate's status and deleting an unused gate are plain statements in the server repository; a gate that already has visits cannot be deleted (FK from `CHECKIN`).
+- `usp_GateCheckIn` takes a card code (gate) or a member ID (manual entry at reception) and opens a visit only if the gate is active, the branch is open and within opening hours, the member has a started, unexpired plan with sessions left for a service the branch offers, the member has no open visit, and the branch is below capacity. Entries of one branch are serialized with `sp_getapplock`; `UX_CHECKIN_open_member` still blocks a second open visit when two branches race.
+- `usp_GateCheckOut` closes the member's open visit at the same branch. Leaving is allowed after closing time or with an expired plan.
+- Rejections throw 50002 with the reason (for example `Ngoài giờ mở cửa của chi nhánh (06:00–22:00).`), returned by the API as 409.
+- `vw_CheckinHistory`, `vw_AccessGateSummary` and `vw_BranchOccupancy` feed the history list, the gate list and the occupancy numbers. Times are returned as `YYYY-MM-DDTHH:MM:SS` strings in the database's local time.
+
+```powershell
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/009_checkins.sql
+```
+
+A restricted application user also needs `GRANT EXECUTE ON dbo.usp_CreateAccessGate`, `usp_GateCheckIn` and `usp_GateCheckOut`, `GRANT SELECT ON dbo.vw_CheckinHistory`, `dbo.vw_AccessGateSummary` and `dbo.vw_BranchOccupancy`, plus `GRANT UPDATE, DELETE ON dbo.ACCESS_GATE`.
