@@ -373,11 +373,32 @@ async function confirmPayment(invoiceId, payment) {
       return 'price_changed';
     }
 
+    if ((payment.method === 'Tiền mặt' && payment.cash_received < total) ||
+        (payment.method === 'Mô phỏng' && payment.simulated_result === 'failure')) {
+      await new sql.Request(databaseTransaction)
+        .input('id', sql.Int, invoiceId)
+        .input('amount', sql.Decimal(19, 2), payment.method === 'Tiền mặt' ? payment.cash_received : total)
+        .query("INSERT dbo.PAYMENT_TXN(invoice_id, amount, result, txn_time) VALUES(@id, @amount, N'Thất bại', SYSDATETIME());");
+      return 'failed';
+    }
+
+    const before = await new sql.Request(databaseTransaction).input('member', sql.Int, invoice.member_id).query(`
+      SELECT COALESCE((SELECT spending FROM dbo.MEMBER_YEAR_STAT WITH (UPDLOCK,HOLDLOCK)
+        WHERE member_id=@member AND [year]=YEAR(GETDATE())),0) AS spending;
+    `);
+    const spending = before.recordset[0].spending;
+
     await recordPayment(databaseTransaction, invoice, payment, total, priced.lines);
-    return 'paid';
+    const tiers = await new sql.Request(databaseTransaction)
+      .input('before', sql.Decimal(19,2), spending).input('after', sql.Decimal(19,2), spending + total)
+      .query(`SELECT (SELECT TOP (1) tier_name FROM dbo.TIER WHERE min_annual_spend<=@before ORDER BY min_annual_spend DESC) AS old_tier,
+        (SELECT TOP (1) tier_name FROM dbo.TIER WHERE min_annual_spend<=@after ORDER BY min_annual_spend DESC) AS new_tier;`);
+    return { status: 'paid', tier: tiers.recordset[0] };
   });
 
-  return { outcome, invoice: (await getInvoices({ invoiceId }))[0] };
+  return { outcome: typeof outcome === 'string' ? outcome : outcome.status,
+    tier_upgrade: typeof outcome === 'object' && outcome.tier.old_tier !== outcome.tier.new_tier ? outcome.tier : null,
+    invoice: (await getInvoices({ invoiceId }))[0] };
 }
 
 module.exports = { getMembers, getInvoices, createInvoice, confirmPayment };

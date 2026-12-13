@@ -63,11 +63,34 @@ npm install
 
 ### 3. Set up the database
 
-Create a local SQL Server database named `FitLifeHubDB` and apply the database scripts in `database/` according to their documented execution order.
+Create an empty database in SSMS, for example:
 
-Configure SQL Server networking and authentication so the backend can connect to your local instance.
+```sql
+CREATE DATABASE FitLifeHubDB;
+```
 
-See [Backend Setup Guide](server/README.md) for details.
+Connect with an account that can create and alter database objects and read and write the project tables. In SSMS, select the intended database in the query window's database dropdown before running each file. Open each SQL file, make sure no text is selected, and press **F5**. Keep the files encoded as UTF-8 so Vietnamese text is preserved.
+
+For a fresh database, run these files in order:
+
+1. `database/migrations/001_create_schema.sql`.
+2. **Optional:** `database/seeds/001_simple_sample_data.sql` for fictional sample data. Run this once, immediately after migration 001 and before migration 002; it requires an empty project schema and uses fixed IDs.
+3. Run every remaining migration in numerical order:
+   - `002_add_images_and_ids.sql`
+   - `003_members_plans.sql`
+   - `004_staff_pt.sql`
+   - `005_branch_management.sql`
+   - `006_service_images.sql`
+   - `007_service_descriptions.sql`
+   - `008_billing_reports.sql`
+   - `009_checkins.sql`
+4. **Optional UI catalog seeds:** `database/seeds/002_products.sql`, then `database/seeds/003_service_plans.sql`. Both explicitly require the selected database to be named `fitline_hub_test` and run after migration 002. Seed 003 also needs the services inserted by seed 001 (or equivalent existing services); otherwise it skips plans for missing services. These seeds add or update demo catalog data and retire certain unchanged legacy fixtures.
+
+For all three seeds, create and select a disposable database named `fitline_hub_test` instead of `FitLifeHubDB`, and set `DB_NAME=fitline_hub_test` in `server/.env`. Seed 001 contains fixed dates, so sample plan and report data may become historical.
+
+Stop and resolve any errors before continuing. Apply migrations once unless their documentation explicitly says they are safe to rerun. For an existing database, apply only missing migrations; do not rerun migration 001 or load seed 001 after generated-ID sequences have been initialized. Some scripts contain multiple batches separated by `GO`, so check the full SSMS Messages output for errors.
+
+See the [migration guide](database/migrations/README.md) for `sqlcmd` examples, permissions and existing-database notes, and the [backend setup guide](server/README.md) for connection configuration.
 
 ### 4. Configure environment variables
 

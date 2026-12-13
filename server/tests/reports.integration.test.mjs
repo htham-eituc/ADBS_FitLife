@@ -10,6 +10,21 @@ describe.runIf(enabled)('Read-only financial reporting against configured databa
  it('serves branch options required by both financial report screens',async()=>{
   const r=await request(app).get('/api/catalog/options');expect(r.status).toBe(200);expect(Array.isArray(r.body.branches)).toBe(true);expect(Array.isArray(r.body.staff)).toBe(true);
  });
+ it('groups quarterly revenue consistently and exposes the six-month ranking',async()=>{
+  const r=await request(app).get('/api/reports/finance?grain=quarter');
+  expect(r.status).toBe(200);
+  expect(r.body.daily.reduce((sum,row)=>sum+row.revenue,0)).toBeCloseTo(r.body.summary.revenue,2);
+  expect(r.body.daily.every(row=>/^\d{4}-Q[1-4]$/.test(row.day))).toBe(true);
+  expect(Array.isArray(r.body.topPlansSixMonths)).toBe(true);
+ });
+ it('returns hourly occupancy, inventory and trainer aggregates',async()=>{
+  const r=await request(app).get('/api/reports/operations?branch_id=1&from=2026-01-10');
+  expect(r.status).toBe(200);
+  expect(r.body.occupancy).toHaveLength(24);
+  expect(r.body.occupancy.every(row=>row.branch_id===1&&row.inside_at_start>=0)).toBe(true);
+  expect(r.body.inventory.every(row=>row.branch_id===1)).toBe(true);
+  expect(r.body.trainers.every(row=>row.branch_id===1)).toBe(true);
+ });
  it('reconciles revenue with independent invoice-line totals and both breakdowns',async()=>{
   const r=await request(app).get('/api/reports/finance');expect(r.status).toBe(200);
   const expected=await pool.request().query(`SELECT COALESCE(SUM(x.total-i.discount),0) AS revenue,COUNT(*) AS invoices FROM dbo.INVOICE i CROSS APPLY (SELECT COALESCE(SUM(CONVERT(decimal(19,2),quantity)*unit_price),0) total FROM dbo.INVOICE_LINE WHERE invoice_id=i.invoice_id) x WHERE i.status=N'\u0110\u00e3 thanh to\u00e1n'`);
