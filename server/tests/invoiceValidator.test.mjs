@@ -9,7 +9,7 @@ const {
   normalizePhone,
 }=require('../src/validators/invoiceValidator');
 const invoice={branch_id:1,member_phone:'0900 000 001',lines:[{product_id:1,quantity:2}]};
-const payment={method:'Tiền mặt',expected_total:10000,expected_prices:[{line_no:1,unit_price:5000}]};
+const payment={method:'Tiền mặt',cash_received:10000,expected_total:10000,expected_prices:[{line_no:1,unit_price:5000}]};
 
 describe('Invoice and payment confirmation validation',()=>{
   it('normalizes query filters without depending on the Inventory module',()=>{
@@ -45,8 +45,9 @@ describe('Invoice and payment confirmation validation',()=>{
   it('accepts cash and bank transfer confirmations',()=>{
     expect(validatePaymentConfirmation(payment).error).toBeNull();
     expect(validatePaymentConfirmation({...payment,method:'Chuyển khoản'}).error).toBeNull();
+    expect(validatePaymentConfirmation({...payment,method:'Mô phỏng',simulated_result:'failure'}).error).toBeNull();
   });
-  it.each([null,{}, {...payment,method:'Mô phỏng'},{...payment,method:undefined},
+  it.each([null,{}, {...payment,method:'Mô phỏng'},{...payment,method:undefined},{...payment,cash_received:undefined},
     {...payment,expected_total:-1},{...payment,expected_total:'10000'},
     {...payment,expected_prices:[]},
     {...payment,expected_prices:[{line_no:0,unit_price:1}]},

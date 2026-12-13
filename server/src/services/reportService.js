@@ -6,4 +6,4 @@ async function loyalty(filters) {
   if (!result.member) throw new AppError(404, 'Member not found');
   return result;
 }
-module.exports = { finance: repository.finance, loyalty };
+module.exports = { finance: repository.finance, operations: repository.operations, loyalty };

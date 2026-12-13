@@ -2,7 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe,it,expect,vi,beforeEach } from 'vitest';
 const state=vi.hoisted(()=>({data:null as any,error:'',loading:false}));
-vi.mock('@/hooks/use-resource',()=>({useResource:(url:string)=>url==='/catalog/options'?{data:{branches:[{branch_id:1,name:'Test branch'}]},error:'',loading:false,reload:()=>{}}:url.includes('/invoices')?{data:[],error:'',loading:false,reload:()=>{}}:url.startsWith('/reports/finance')||url.startsWith('/loyalty?')?{...state,reload:()=>{}}:(()=>{throw new Error('Unexpected resource URL: '+url)})()}));
+vi.mock('@/hooks/use-resource',()=>({useResource:(url:string)=>url==='/catalog/options'?{data:{branches:[{branch_id:1,name:'Test branch'}]},error:'',loading:false,reload:()=>{}}:url.startsWith('/reports/operations')?{data:{occupancy:[],inventory:[],trainers:[]},error:'',loading:false,reload:()=>{}}:url.includes('/invoices')?{data:[],error:'',loading:false,reload:()=>{}}:url.startsWith('/reports/finance')||url.startsWith('/loyalty?')?{...state,reload:()=>{}}:(()=>{throw new Error('Unexpected resource URL: '+url)})()}));
 vi.mock('@/data/active-branch',()=>({useActiveBranch:()=>1,selectBranch:()=>{}}));
 vi.mock('@/data/member-characters',()=>({useActiveMember:()=>({id:'HV0001',phone:'0900000001'})}));
 vi.mock('@/components/shared/RevenueChart',()=>({default:()=>React.createElement('div',null,'Revenue chart')}));

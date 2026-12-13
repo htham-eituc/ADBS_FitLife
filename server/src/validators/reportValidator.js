@@ -16,7 +16,7 @@ function filters(query) {
   }
   if (value.from && value.to && value.from > value.to) throw new AppError(400, 'Start date must not exceed end date');
   value.grain = query.grain === undefined ? 'day' : query.grain;
-  if (!['day','month','year'].includes(value.grain)) throw new AppError(400, 'Invalid report interval');
+  if (!['day','month','quarter','year'].includes(value.grain)) throw new AppError(400, 'Invalid report interval');
   return value;
 }
 module.exports = { filters };

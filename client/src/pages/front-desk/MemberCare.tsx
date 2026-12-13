@@ -10,7 +10,8 @@ import {
   StatusBadge,
 } from "@/components/shared/StaffPage";
 import { TableRow } from "@/components/ui/table";
-import { expiringPlans, inactiveMembers } from "@/data/front-desk";
+import { useResource } from "@/hooks/use-resource";
+import { ResourceState } from "@/components/shared/CatalogForm";
 import { formatDate, isoDate } from "@/data/member";
 
 const daysFromToday = (value: string) =>
@@ -23,24 +24,25 @@ const daysFromToday = (value: string) =>
 export default function MemberCare() {
   const [expiryDays, setExpiryDays] = useState(7);
   const [absentDays, setAbsentDays] = useState(30);
+  const members = useResource<{member_id:number;full_name:string;phone:string;next_end_date:string|null;last_check_in:string|null;reg_date:string}[]>('/members');
   const rows = [
-    ...expiringPlans
-      .filter((row) => daysFromToday(row.end) <= expiryDays)
+    ...(members.data??[])
+      .filter((row) => row.next_end_date && daysFromToday(row.next_end_date) >= 0 && daysFromToday(row.next_end_date) <= expiryDays)
       .map((row) => ({
-        id: row.id,
-        member: row.member,
+        id: row.member_id,
+        member: row.full_name,
         phone: row.phone,
         reason: "Sắp hết hạn",
-        detail: `${row.plan} hết hạn ${formatDate(row.end)}`,
+        detail: `Gói gần nhất hết hạn ${formatDate(row.next_end_date!)}`,
       })),
-    ...inactiveMembers
-      .filter((row) => -daysFromToday(row.lastVisit) >= absentDays)
+    ...(members.data??[])
+      .filter((row) => -daysFromToday((row.last_check_in??row.reg_date).slice(0,10)) >= absentDays)
       .map((row) => ({
-        id: row.id,
-        member: row.member,
+        id: row.member_id,
+        member: row.full_name,
         phone: row.phone,
         reason: "Lâu chưa quay lại",
-        detail: `Check-in gần nhất ${formatDate(row.lastVisit)}`,
+        detail: row.last_check_in ? `Check-in gần nhất ${formatDate(row.last_check_in)}` : `Chưa check-in; đăng ký ${formatDate(row.reg_date)}`,
       })),
   ];
 
@@ -50,9 +52,10 @@ export default function MemberCare() {
         title="Chăm sóc hội viên"
         description="Hội viên có gói sắp hết hạn hoặc lâu chưa quay lại."
       />
+      <ResourceState loading={members.loading} error={members.error} onRetry={members.reload}/>
       <SectionCard
         title="Danh sách cần liên hệ"
-        description="Chọn ngưỡng trước khi xem danh sách."
+        description="Danh sách toàn hệ thống; chọn ngưỡng trước khi xem."
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:w-2/3">
           <FormInput

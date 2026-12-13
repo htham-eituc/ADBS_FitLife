@@ -1,6 +1,6 @@
 import { request } from './http';
 
-export type PaymentMethod = 'Tiền mặt' | 'Chuyển khoản';
+export type PaymentMethod = 'Tiền mặt' | 'Chuyển khoản' | 'Mô phỏng';
 export type InvoiceMember = {
   member_id: number;
   full_name: string;
@@ -46,7 +46,8 @@ export type Invoice = {
   payments: { txn_id: number; amount: number; result: string; txn_time: string }[];
 };
 export type PaymentConfirmationResult = {
-  outcome: 'paid' | 'already_paid' | 'price_changed';
+  outcome: 'paid' | 'already_paid' | 'price_changed' | 'failed';
+  tier_upgrade: {old_tier:string;new_tier:string}|null;
   invoice: Invoice;
 };
 
@@ -64,11 +65,13 @@ async function createInvoice(input: InvoiceInput) {
   return invoice;
 }
 
-async function confirmPayment(invoice: Invoice, method: PaymentMethod) {
+async function confirmPayment(invoice: Invoice, method: PaymentMethod, cashReceived?:number, simulatedResult?:'success'|'failure') {
   const result = await request<PaymentConfirmationResult>(`/invoices/${invoice.invoice_id}/confirm-payment`, {
     method: 'POST',
     body: JSON.stringify({
       method,
+      cash_received: cashReceived,
+      simulated_result: simulatedResult,
       expected_total: invoice.total,
       expected_prices: invoice.lines.map(line => ({ line_no: line.line_no, unit_price: line.unit_price })),
     }),
