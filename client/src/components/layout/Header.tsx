@@ -9,6 +9,8 @@ import {
 import { getPagePath } from "@/layouts/routes";
 import UserRoleDropdown from "./UserRoleDropdown";
 import MemberAccountDropdown from "./MemberAccountDropdown";
+import EmployeeAccountDropdown from "./EmployeeAccountDropdown";
+import { isEmployeeRole } from '@/data/employee-accounts';
 import { CartIcon } from "@/icons/cart";
 import { MenuTwoIcon } from "@/icons/menu-two";
 import { XIcon } from "@/icons/x";
@@ -121,6 +123,7 @@ export default function Header({ role, onRoleChange }: RoleNavigation) {
                 <MemberAccountDropdown />
               </>
             )}
+            {isEmployeeRole(role) && <EmployeeAccountDropdown role={role} />}
           </div>
         </div>
         {menuOpen && (

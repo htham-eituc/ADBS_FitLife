@@ -31,12 +31,13 @@ async function getMembers(phone = null) {
   return result.recordset;
 }
 
-async function getInvoices({ branchId = null, memberPhone = null, invoiceId = null } = {}) {
+async function getInvoices({ branchId = null, memberPhone = null, invoiceId = null, from = null, to = null, status = null } = {}) {
   const pool = await poolPromise;
   const result = await pool.request()
     .input('branch', sql.Int, branchId)
     .input('phone', sql.VarChar(20), memberPhone)
     .input('id', sql.Int, invoiceId)
+    .input('from', sql.Date, from).input('to', sql.Date, to).input('status', sql.NVarChar(20), status)
     .query(`
       SELECT
         i.invoice_id, i.member_id, i.branch_id, i.staff_id, i.applied_tier_id,
@@ -58,7 +59,10 @@ async function getInvoices({ branchId = null, memberPhone = null, invoiceId = nu
       ) totals
       WHERE (@branch IS NULL OR i.branch_id = @branch)
         AND (@phone IS NULL OR m.phone = @phone)
-        AND (@id IS NULL OR i.invoice_id = @id);
+        AND (@id IS NULL OR i.invoice_id = @id)
+        AND (@from IS NULL OR i.created_at >= @from)
+        AND (@to IS NULL OR i.created_at < DATEADD(day,1,@to))
+        AND (@status IS NULL OR i.status = @status);
 
       SELECT * FROM #invoices ORDER BY invoice_id DESC;
 
@@ -384,11 +388,32 @@ async function confirmPayment(invoiceId, payment) {
       return 'price_changed';
     }
 
+    if ((payment.method === 'Tiền mặt' && payment.cash_received < total) ||
+        (payment.method === 'Mô phỏng' && payment.simulated_result === 'failure')) {
+      await new sql.Request(databaseTransaction)
+        .input('id', sql.Int, invoiceId)
+        .input('amount', sql.Decimal(19, 2), payment.method === 'Tiền mặt' ? payment.cash_received : total)
+        .query("INSERT dbo.PAYMENT_TXN(invoice_id, amount, result, txn_time) VALUES(@id, @amount, N'Thất bại', SYSDATETIME());");
+      return 'failed';
+    }
+
+    const before = await new sql.Request(databaseTransaction).input('member', sql.Int, invoice.member_id).query(`
+      SELECT COALESCE((SELECT spending FROM dbo.MEMBER_YEAR_STAT WITH (UPDLOCK,HOLDLOCK)
+        WHERE member_id=@member AND [year]=YEAR(GETDATE())),0) AS spending;
+    `);
+    const spending = before.recordset[0].spending;
+
     await recordPayment(databaseTransaction, invoice, payment, total, priced.lines);
-    return 'paid';
+    const tiers = await new sql.Request(databaseTransaction)
+      .input('before', sql.Decimal(19,2), spending).input('after', sql.Decimal(19,2), spending + total)
+      .query(`SELECT (SELECT TOP (1) tier_name FROM dbo.TIER WHERE min_annual_spend<=@before ORDER BY min_annual_spend DESC) AS old_tier,
+        (SELECT TOP (1) tier_name FROM dbo.TIER WHERE min_annual_spend<=@after ORDER BY min_annual_spend DESC) AS new_tier;`);
+    return { status: 'paid', tier: tiers.recordset[0] };
   });
 
-  return { outcome, invoice: (await getInvoices({ invoiceId }))[0] };
+  return { outcome: typeof outcome === 'string' ? outcome : outcome.status,
+    tier_upgrade: typeof outcome === 'object' && outcome.tier.old_tier !== outcome.tier.new_tier ? outcome.tier : null,
+    invoice: (await getInvoices({ invoiceId }))[0] };
 }
 
 module.exports = { getMembers, getInvoices, createInvoice, confirmPayment };

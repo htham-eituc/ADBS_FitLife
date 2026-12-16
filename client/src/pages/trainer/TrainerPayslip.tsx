@@ -1,92 +1,18 @@
-import { useState } from "react";
-import {
-  InfoCell,
-  InfoTable,
-  PageHeading,
-} from "@/components/shared/MemberPage";
-import {
-  SectionCard,
-  SelectField,
-  StatCard,
-  StatusBadge,
-} from "@/components/shared/StaffPage";
-import { CardDescription } from "@/components/ui/card";
-import { TableRow } from "@/components/ui/table";
-import { money } from "@/data/member";
-import { payslipTotal, trainerPayslips } from "@/data/staff";
-
-export default function TrainerPayslip() {
-  const [period, setPeriod] = useState(trainerPayslips[0].period);
-  const slip =
-    trainerPayslips.find((item) => item.period === period) ??
-    trainerPayslips[0];
-  const commission = slip.commissions.reduce(
-    (sum, row) => sum + row.sessions * row.rate,
-    0,
-  );
-  const sessions = slip.commissions.reduce((sum, row) => sum + row.sessions, 0);
-
-  return (
-    <div className="space-y-6">
-      <PageHeading
-        title="Lương & hoa hồng"
-        description="Phiếu lương theo kỳ do quản lý chi nhánh chốt."
-        action={
-          <SelectField
-            className="w-48"
-            label="Kỳ lương"
-            value={period}
-            options={trainerPayslips.map((item) => item.period)}
-            onChange={setPeriod}
-          />
-        }
-      />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="Lương cơ bản" value={money(slip.baseSalary)} />
-        <StatCard
-          label="Hoa hồng PT"
-          value={money(commission)}
-          hint={`${sessions} buổi hoàn thành`}
-        />
-        <StatCard
-          label="Tổng lương"
-          value={money(payslipTotal(slip))}
-          badge={<StatusBadge size="sm" status={slip.status} />}
-        />
-      </div>
-      <SectionCard
-        title="Hoa hồng theo chi nhánh"
-        description="Mỗi buổi đã hoàn thành được tính một lần, theo chi nhánh bạn công tác vào ngày dạy và đơn giá của chi nhánh đó."
-      >
-        <InfoTable
-          headers={[
-            "Chi nhánh",
-            "Giai đoạn",
-            "Số buổi",
-            "Đơn giá/buổi",
-            "Thành tiền",
-          ]}
-        >
-          {slip.commissions.map((row) => (
-            <TableRow key={row.branch + row.range}>
-              <InfoCell>{row.branch}</InfoCell>
-              <InfoCell>{row.range}</InfoCell>
-              <InfoCell>{row.sessions}</InfoCell>
-              <InfoCell>{money(row.rate)}</InfoCell>
-              <InfoCell>
-                <span className="font-semibold">
-                  {money(row.sessions * row.rate)}
-                </span>
-              </InfoCell>
-            </TableRow>
-          ))}
-        </InfoTable>
-        <CardDescription>
-          {slip.status === "Đã chốt"
-            ? "Bảng lương đã chốt không sửa; sai sót được điều chỉnh vào kỳ sau."
-            : "Kỳ này chưa chốt, số liệu có thể thay đổi khi quản lý đối soát."}
-        </CardDescription>
-      </SectionCard>
-    </div>
-  );
+import {useEffect,useState} from 'react';
+import {ptApi,type Commission} from '@/api/staff-pt';
+import {useEmployeeAccounts} from '@/data/employee-accounts';
+import {PageHeading,InfoTable,InfoCell} from '@/components/shared/MemberPage';
+import {SectionCard,StatCard} from '@/components/shared/StaffPage';
+import {TableRow} from '@/components/ui/table';
+const now=new Date();
+export default function TrainerPayslip(){
+ const {active}=useEmployeeAccounts('trainer');
+ const id=active?.staff_id??0;
+ const [year,setYear]=useState(now.getFullYear()),[month,setMonth]=useState(now.getMonth()+1),[rows,setRows]=useState<Commission[]>([]),[error,setError]=useState('');
+ useEffect(()=>{ptApi.commissions(year,month).then(setRows).catch(e=>setError(e.message));},[year,month]);
+ const mine=rows.filter(r=>r.trainer_id===id),total=mine.reduce((n,r)=>n+(r.commission??0),0),sessions=mine.reduce((n,r)=>n+r.completed_sessions,0);
+ return <div className="space-y-6"><PageHeading title="Hoa hồng PT" description="Số buổi hoàn thành và mức hoa hồng của kỳ."/>
+ <div className="flex flex-wrap gap-3"><p>HLV: <strong>{active?.full_name??'Chưa chọn nhân viên'}</strong></p><label>Tháng<input className="ml-2 w-20 rounded border p-2" type="number" min="1" max="12" value={month} onChange={e=>setMonth(Number(e.target.value))}/></label><label>Năm<input className="ml-2 w-24 rounded border p-2" type="number" min="1" value={year} onChange={e=>setYear(Number(e.target.value))}/></label></div>
+ {error&&<p role="alert" className="text-red-600">{error}</p>}<div className="grid gap-4 sm:grid-cols-2"><StatCard label="Buổi hoàn thành" value={sessions}/><StatCard label="Hoa hồng dự tính" value={total.toLocaleString('vi-VN')+' ₫'}/></div>
+ <SectionCard title="Theo chi nhánh"><InfoTable headers={['Chi nhánh','Số buổi','Mức mỗi buổi','Hoa hồng']}>{mine.map(r=><TableRow key={r.branch_id}><InfoCell>{r.branch_name}</InfoCell><InfoCell>{r.completed_sessions}</InfoCell><InfoCell>{r.rate?.toLocaleString('vi-VN')??'Chưa đặt mức'}</InfoCell><InfoCell>{r.commission?.toLocaleString('vi-VN')??'—'}</InfoCell></TableRow>)}</InfoTable></SectionCard></div>;
 }

@@ -1,136 +1,19 @@
-import PayrollAdjustments from "@/components/shared/PayrollAdjustments";
-import { useState } from "react";
-import {
-  InfoCell,
-  InfoTable,
-  PageHeading,
-} from "@/components/shared/MemberPage";
-import {
-  SectionCard,
-  SelectField,
-  StatCard,
-  StatusBadge,
-} from "@/components/shared/StaffPage";
-import { Button } from "@/components/ui/button";
-import { CardDescription } from "@/components/ui/card";
-import { TableRow } from "@/components/ui/table";
-import { homeBranch } from "@/data/branch";
-import { money } from "@/data/member";
-import {
-  CURRENT_PERIOD,
-  PAYROLL_PERIODS,
-  payrollIssues,
-  payrollRows,
-  type PayrollRow,
-} from "@/data/staff";
-
-const total = (row: PayrollRow) => row.base + row.commission;
-
-export default function Payroll() {
-  const [period, setPeriod] = useState(CURRENT_PERIOD);
-  const open = period === CURRENT_PERIOD;
-  const status = open
-    ? payrollIssues.length
-      ? "Có sai lệch"
-      : "Chưa chốt"
-    : "Đã chốt";
-  const sum = (pick: (row: PayrollRow) => number) =>
-    payrollRows.reduce((acc, row) => acc + pick(row), 0);
-
-  return (
-    <div className="space-y-6">
-      <PageHeading
-        title="Bảng lương"
-        description={`Lương cơ bản và hoa hồng PT của nhân viên ${homeBranch.name}.`}
-        action={
-          <SelectField
-            className="w-48"
-            label="Kỳ lương"
-            value={period}
-            options={PAYROLL_PERIODS}
-            onChange={setPeriod}
-          />
-        }
-      />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="Lương cơ bản" value={money(sum((row) => row.base))} />
-        <StatCard
-          label="Hoa hồng PT"
-          value={money(sum((row) => row.commission))}
-          hint={`${sum((row) => row.sessions)} buổi hoàn thành`}
-        />
-        <StatCard
-          label="Tổng"
-          value={money(sum(total))}
-          badge={<StatusBadge size="sm" status={status} />}
-        />
-      </div>
-
-      {/* {open && payrollIssues.length > 0 && (
-        <Card className="border-amber-200 bg-amber-50">
-          <CardTitle className="mb-0 font-semibold">
-            Sai lệch cần xử lý trước khi chốt ({payrollIssues.length})
-          </CardTitle>
-          {payrollIssues.map((issue) => (
-            <CardDescription key={issue.id} className="text-gray-700">
-              <Badge size="sm" color="warning" className="me-2">
-                {issue.session}
-              </Badge>
-              {issue.trainer}, {formatDate(issue.date)}: {issue.detail}
-            </CardDescription>
-          ))}
-        </Card>
-      )} */}
-
-      <SectionCard
-        title={`Bảng lương ${period}`}
-        description="Hoa hồng tính theo chi nhánh HLV công tác vào ngày dạy."
-        action={
-          <>
-            <Button variant="outline" size="sm" disabled>
-              Tính lương
-            </Button>
-            <Button size="sm" disabled>
-              Chốt và gửi phiếu lương
-            </Button>
-          </>
-        }
-      >
-        <InfoTable
-          headers={[
-            "Nhân viên",
-            "Chức vụ",
-            "Lương cơ bản",
-            "Buổi PT",
-            "Hoa hồng",
-            "Tổng",
-          ]}
-        >
-          {payrollRows.map((row) => (
-            <TableRow key={row.id}>
-              <InfoCell>
-                {row.name}
-                <CardDescription>{row.id}</CardDescription>
-              </InfoCell>
-              <InfoCell>{row.position}</InfoCell>
-              <InfoCell>{money(row.base)}</InfoCell>
-              <InfoCell>{row.position === "HLV" ? row.sessions : "—"}</InfoCell>
-              <InfoCell>
-                {row.position === "HLV" ? money(row.commission) : "—"}
-              </InfoCell>
-              <InfoCell>
-                <span className="font-semibold">{money(total(row))}</span>
-              </InfoCell>
-            </TableRow>
-          ))}
-        </InfoTable>
-        <CardDescription>
-          {open
-            ? "Mỗi nhân viên có tối đa một bảng lương mỗi kỳ; bảng lương đã chốt không được sửa."
-            : "Kỳ đã chốt."}
-        </CardDescription>
-      </SectionCard>
-      <PayrollAdjustments />
-    </div>
-  );
+import {useEffect,useState} from 'react';
+import {ptApi,type Commission} from '@/api/staff-pt';
+import {useActiveBranch} from '@/data/active-branch';
+import {Button} from '@/components/ui/button';
+import {PageHeading,InfoTable,InfoCell} from '@/components/shared/MemberPage';
+import {SectionCard,StatCard} from '@/components/shared/StaffPage';
+import {TableRow} from '@/components/ui/table';
+const now=new Date();
+export default function Payroll(){
+ const branch=useActiveBranch(),[year,setYear]=useState(now.getFullYear()),[month,setMonth]=useState(now.getMonth()+1),[rate,setRate]=useState(''),[rows,setRows]=useState<Commission[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const load=()=>ptApi.commissions(year,month).then(setRows).catch(e=>setError(e.message));
+ useEffect(()=>{load();ptApi.rates().then(all=>setRate(String(all.find(r=>r.year===year&&r.month===month)?.rate??''))).catch(e=>setError(e.message));},[year,month]);
+ const save=async()=>{setBusy(true);setError('');try{await ptApi.setRate(year,month,Number(rate));await load();}catch(e){setError(e instanceof Error?e.message:'Không lưu được mức hoa hồng.');}finally{setBusy(false);}};
+ const filtered=rows.filter(r=>r.branch_id===branch),total=filtered.reduce((n,r)=>n+(r.commission??0),0);
+ return <div className="space-y-6"><PageHeading title="Hoa hồng PT" description="Dữ liệu đầu vào để tính hoa hồng theo buổi PT hoàn thành."/>
+ <div className="flex flex-wrap items-end gap-3"><label>Tháng<input className="block w-20 rounded border p-2" type="number" min="1" max="12" value={month} onChange={e=>setMonth(Number(e.target.value))}/></label><label>Năm<input className="block w-24 rounded border p-2" type="number" min="1" value={year} onChange={e=>setYear(Number(e.target.value))}/></label><label>Mức mỗi buổi (₫)<input className="block w-40 rounded border p-2" type="number" min="0" value={rate} onChange={e=>setRate(e.target.value)}/></label><Button onClick={save} disabled={busy||!rate}>Lưu mức</Button></div>
+ {error&&<p role="alert" className="text-red-600">{error}</p>}<StatCard label="Hoa hồng dự tính tại chi nhánh" value={total.toLocaleString('vi-VN')+' ₫'}/>
+ <SectionCard title="Buổi hoàn thành theo HLV"><InfoTable headers={['HLV','Chi nhánh','Số buổi','Mức mỗi buổi','Hoa hồng']}>{filtered.map(r=><TableRow key={r.trainer_id+'-'+r.branch_id}><InfoCell>{r.trainer_name}</InfoCell><InfoCell>{r.branch_name}</InfoCell><InfoCell>{r.completed_sessions}</InfoCell><InfoCell>{r.rate?.toLocaleString('vi-VN')??'Chưa đặt mức'}</InfoCell><InfoCell>{r.commission?.toLocaleString('vi-VN')??'—'}</InfoCell></TableRow>)}</InfoTable></SectionCard></div>;
 }

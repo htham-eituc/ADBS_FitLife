@@ -62,7 +62,7 @@ describe.runIf(requested)('Payment confirmation and branch stock integration',()
     expect(response.status,response.body.message).toBe(201);return response.body;
   }
   const pay=(invoice,method='Tiền mặt')=>request(app).post(`/api/invoices/${invoice.invoice_id}/confirm-payment`)
-    .send({method,expected_total:invoice.total,expected_prices:invoice.lines.map(line=>({line_no:line.line_no,unit_price:line.unit_price}))});
+    .send({method,cash_received:invoice.total,expected_total:invoice.total,expected_prices:invoice.lines.map(line=>({line_no:line.line_no,unit_price:line.unit_price}))});
   async function stock(id,branch=1){
     return (await pool.request().input('id',sql.Int,id).input('branch',sql.Int,branch)
       .query('SELECT quantity FROM dbo.STOCK WHERE product_id=@id AND branch_id=@branch')).recordset[0].quantity;

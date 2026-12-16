@@ -18,7 +18,16 @@ function validateInvoiceId(value) {
 }
 
 function validateInvoiceFilters(query) {
+  let dates;
+  try { dates = require('./reportValidator').filters(query); }
+  catch (error) { return { error: error.message }; }
   const filters = {};
+  if (dates.from) filters.from = dates.from;
+  if (dates.to) filters.to = dates.to;
+  if (query.status !== undefined) {
+    if (!['Chờ thanh toán', 'Đã thanh toán'].includes(query.status)) return { error: 'Invalid invoice status' };
+    filters.status = query.status;
+  }
   if (query.branch_id !== undefined) {
     const result = validateInvoiceId(query.branch_id);
     if (result.error) {
@@ -74,7 +83,9 @@ function validateInvoice(body) {
 
 function validatePaymentConfirmation(body) {
   if (
-    !isObject(body) || !['Tiền mặt', 'Chuyển khoản'].includes(body.method) || !isAmount(body.expected_total) ||
+    !isObject(body) || !['Tiền mặt', 'Chuyển khoản', 'Mô phỏng'].includes(body.method) || !isAmount(body.expected_total) ||
+    (body.method === 'Tiền mặt' && !isAmount(body.cash_received)) ||
+    (body.method === 'Mô phỏng' && !['success','failure'].includes(body.simulated_result)) ||
     !Array.isArray(body.expected_prices) || !body.expected_prices.length || body.expected_prices.length > 100 ||
     body.expected_prices.some(line => !isObject(line) || !isPositiveId(line.line_no) || !isAmount(line.unit_price)) ||
     new Set(body.expected_prices.map(line => line.line_no)).size !== body.expected_prices.length

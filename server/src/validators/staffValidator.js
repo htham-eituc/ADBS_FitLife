@@ -21,9 +21,7 @@ function validateStaff(staff) {
   } = staff;
 
   if (
-    !Number.isInteger(staff_id) ||
-    staff_id <= 0 ||
-    staff_id > 2147483647 ||
+    staff_id !== undefined ||
     typeof full_name !== 'string' ||
     !full_name.trim() ||
     full_name.trim().length > 150 ||

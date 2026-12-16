@@ -1,151 +1,17 @@
-import PtAvailability from "@/components/shared/PtAvailability";
-import BookingDialog from "../schedule/BookingDialog";
-import { firstPtSlot } from "@/data/pt-availability";
-import TransferAppointments from "@/components/shared/TransferAppointments";
-import { useState } from "react";
-import {
-  InfoCell,
-  InfoTable,
-  PageHeading,
-} from "@/components/shared/MemberPage";
-import SketchDialog from "@/components/shared/SketchDialog";
-import { SectionCard, StatusBadge } from "@/components/shared/StaffPage";
-import { Button } from "@/components/ui/button";
-import { CardDescription } from "@/components/ui/card";
-import { TableRow } from "@/components/ui/table";
-import { CalendarIcon } from "@/icons/calendar";
-import { ptBookings, type PtBooking } from "@/data/front-desk";
-import { formatDate, isoDate } from "@/data/member";
-
-export default function PtBookings() {
-  const [rows, setRows] = useState(ptBookings);
-  const [selection, setSelection] = useState(firstPtSlot);
-  const [bookingOpen, setBookingOpen] = useState(false);
-  const [cancelling, setCancelling] = useState<PtBooking | null>(null);
-  const upcoming = rows.filter((item) => item.date >= isoDate(0));
-  const past = rows.filter((item) => item.date < isoDate(0));
-  const now = new Date().toTimeString().slice(0, 5);
-  const cancellable = (item: PtBooking) =>
-    item.status === "Đã đặt" && !(item.date === isoDate(0) && item.time <= now);
-
-  return (
-    <div className="space-y-6">
-      <PageHeading
-        title="Lịch tập"
-        description="Đặt hoặc hủy lịch PT 1-1 hộ hội viên tại quầy."
-        action={
-          <Button
-            onClick={() => {
-              setSelection(firstPtSlot());
-              setBookingOpen(true);
-            }}
-          >
-            <CalendarIcon className="size-5" />
-            Đặt lịch hộ hội viên
-          </Button>
-        }
-      />
-
-      <PtAvailability
-        onSelect={(slot) => {
-          setSelection(slot);
-          setBookingOpen(true);
-        }}
-      />
-      <TransferAppointments bookings={rows} onChange={setRows} />
-      <SectionCard title="Lịch sắp tới">
-        <InfoTable
-          headers={[
-            "Lịch",
-            "Thời gian",
-            "Hội viên",
-            "HLV",
-            "Gói",
-            "Trạng thái",
-            "",
-          ]}
-        >
-          {upcoming.map((item) => (
-            <TableRow key={item.id}>
-              <InfoCell>{item.id}</InfoCell>
-              <InfoCell>
-                {item.time} - {formatDate(item.date)}
-              </InfoCell>
-              <InfoCell>{item.member}</InfoCell>
-              <InfoCell>{item.trainer}</InfoCell>
-              <InfoCell>{item.plan}</InfoCell>
-              <InfoCell>
-                <StatusBadge status={item.status} />
-              </InfoCell>
-              <InfoCell>
-                <div className="flex justify-end">
-                  {cancellable(item) && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="justify-end px-0 text-right"
-                      onClick={() => setCancelling(item)}
-                    >
-                      Hủy lịch
-                    </Button>
-                  )}
-                </div>
-              </InfoCell>
-            </TableRow>
-          ))}
-        </InfoTable>
-      </SectionCard>
-
-      <SectionCard title="Lịch đã qua">
-        <InfoTable
-          headers={[
-            "Lịch",
-            "Thời gian",
-            "Hội viên",
-            "HLV",
-            "Gói",
-            "Trạng thái",
-          ]}
-        >
-          {past.map((item) => (
-            <TableRow key={item.id}>
-              <InfoCell>{item.id}</InfoCell>
-              <InfoCell>
-                {item.time} - {formatDate(item.date)}
-              </InfoCell>
-              <InfoCell>{item.member}</InfoCell>
-              <InfoCell>{item.trainer}</InfoCell>
-              <InfoCell>{item.plan}</InfoCell>
-              <InfoCell>
-                <StatusBadge status={item.status} />
-              </InfoCell>
-            </TableRow>
-          ))}
-        </InfoTable>
-      </SectionCard>
-
-      <BookingDialog
-        open={bookingOpen}
-        onOpenChange={setBookingOpen}
-        selection={selection}
-        onSelectionChange={setSelection}
-        forMember
-      />
-      <SketchDialog
-        open={!!cancelling}
-        onOpenChange={(open) => {
-          if (!open) setCancelling(null);
-        }}
-        title="Hủy lịch PT"
-        actionLabel="Xác nhận hủy"
-      >
-        {cancelling && (
-          <CardDescription>
-            {cancelling.member} - {cancelling.trainer} - {cancelling.time}{" "}
-            {formatDate(cancelling.date)}. Hủy lịch không trừ buổi.
-          </CardDescription>
-        )}
-      </SketchDialog>
-    </div>
-  );
+import {useEffect,useState} from 'react';
+import {ptApi,type Appointment} from '@/api/staff-pt';
+import {useActiveBranch} from '@/data/active-branch';
+import {Button} from '@/components/ui/button';
+import {PageHeading,InfoTable,InfoCell} from '@/components/shared/MemberPage';
+import {SectionCard} from '@/components/shared/StaffPage';
+import {TableRow} from '@/components/ui/table';
+import BookingDialog from '../schedule/BookingDialog';
+export default function PtBookings(){
+ const branch=useActiveBranch(),[rows,setRows]=useState<Appointment[]>([]),[open,setOpen]=useState(false),[error,setError]=useState('');
+ const load=()=>ptApi.appointments({branch_id:branch}).then(setRows).catch(e=>setError(e.message));
+ useEffect(()=>{load();const refresh=()=>load();window.addEventListener('fitlife:pt-changed',refresh);return()=>window.removeEventListener('fitlife:pt-changed',refresh);},[branch]);
+ const cancel=async(row:Appointment)=>{if(!window.confirm(`Hủy lịch ${row.appointment_id}?`))return;try{await ptApi.cancel(row.appointment_id);await load();}catch(e){setError(e instanceof Error?e.message:'Không hủy được.');}};
+ return <div className="space-y-6"><PageHeading title="Lịch PT" description="Đặt và quản lý lịch PT tại chi nhánh." action={<Button onClick={()=>setOpen(true)}>Đặt lịch hộ hội viên</Button>}/>{error&&<p role="alert" className="text-red-600">{error}</p>}
+ <SectionCard title="Lịch hẹn"><InfoTable headers={['Mã','Ngày','Giờ','Hội viên','HLV','Gói','Trạng thái','']}>{rows.map(r=><TableRow key={r.appointment_id}><InfoCell>{r.appointment_id}</InfoCell><InfoCell>{r.appt_date}</InfoCell><InfoCell>{r.start_time}</InfoCell><InfoCell>{r.member_name}</InfoCell><InfoCell>{r.trainer_name}</InfoCell><InfoCell>{r.plan_name}</InfoCell><InfoCell>{r.status}</InfoCell><InfoCell>{r.status==='Đã đặt'&&<Button size="sm" variant="outline" onClick={()=>cancel(r)}>Hủy</Button>}</InfoCell></TableRow>)}</InfoTable></SectionCard>
+ {open && <BookingDialog open={open} onOpenChange={setOpen} forMember onBooked={load}/>}</div>;
 }

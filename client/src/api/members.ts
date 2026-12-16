@@ -46,6 +46,12 @@ export type MemberPlan = {
 
 export const memberCode = (id: number) => "HV" + String(id).padStart(4, "0");
 
+// "HV0012" -> 12; mã không theo dạng này (hồ sơ chỉ có trên trình duyệt) -> null.
+export const memberIdFromCode = (code: string | undefined) => {
+  const match = /^HV(\d+)$/.exec(code ?? "");
+  return match ? Number(match[1]) : null;
+};
+
 export const emptyMemberForm: MemberInput = {
   full_name: "",
   phone: "",
