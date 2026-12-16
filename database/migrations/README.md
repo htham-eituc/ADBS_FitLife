@@ -14,6 +14,7 @@ procedures; files under `../seeds/` are separate, optional development data.
 | 007 | `007_service_descriptions.sql` | Service and amenity descriptions |
 | 008 | `008_billing_reports.sql` | Billing and reporting indexes |
 | 009 | `009_checkins.sql` | Gates, check-in/check-out and visit history |
+| 010 | `010_checkin_fixes.sql` | One visit per spa ticket, manual exit at a suspended gate |
 
 ## Fresh database setup
 
@@ -32,6 +33,7 @@ sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrat
 sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/007_service_descriptions.sql
 sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/008_billing_reports.sql
 sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/009_checkins.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/010_checkin_fixes.sql
 ```
 
 Stop if a command fails. Run each migration once unless its section explicitly
@@ -176,3 +178,7 @@ sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrat
 ```
 
 A restricted application user also needs `GRANT EXECUTE ON dbo.usp_CreateAccessGate`, `usp_GateCheckIn` and `usp_GateCheckOut`, `GRANT SELECT ON dbo.vw_CheckinHistory`, `dbo.vw_AccessGateSummary` and `dbo.vw_BranchOccupancy`, plus `GRANT UPDATE, DELETE ON dbo.ACCESS_GATE`.
+
+## 010: Check-in fixes
+
+`010_checkin_fixes.sql` runs after 009 and can be rerun. A spa ticket is marked as used when it opens the gate, reception can record an exit at a suspended gate, and `last_check_in` is returned in local time.
