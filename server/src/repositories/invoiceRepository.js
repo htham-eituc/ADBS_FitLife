@@ -285,6 +285,9 @@ function hasAcceptedPrices(payment, total, lines) {
 }
 
 async function applyPurchasedLines(databaseTransaction, invoice, lines) {
+  // Serialize plan renewals for the same member across different invoices.
+  await new sql.Request(databaseTransaction).input('member',sql.Int,invoice.member_id)
+    .query('SELECT member_id FROM dbo.MEMBER WITH(UPDLOCK,HOLDLOCK) WHERE member_id=@member;');
   for (const line of lines) {
     if (line.product_id) {
       await inventoryRepository.deductStockInTransaction(
@@ -297,10 +300,22 @@ async function applyPurchasedLines(databaseTransaction, invoice, lines) {
         .input('sessions', sql.Int, line.sessions)
         .input('quantity', sql.Int, line.quantity)
         .query(`
-          DECLARE @n INT = 0;
+          DECLARE @n INT = 0,@start DATE,@service INT;
+          SELECT @service=service_id FROM dbo.SERVICE_PLAN WHERE plan_code=@plan;
           WHILE @n < @quantity BEGIN
+            SET @start=CAST(GETDATE() AS DATE);
+            IF EXISTS(SELECT 1 FROM dbo.TERM_PLAN WHERE plan_code=@plan)
+            BEGIN
+              DECLARE @last_end DATE;
+              SET @last_end=NULL;
+              SELECT @last_end=MAX(DATEADD(month,t.duration_months,mp.start_date))
+              FROM dbo.MEMBER_PLAN mp WITH(UPDLOCK,HOLDLOCK)
+              JOIN dbo.TERM_PLAN t ON t.plan_code=mp.plan_code JOIN dbo.SERVICE_PLAN sp ON sp.plan_code=mp.plan_code
+              WHERE mp.member_id=@member AND sp.service_id=@service AND mp.status=N'Còn hiệu lực';
+              IF @last_end>@start SET @start=@last_end;
+            END;
             INSERT dbo.MEMBER_PLAN(member_id, plan_code, start_date, remaining_sessions, status)
-            VALUES(@member, @plan, CAST(GETDATE() AS DATE), @sessions, N'Còn hiệu lực');
+            VALUES(@member, @plan, @start, @sessions, N'Còn hiệu lực');
             SET @n = @n + 1;
           END;
         `);

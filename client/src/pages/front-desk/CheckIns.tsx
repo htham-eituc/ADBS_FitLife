@@ -1,124 +1,25 @@
-import { StatCard } from "@/components/shared/StaffPage";
-import { useState } from "react";
-import FormSelect from "@/components/shared/FormSelect";
-import {
-  InfoCell,
-  InfoTable,
-  PageHeading,
-} from "@/components/shared/MemberPage";
-import SketchDialog from "@/components/shared/SketchDialog";
-import { SectionCard, StatusBadge } from "@/components/shared/StaffPage";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { CardDescription } from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
-import { DoorIcon } from "@/icons/door";
-import { homeBranch } from "@/data/branch";
-import { checkins, members } from "@/data/front-desk";
-
-export default function CheckIns() {
-  const [manualOpen, setManualOpen] = useState(false);
-  const inside = checkins.filter((row) => !row.out);
-
-  return (
-    <div className="space-y-6">
-      <PageHeading
-        title="Ra vào"
-        description={`Lượt check-in/check-out hôm nay tại ${homeBranch.name}.`}
-        action={
-          <Button onClick={() => setManualOpen(true)}>
-            <DoorIcon className="size-5" />
-            Check in/out thủ công
-          </Button>
-        }
-      />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard
-          label="Đang trong chi nhánh"
-          value={inside.length}
-          hint={`Sức chứa ${homeBranch.capacity}`}
-        />
-        <StatCard label="Lượt vào hôm nay" value={checkins.length} />
-        <StatCard
-          label="Xử lý thủ công"
-          value={checkins.filter((row) => row.manualBy).length}
-        />
-      </div>
-
-      <SectionCard
-        title="Lượt ra vào hôm nay"
-        description="Lượt chưa có giờ ra là hội viên đang trong chi nhánh; mỗi hội viên chỉ có tối đa một lượt như vậy."
-      >
-        <InfoTable
-          headers={[
-            "Lượt",
-            "Hội viên",
-            "Cửa",
-            "Giờ vào",
-            "Giờ ra",
-            "Trạng thái",
-            "Thủ công",
-          ]}
-        >
-          {checkins.map((row) => (
-            <TableRow key={row.id}>
-              <InfoCell>{row.id}</InfoCell>
-              <InfoCell>
-                {row.member}
-                <CardDescription>{row.memberId}</CardDescription>
-              </InfoCell>
-              <InfoCell>{row.gate}</InfoCell>
-              <InfoCell>{row.in}</InfoCell>
-              <InfoCell>{row.out ?? "—"}</InfoCell>
-              <InfoCell>
-                <StatusBadge
-                  status={row.out ? "Đã check-out" : "Đang trong CN"}
-                />
-              </InfoCell>
-              <InfoCell>
-                {row.manualBy ? (
-                  <>
-                    <Badge size="sm" color="warning">
-                      {row.manualBy}
-                    </Badge>
-                    <CardDescription>{row.manualReason}</CardDescription>
-                  </>
-                ) : (
-                  "—"
-                )}
-              </InfoCell>
-            </TableRow>
-          ))}
-        </InfoTable>
-      </SectionCard>
-
-      <SketchDialog
-        open={manualOpen}
-        onOpenChange={setManualOpen}
-        title="Check in/out thủ công"
-        actionLabel="Ghi nhận và mở cửa"
-      >
-        <FormSelect
-          label="Hội viên"
-          options={members.map((item) => `${item.id} – ${item.name}`)}
-        />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormSelect label="Cửa" options={homeBranch.gates} />
-          <FormSelect
-            label="Thao tác"
-            options={["Ghi lượt vào", "Ghi giờ ra"]}
-          />
-        </div>
-        <Field>
-          <FieldLabel htmlFor="manual-reason">Lý do</FieldLabel>
-          <Textarea
-            id="manual-reason"
-            placeholder="Ví dụ: thẻ lỗi, đã xác minh bằng CCCD..."
-          />
-        </Field>
-      </SketchDialog>
-    </div>
-  );
+import { Link } from 'react-router';
+import { useResource } from '@/hooks/use-resource';
+import { useActiveBranch, selectBranch } from '@/data/active-branch';
+import type { Options } from '@/api/catalog';
+import type { GateContext, Visit } from '@/api/gate';
+import { PageHeading } from '@/components/shared/MemberPage';
+import { BranchSelect, ResourceState } from '@/components/shared/CatalogForm';
+import { SectionCard, StatCard } from '@/components/shared/StaffPage';
+import { Button } from '@/components/ui/button';
+import VisitTable from '@/components/shared/VisitTable';
+export default function CheckIns(){
+ const branch=useActiveBranch();
+ const options=useResource<Options>('/catalog/options');
+ const context=useResource<GateContext>('/gate-context?branch_id='+branch);
+ const visits=useResource<Visit[]>('/check-ins?branch_id='+branch);
+ const reload=()=>{context.reload();visits.reload();options.reload();};
+ return <div className="space-y-6">
+  <PageHeading title="Ra vào" description="Lượt quét được ghi nhận từ cửa kiểm soát, đọc trực tiếp từ DB." action={<Button variant="outline" onClick={reload}>Tải lại</Button>}/>
+  <BranchSelect branches={options.data?.branches??[]} value={branch} onChange={selectBranch}/>
+  <ResourceState loading={options.loading||context.loading||visits.loading} error={options.error||context.error||visits.error} onRetry={reload}/>
+  <div className="grid gap-4 sm:grid-cols-3"><StatCard label="Đang trong chi nhánh" value={context.data?.present_count??0}/><StatCard label="Sức chứa" value={context.data?.capacity??0}/><StatCard label="Lượt vào hôm nay" value={context.data?.today_count??0}/></div>
+  <Link className="inline-block rounded-lg border border-gray-300 px-4 py-3 text-sm" to="/gate">Mở cửa kiểm soát để quét thẻ</Link>
+  <SectionCard title="Lượt ra vào gần đây" description="Tối đa 200 lượt gần nhất. Thiết bị lỗi cần khôi phục rồi quét lại, không ghi lượt thủ công."><VisitTable visits={visits.data??[]}/></SectionCard>
+ </div>;
 }

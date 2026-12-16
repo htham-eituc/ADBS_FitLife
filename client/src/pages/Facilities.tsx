@@ -3,7 +3,10 @@ import { Link } from 'react-router';
 import { getPagePath } from '@/layouts/routes';
 import type { MemberBranchCatalog } from '@/api/catalog';
 import { useResource } from '@/hooks/use-resource';
-import { useActiveBranch, selectBranch } from '@/data/active-branch';
+import { selectBranch } from '@/data/active-branch';
+import { useActiveMember, type MemberCharacter } from '@/data/member-characters';
+import type { Invoice } from '@/api/invoices';
+import { getFacilitiesDefaultBranch } from './facilities-branch';
 import { PageHeading } from '@/components/shared/MemberPage';
 import { BranchSelect, ResourceState } from '@/components/shared/CatalogForm';
 import { Badge } from '@/components/ui/badge';
@@ -22,13 +25,21 @@ function ServicePhoto({src,name,branchName}:{src:string|null;name:string;branchN
   </div>;
 }
 export default function Facilities() {
+  const member = useActiveMember();
+  return member ? <MemberFacilities key={member.id} member={member}/> : null;
+}
+function MemberFacilities({member}:{member:MemberCharacter}) {
   const resource=useResource<MemberBranchCatalog>('/branch-catalog');
-  const activeBranch=useActiveBranch();
+  const invoices=useResource<Invoice[]>('/invoices?member_phone='+encodeURIComponent(member.phone.replace(/[\s.-]/g,'')));
+  const [chosenBranch,setChosenBranch]=useState<number|null>(null);
   const [query,setQuery]=useState('');
   const [category,setCategory]=useState<'all'|'group'|'private'>('all');
   const [showFilters,setShowFilters]=useState(false);
   const branches=resource.data?.branches??[];
-  const branch=branches.find(item=>item.branch_id===activeBranch)??branches[0];
+  const defaultBranch=getFacilitiesDefaultBranch(invoices.data??[],branches);
+  const branch=branches.find(item=>item.branch_id===(chosenBranch??defaultBranch));
+  const chooseBranch=(id:number)=>{setChosenBranch(id);if(id>0)selectBranch(id);};
+  const reload=()=>{resource.reload();invoices.reload();};
   const serviceList=(resource.data?.services??[]).filter(item=>item.branch_ids.includes(branch?.branch_id??0));
   const amenityList=(resource.data?.amenities??[]).filter(item=>item.branches.some(entry=>entry.branch_id===branch?.branch_id));
   const search=query.trim().toLocaleLowerCase('vi');
@@ -36,15 +47,27 @@ export default function Facilities() {
   const services=serviceList.filter(matches).filter(service=>category==='all'||(category==='group'?['Yoga','GroupX'].includes(service.name):service.name==='PT'));
   const amenities=amenityList.filter(matches);
   return <div className="space-y-8">
-    <PageHeading title="Dịch vụ & tiện ích" description="Khám phá dịch vụ tập luyện và tiện ích tại chi nhánh bạn chọn." action={<Button variant="outline" onClick={resource.reload}>Tải lại</Button>}/>
+    <PageHeading title="Dịch vụ & tiện ích" description="Khám phá dịch vụ tập luyện và tiện ích tại chi nhánh bạn chọn." action={<Button variant="outline" onClick={reload}>Tải lại</Button>}/>
     <ResourceState loading={resource.loading} error={resource.error} onRetry={resource.reload}/>
+    {!resource.loading&&branches.length>0&&<div className="space-y-2 sm:max-w-lg">
+      <BranchSelect branches={branches} value={branch?.branch_id??0} onChange={chooseBranch} id="facilities-branch"/>
+      <p role="status" className="text-sm text-gray-500">
+        {chosenBranch!==null ? 'Bạn có thể đổi chi nhánh để xem dịch vụ và tiện ích tại nơi khác.'
+          : invoices.loading ? 'Đang tìm chi nhánh mua gói gần nhất…'
+          : invoices.error ? 'Chưa tải được lịch sử mua gói. Bạn vẫn có thể tự chọn chi nhánh.'
+          : defaultBranch ? 'Đang hiển thị chi nhánh của lần mua gói đã thanh toán gần nhất. Bạn có thể chọn chi nhánh khác.'
+          : 'Chưa có thông tin chi nhánh mua gói. Chọn chi nhánh để xem dịch vụ và tiện ích.'}
+      </p>
+      {invoices.error&&<Button variant="outline" size="sm" onClick={invoices.reload}>Tải lại lịch sử mua gói</Button>}
+    </div>}
+    {!resource.loading&&!resource.error&&branches.length>0&&!branch&&<p className="rounded-lg border border-gray-200 p-5 text-sm text-gray-500">Vui lòng chọn chi nhánh ở trên để xem dịch vụ và tiện ích.</p>}
     {branch&&<div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-5">
       <div className="space-y-1"><div className="flex flex-wrap items-center gap-3"><h2 className="text-lg font-semibold">{branch.name}</h2><Badge color={branch.status==='Mở cửa'?'success':'gray'}>{branch.status}</Badge></div><p className="text-sm text-black/60">{[branch.street,branch.ward,branch.city].join(', ')}</p></div>
       <div className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
         <div className="flex items-start gap-2.5"><ClockIcon className="mt-0.5 size-4 text-black/50"/><div><p className="text-xs text-black/50">Giờ hoạt động</p><p className="mt-1 font-medium"><time dateTime={branch.open_time}>{branch.open_time.slice(0,5)}</time> – <time dateTime={branch.close_time}>{branch.close_time.slice(0,5)}</time></p></div></div>
         {branch.phones.length>0&&<div className="flex items-start gap-2.5"><PhoneIcon className="mt-0.5 size-4 text-black/50"/><div><p className="text-xs text-black/50">Điện thoại</p><div className="mt-1 flex flex-col gap-1">{branch.phones.map(phone=><a key={phone} href={'tel:'+phone} className="font-medium underline-offset-4 hover:underline">{phone.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1 $2 $3')}</a>)}</div></div></div>}
       </div>
-      {branch.status!=='Mở cửa'&&<p role="status" className="w-full text-sm text-amber-700">Chi nhánh đang tạm đóng. Bạn có thể chọn chi nhánh khác trong Bộ lọc.</p>}
+      {branch.status!=='Mở cửa'&&<p role="status" className="w-full text-sm text-amber-700">Chi nhánh đang tạm đóng. Bạn có thể chọn chi nhánh khác ở ô Chi nhánh phía trên.</p>}
     </div>}
     {!resource.loading&&!resource.error&&!branches.length&&<p role="status" className="rounded-[24px] border border-black/10 p-6 text-sm text-black/60">Chưa có chi nhánh để hiển thị dịch vụ và tiện ích.</p>}
     {branch&&<>
@@ -58,9 +81,8 @@ export default function Facilities() {
             Bộ lọc{search?' · 1':''}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-4"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>
           </Button>
         </div>
-        {showFilters&&<div id="facilities-filters" className="grid gap-4 rounded-2xl bg-[#F7F7F7] p-4 sm:grid-cols-2">
-          <BranchSelect branches={branches} value={branch.branch_id} onChange={selectBranch} id="facilities-branch"/>
-          <div className="space-y-2"><label htmlFor="facilities-search" className="text-sm font-medium">Tìm kiếm</label><Input id="facilities-search" placeholder="Tên dịch vụ hoặc tiện ích…" value={query} onChange={event=>setQuery(event.target.value)}/></div>
+        {showFilters&&<div id="facilities-filters" className="rounded-2xl bg-[#F7F7F7] p-4">
+          <div className="flex flex-col gap-2"><label htmlFor="facilities-search" className="text-sm font-medium">Tìm kiếm</label><Input id="facilities-search" placeholder="Tên dịch vụ hoặc tiện ích…" value={query} onChange={event=>setQuery(event.target.value)}/></div>
         </div>}
         <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
           {services.map(service=><article key={service.service_id} data-service-id={service.service_id} className="group flex min-w-0 flex-col gap-3">

@@ -1,3 +1,5 @@
+import { Toast } from "@base-ui/react/toast";
+import { selectControlClass } from '@/components/ui/form-styles';
 import { useEffect, useState } from "react";
 import { PRODUCT_CATEGORIES, productApi, type Product, type ProductInput } from "@/api/products";
 import { Button } from "@/components/ui/button";
@@ -28,7 +30,8 @@ export default function ProductsPanel() {
   const [stoppingProduct, setStoppingProduct] = useState<Product | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
-  const [notice, setNotice] = useState("");
+  const toast = Toast.useToastManager();
+  const notify = (description: string) => { toast.add({ title: "Thành công", description }); };
   useEffect(() => {
     const controller = new AbortController();
     productApi.list(controller.signal).then((products) => {
@@ -57,7 +60,7 @@ export default function ProductsPanel() {
     const product = editor.product ? await productApi.update(editor.product.product_id, input) : await productApi.create(input);
     setRows((current) => [product, ...current.filter((row) => row.product_id !== product.product_id)].sort((a, b) => b.product_id - a.product_id));
     setStatus(current => current && current !== product.status ? "" : current);
-    setNotice("Đã lưu sản phẩm " + product.name + ". Nhập hàng tại màn hình Nhập hàng.");
+    notify("Đã lưu sản phẩm " + product.name + ". Nhập hàng tại màn hình Nhập hàng.");
     setEditor(null);
   };
   const confirmStopSelling = async () => {
@@ -75,7 +78,7 @@ export default function ProductsPanel() {
       });
       setRows(current => current.map(row => row.product_id === updated.product_id ? updated : row));
       setStatus(current => current === "Đang bán" ? "" : current);
-      setNotice("Đã chuyển " + product.name + " sang Ngừng bán. Sản phẩm vẫn được giữ trong danh mục quản lý và đã ẩn khỏi cửa hàng.");
+      notify("Đã chuyển " + product.name + " sang Ngừng bán. Sản phẩm vẫn được giữ trong danh mục quản lý và đã ẩn khỏi cửa hàng.");
       setStoppingProduct(null);
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Không thể ngừng bán sản phẩm.");
@@ -102,26 +105,25 @@ export default function ProductsPanel() {
           </div>
         }
       >
-        <div className="mb-4 space-y-2">
-          <label htmlFor="catalog-product-search" className="text-sm font-medium">Tìm sản phẩm</label>
-          <Input id="catalog-product-search" value={query} onChange={(event) => setQuery(event.target.value)}
+        <div className="mb-4 flex flex-col gap-2">
+          <label htmlFor="catalog-product-search" className="block text-sm font-medium leading-5">Tìm sản phẩm</label>
+          <Input id="catalog-product-search" className="rounded-lg border-gray-300 bg-white focus:border-gray-500 focus:ring-gray-200" value={query} onChange={(event) => setQuery(event.target.value)}
             placeholder="Tên, loại hoặc mã sản phẩm" />
         </div>
-        <div className="mb-4 space-y-2">
-          <label htmlFor="catalog-product-category" className="text-sm font-medium">Loại sản phẩm</label>
+        <div className="mb-4 flex flex-col gap-2">
+          <label htmlFor="catalog-product-category" className="block text-sm font-medium leading-5">Loại sản phẩm</label>
           <select id="catalog-product-category" value={category} onChange={(event) => setCategory(event.target.value)}
-            className="h-12 w-full rounded-full border border-black/10 bg-[#F0F0F0] px-4 text-sm">
+            className={selectControlClass}>
             <option value="">Tất cả loại</option>
             {categories.map((value) => <option key={value} value={value}>{value}</option>)}
           </select>
         </div>
-        <div className="mb-4 space-y-2">
-          <label htmlFor="catalog-product-status" className="text-sm font-medium">Trạng thái</label>
-          <select id="catalog-product-status" value={status} onChange={event => setStatus(event.target.value)} className="h-12 w-full rounded-full border border-black/10 bg-[#F0F0F0] px-4 text-sm">
+        <div className="mb-4 flex flex-col gap-2">
+          <label htmlFor="catalog-product-status" className="block text-sm font-medium leading-5">Trạng thái</label>
+          <select id="catalog-product-status" value={status} onChange={event => setStatus(event.target.value)} className={selectControlClass}>
             <option value="">Tất cả trạng thái</option><option value="Đang bán">Đang bán</option><option value="Ngừng bán">Ngừng bán</option>
           </select>
         </div>
-        {notice && <p role="status" className="mb-4 text-sm">{notice}</p>}
         {loading ? (
           <p role="status" className="py-6 text-sm text-black/60">Đang tải sản phẩm…</p>
         ) : loadError ? (

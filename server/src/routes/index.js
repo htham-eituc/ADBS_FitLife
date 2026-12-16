@@ -8,7 +8,9 @@ const invoiceRoutes = require('./invoiceRoutes');
 const memberRoutes = require('./memberRoutes');
 const branchRoutes = require('./branchRoutes');
 
+const gateRoutes = require('./gateRoutes');
 const router = express.Router();
+router.use(gateRoutes);
 
 router.use(healthRoutes);
 router.use(productRoutes);

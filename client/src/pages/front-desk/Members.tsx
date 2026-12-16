@@ -1,3 +1,4 @@
+import { Toast } from "@base-ui/react/toast";
 import InfoList from "@/components/shared/InfoList";
 import { TierIcon } from "@/icons/tier";
 import { UsersIcon } from "@/icons/users";
@@ -49,7 +50,8 @@ export default function Members() {
   const [editError, setEditError] = useState("");
 
   const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState("");
+  const toast = Toast.useToastManager();
+  const notify = (description: string) => { toast.add({ title: "Thành công", description }); };
 
   useEffect(() => {
     window.addEventListener("fitlife:members-changed", members.reload);
@@ -78,7 +80,7 @@ export default function Members() {
     try {
       const created = await memberApi.create(registerForm);
       setRegisterOpen(false);
-      setNotice(`Đã tạo hồ sơ ${memberCode(created.member_id)} - ${created.full_name}, mã thẻ ${created.card_code}.`);
+      notify(`Đã tạo hồ sơ ${memberCode(created.member_id)} - ${created.full_name}, mã thẻ ${created.card_code}.`);
     } catch (cause) {
       setRegisterError(errorMessage(cause, "Không tạo được hồ sơ hội viên."));
     } finally {
@@ -94,7 +96,7 @@ export default function Members() {
       const updated = await memberApi.update(selected.member_id, editForm);
       setSelected(updated);
       setEditForm(toMemberForm(updated));
-      setNotice(`Đã lưu hồ sơ ${memberCode(updated.member_id)}.`);
+      notify(`Đã lưu hồ sơ ${memberCode(updated.member_id)}.`);
     } catch (cause) {
       setEditError(errorMessage(cause, "Không lưu được hồ sơ hội viên."));
     } finally {
@@ -109,7 +111,7 @@ export default function Members() {
     setEditError("");
     try {
       await memberApi.remove(selected.member_id);
-      setNotice(`Đã xóa hồ sơ ${memberCode(selected.member_id)}.`);
+      notify(`Đã xóa hồ sơ ${memberCode(selected.member_id)}.`);
       setSelected(null);
     } catch (cause) {
       setEditError(errorMessage(cause, "Không xóa được hồ sơ hội viên."));
@@ -143,7 +145,6 @@ export default function Members() {
         />
       </div>
 
-      {notice && <p role="status" className="text-sm text-gray-700">{notice}</p>}
 
       {members.loading ? (
         <p role="status" className="py-6 text-sm text-gray-500">Đang tải danh sách hội viên…</p>

@@ -1,7 +1,8 @@
+import { selectControlClass as selectClass } from '@/components/ui/form-styles';
 import {useState} from 'react';
 import {catalogApi,type Plan,type PlanInput,type Service} from '@/api/catalog';
 import {useResource} from '@/hooks/use-resource';
-import {CatalogForm,CatalogField,ImageInput,ResourceState,selectClass} from '@/components/shared/CatalogForm';
+import {CatalogForm,CatalogField,ImageInput,ResourceState} from '@/components/shared/CatalogForm';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {InfoTable,InfoCell} from '@/components/shared/MemberPage';

@@ -1,9 +1,11 @@
+import { Toast } from "@base-ui/react/toast";
 import { useState } from 'react';
 import { invoiceApi, type Invoice, type PaymentMethod } from '@/api/invoices';
 import { SavedInvoiceContent } from './SavedInvoiceDetails';
 import { FlowbiteForm, FlowbiteField, FlowbiteSelect } from './FlowbiteForm';
 
 export default function PaymentConfirmation({ initial,onClose }: { initial:Invoice; onClose:()=>void }) {
+  const toast = Toast.useToastManager();
   const [invoice,setInvoice]=useState(initial);
   const [method,setMethod]=useState<PaymentMethod>('Tiền mặt');
   const [busy,setBusy]=useState(false);
@@ -19,8 +21,13 @@ export default function PaymentConfirmation({ initial,onClose }: { initial:Invoi
       try {
         const response=await invoiceApi.confirmPayment(invoice,method);
         setInvoice(response.invoice);setPriceChanged(response.outcome==='price_changed');
-        setMessage(response.outcome==='price_changed'?'Giá đã thay đổi. Kiểm tra tổng tiền mới và xác nhận lại.':
-          'Đã ghi nhận thanh toán và trừ tồn tại chi nhánh. Có thể giao hàng cho hội viên.');
+        if(response.outcome==='price_changed') {
+          setMessage('Giá đã thay đổi. Kiểm tra tổng tiền mới và xác nhận lại.');
+        } else {
+          toast.add({ title: 'Thanh toán', description: response.outcome==='already_paid'
+            ? 'Hóa đơn này đã được thanh toán trước đó.'
+            : 'Đã ghi nhận thanh toán và trừ tồn tại chi nhánh. Có thể giao hàng cho hội viên.' });
+        }
       } catch(cause){setError(cause instanceof Error?cause.message:'Không xác nhận được thanh toán.');}
       finally{setBusy(false);}
     }}>

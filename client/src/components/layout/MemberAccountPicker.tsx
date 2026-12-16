@@ -1,3 +1,4 @@
+import { Toast } from "@base-ui/react/toast";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
@@ -20,7 +21,8 @@ export default function MemberAccountPicker({ onClose }: { onClose: () => void }
   const [loadError, setLoadError] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const toast = Toast.useToastManager();
+  const notify = (description: string) => { toast.add({ title: "Thành công", description }); };
   useEffect(() => {
     let cancelled = false;
     refreshMemberCharacters()
@@ -41,7 +43,7 @@ export default function MemberAccountPicker({ onClose }: { onClose: () => void }
     setError("");
     try {
       const character = await createMemberCharacter(form);
-      setNotice("Đã thêm " + character.name + ". Chọn thẻ hội viên để bắt đầu.");
+      notify("Đã thêm " + character.name + ". Chọn thẻ hội viên để bắt đầu.");
       setVisibleCount(ACCOUNTS_PER_PAGE);
       setCreateOpen(false);
       setForm({ ...emptyMemberForm });
@@ -101,7 +103,6 @@ export default function MemberAccountPicker({ onClose }: { onClose: () => void }
             </Button>
           )}
         </div>
-        <p role="status" className="text-sm text-black/60">{notice}</p>
       </DialogContent>
     </Dialog>
   );

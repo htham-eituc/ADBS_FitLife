@@ -295,7 +295,7 @@ export default function Orders() {
                   <CardDescription role="alert">
                     {unavailableCart
                       ? "Có sản phẩm không còn bán hoặc đã bị xóa. Hãy bỏ sản phẩm đó khỏi giỏ hàng."
-                      : "Số lượng phải là số nguyên từ 1 đến số tồn kho hiện có."}
+                      : "Vượt quá số lượng hàng hiện có."}
                   </CardDescription>
                 )}
               </SectionCard>

@@ -1,5 +1,7 @@
 # Demo Branch / Services / Amenities — phần 01
 
+> Cập nhật migration 008 (sau 007): mỗi chi nhánh mới luôn tạo một hồ sơ nhân viên quản lý riêng, không chọn hay gán lại người có sẵn. STAFF và WORK_ASSIGNMENT được lưu cùng transaction tạo chi nhánh. Các mô tả bên dưới về việc tạo mới không ghi nhân sự đã được thay thế bởi `007_auto_branch_manager.sql` và `008_dedicated_branch_manager.sql`. Sửa chi nhánh không tự tạo thêm quản lý.
+
 ## 1. Chuẩn bị
 
 DB cần migrations 001 → 002 → 003 → **004_branch_management.sql**.

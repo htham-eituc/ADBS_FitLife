@@ -1,0 +1,1 @@
+export const selectControlClass = 'h-12 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-4 pr-10 text-sm font-normal text-gray-900 outline-none transition-colors focus:border-gray-500 focus:ring-2 focus:ring-gray-200 disabled:cursor-not-allowed disabled:opacity-50';

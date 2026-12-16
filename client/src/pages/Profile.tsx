@@ -1,193 +1,38 @@
-import { useActiveMember } from "@/data/member-characters";
-import InfoList from "@/components/shared/InfoList";
-import { TierIcon } from "@/icons/tier";
-import { tierColor } from "@/data/tiers";
-import { useState } from "react";
-import { useSearchParams } from "react-router";
-import Plans from "./Plans";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PageHeading } from "@/components/shared/MemberPage";
-import SketchDialog from "@/components/shared/SketchDialog";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  CardFooter,
-} from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
-import { UserIcon } from "@/icons/user";
-import { PencilIcon } from "@/icons/pencil";
-import { PageIcon } from "@/icons/page";
-import InfoField from "@/components/shared/InfoField";
-
-export default function Profile() {
-  const member = useActiveMember()!;
-  const [searchParams, setSearchParams] = useSearchParams();
-  const tab = searchParams.get("tab") === "plans" ? "plans" : "info";
-  const setTab = (value: string) => {
-    const nextParams = new URLSearchParams(searchParams);
-    if (value === "plans") nextParams.set("tab", "plans");
-    else nextParams.delete("tab");
-    setSearchParams(nextParams);
-  };
-  const [cardOpen, setCardOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
-  return (
-    <div className="space-y-6">
-      <PageHeading
-        title="Hồ sơ hội viên"
-        description="Thông tin cá nhân, thẻ hội viên và các gói dịch vụ đã mua."
-      />
-      <Tabs value={tab} onValueChange={setTab} className="gap-6">
-        <TabsList aria-label="Thông tin hồ sơ" className="overflow-visible">
-          <TabsTrigger value="info">Thông tin hội viên</TabsTrigger>
-          <TabsTrigger value="plans">Gói dịch vụ của bạn</TabsTrigger>
-        </TabsList>
-        <TabsContent value="info" className="space-y-6 text-black">
-      <Card className="relative overflow-hidden border border-gray-200 p-5 sm:p-6 lg:p-7">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-base font-semibold text-gray-800 sm:text-lg">
-            Thông tin cá nhân
-          </h2>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setEditOpen(true)}
-          >
-            <PencilIcon className="size-4.5" />
-            Chỉnh sửa
-          </Button>
-        </div>
-        <div className="mt-2 flex items-center gap-4 sm:gap-6">
-          <Avatar className="size-16 shrink-0 sm:size-20">
-            <AvatarFallback className="bg-brand-50 text-brand-500">
-              <UserIcon className="size-8" />
-            </AvatarFallback>
-          </Avatar>
-          <div className="flex flex-col gap-1">
-            <h3 className="text-base font-semibold text-gray-800 sm:text-lg">
-              {member.name}
-            </h3>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 sm:text-sm">
-              <Badge color="primary">Hội viên</Badge>
-              <span
-                className="inline-block h-3.5 w-px bg-gray-300"
-                aria-hidden="true"
-              />
-              <span>{member.branch}</span>
-            </div>
-          </div>
-        </div>
-        <Separator />
-        <InfoList>
-
-            <InfoField label="Họ tên" value={member.name} />
-
-            <InfoField label="Email" value={member.email} />
-
-
-            <InfoField label="Số điện thoại" value={member.phone} />
-
-            <InfoField
-              label="Vai trò"
-              value={<Badge color="primary">Hội viên</Badge>}
-            />
-
-        </InfoList>
-      </Card>
-      <Card>
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-          <CardTitle className="font-semibold">Thông tin hội viên</CardTitle>
-          <Badge color={tierColor(member.tier)}><TierIcon tier={member.tier} />{member.tier}</Badge>
-        </CardHeader>
-        <InfoList>
-
-            <InfoField
-              label="Mã hội viên"
-              value={<Badge color="primary">{member.id}</Badge>}
-            />
-
-
-            <InfoField
-              label="Hạng hội viên"
-              value={
-                <Badge color={tierColor(member.tier)}><TierIcon tier={member.tier} />{member.tier}</Badge>
-              }
-            />
-
-
-            <InfoField label="Chi nhánh đăng ký" value={member.branch} />
-
-        </InfoList>
-        <CardFooter className="flex-wrap justify-between gap-3">
-          <CardDescription>
-            Dùng thẻ hội viên tại cửa kiểm soát để check-in.
-          </CardDescription>
-          <Button variant="outline" onClick={() => setCardOpen(true)}>
-            <PageIcon />
-            Xem thẻ hội viên
-          </Button>
-        </CardFooter>
-      </Card>
-        </TabsContent>
-        <TabsContent value="plans" className="text-black">
-          <Plans embedded />
-        </TabsContent>
-      </Tabs>
-      <SketchDialog
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        title="Chỉnh sửa thông tin cá nhân"
-        actionLabel="Lưu thông tin"
-      >
-        <InfoList>
-        <Field>
-          <FieldLabel htmlFor="profile-name">Họ tên</FieldLabel>
-          <Input
-            id="profile-name"
-            autoComplete="name"
-            defaultValue={member.name}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="profile-email">Email</FieldLabel>
-          <Input
-            id="profile-email"
-            type="email"
-            autoComplete="email"
-            defaultValue={member.email}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="profile-phone">Số điện thoại</FieldLabel>
-          <Input
-            id="profile-phone"
-            type="tel"
-            autoComplete="tel"
-            defaultValue={member.phone}
-          />
-        </Field>
-        </InfoList>
-      </SketchDialog>
-      <SketchDialog
-        open={cardOpen}
-        onOpenChange={setCardOpen}
-        title="Thẻ hội viên"
-      >
-        <CardHeader>
-          <CardTitle>{member.name}</CardTitle>
-          <Badge color={tierColor(member.tier)}><TierIcon tier={member.tier} />{member.tier}</Badge>
-        </CardHeader>
-        <InfoField label="Mã hội viên" value={member.id} />
-        <InfoField label="Chi nhánh đăng ký" value={member.branch} />
-      </SketchDialog>
-    </div>
-  );
+import { useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { Toast } from '@base-ui/react/toast';
+import { useActiveMember } from '@/data/member-characters';
+import { memberApi, toMemberForm, memberCode, type Member, type MemberInput } from '@/api/members';
+import { useResource } from '@/hooks/use-resource';
+import { PageHeading } from '@/components/shared/MemberPage';
+import { ResourceState } from '@/components/shared/CatalogForm';
+import { SectionCard } from '@/components/shared/StaffPage';
+import { FlowbiteForm } from '@/components/shared/FlowbiteForm';
+import MemberFields from './front-desk/members/MemberFields';
+import InfoField from '@/components/shared/InfoField';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import Plans from './Plans';
+function ProfileEditor({member,onClose}:{member:Member;onClose:()=>void}){
+ const [draft,setDraft]=useState<MemberInput>(toMemberForm(member));const [busy,setBusy]=useState(false);const [error,setError]=useState('');
+ const toast=Toast.useToastManager();
+ return <FlowbiteForm title="Chỉnh sửa hồ sơ" description="Mã hội viên, thẻ và ngày đăng ký được giữ nguyên." actionLabel="Lưu hồ sơ" busy={busy} error={error} onClose={onClose} onSubmit={async event=>{
+  event.preventDefault();if(busy)return;setBusy(true);setError('');try{await memberApi.update(member.member_id,draft);toast.add({title:'Hồ sơ',description:'Đã lưu thông tin hội viên.'});onClose();}catch(cause){setError(cause instanceof Error?cause.message:'Không lưu được hồ sơ.');}finally{setBusy(false);}
+ }}><div className="space-y-4 lg:col-span-2"><MemberFields prefix="profile-edit" form={draft} onChange={setDraft}/></div></FlowbiteForm>;
+}
+export default function Profile(){
+ const active=useActiveMember()!;const id=Number(active.id.replace(/^HV/,''));const profile=useResource<Member>('/members/'+id);
+ const [params,setParams]=useSearchParams();const tab=params.get('tab')==='plans'?'plans':'info';
+ const [editing,setEditing]=useState(false);
+ return <div className="space-y-6"><PageHeading title="Hồ sơ hội viên" description="Thông tin cá nhân, mã thẻ và gói đã mua trong DB."/>
+  <Tabs value={tab} onValueChange={value=>{const next=new URLSearchParams(params);if(value==='plans')next.set('tab','plans');else next.delete('tab');setParams(next);}}>
+   <TabsList><TabsTrigger value="info">Thông tin hội viên</TabsTrigger><TabsTrigger value="plans">Gói dịch vụ của bạn</TabsTrigger></TabsList>
+   <TabsContent value="info" className="space-y-6"><ResourceState loading={profile.loading} error={profile.error} onRetry={profile.reload}/>
+    {profile.data&&<><SectionCard title="Thông tin cá nhân" action={<Button variant="outline" onClick={()=>setEditing(true)}>Chỉnh sửa</Button>}>
+     <div className="grid gap-4 sm:grid-cols-2"><InfoField label="Mã hội viên" value={memberCode(profile.data.member_id)}/><InfoField label="Họ tên" value={profile.data.full_name}/><InfoField label="Số điện thoại" value={profile.data.phone}/><InfoField label="Email" value={profile.data.email}/><InfoField label="CCCD" value={profile.data.national_id}/><InfoField label="Ngày sinh" value={profile.data.dob}/><InfoField label="Hạng hiện tại" value={profile.data.tier_name}/><InfoField label="Ngày đăng ký" value={profile.data.reg_date}/></div>
+    </SectionCard><SectionCard title="Thẻ hội viên"><p className="text-sm text-gray-500">Dùng mã này tại cửa kiểm soát của bất kỳ chi nhánh đủ điều kiện.</p><p className="my-3 break-all rounded-lg bg-gray-100 p-4 font-mono text-xl">{profile.data.card_code}</p><Button variant="outline" onClick={()=>{void navigator.clipboard.writeText(profile.data!.card_code);}}>Sao chép mã thẻ</Button></SectionCard></>}
+   </TabsContent><TabsContent value="plans"><Plans key={id} embedded/></TabsContent>
+  </Tabs>
+  {editing&&profile.data&&<ProfileEditor key={id} member={profile.data} onClose={()=>{setEditing(false);profile.reload();}}/>}
+ </div>;
 }

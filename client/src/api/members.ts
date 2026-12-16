@@ -13,7 +13,7 @@ export type MemberInput = {
   dob: string;
 };
 
-export type MemberStatus = "Còn hiệu lực" | "Sắp hết hạn" | "Hết hạn" | "Chưa có gói";
+export type MemberStatus = "Còn hiệu lực" | "Sắp hết hạn" | "Hết hạn" | "Chưa có gói" | "Chưa bắt đầu";
 
 export type Member = MemberInput & {
   member_id: number;
@@ -41,7 +41,7 @@ export type MemberPlan = {
   end_date: string | null;
   duration_months: number | null;
   remaining_sessions: number | null;
-  status: "Còn hiệu lực" | "Đã dùng hết" | "Hết hạn";
+  status: "Còn hiệu lực" | "Đã dùng hết" | "Hết hạn" | "Chưa bắt đầu";
 };
 
 export const memberCode = (id: number) => "HV" + String(id).padStart(4, "0");

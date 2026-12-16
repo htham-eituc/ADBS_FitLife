@@ -157,3 +157,104 @@ preserved. The script can be rerun safely and does not change indexes or schema.
 ```powershell
 sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/006_service_descriptions.sql
 ```
+
+
+## 007: Automatically assign a manager to new branches
+
+Run `007_auto_branch_manager.sql` after 004-006. Apply 007 again if 004 is rerun,
+as 004 contains the older definition of `usp_SaveBranch`.
+
+```powershell
+sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/007_auto_branch_manager.sql
+```
+
+New branches, including temporarily closed branches, get exactly one current
+`WORK_ASSIGNMENT` with position `Quản lý chi nhánh`, starting today. The procedure
+first reuses a former manager with no current or future assignment in any role.
+If no one is available, it creates a STAFF placeholder named `Quản lý CN<id> -
+<branch name>`, with a `000`-prefixed placeholder phone. HR must replace the
+placeholder name/contact with the real employee details. No salary is invented;
+HR must configure salary separately. Existing/future assignments are preserved.
+
+Branch configuration, zero-stock rows, STAFF creation and assignment share one
+transaction. A failure rolls everything back. Edits do not create extra managers;
+existing branches are not backfilled. Auto-assigned branches now have personnel
+history, so the existing DELETE guard rejects deletion until that history is
+resolved through the appropriate personnel workflow; use Tạm đóng to retain it.
+
+No new application grants are needed: the existing `EXECUTE` permission on
+`usp_SaveBranch` reaches the helper and tables through the dbo ownership chain.
+The Branch API returns `manager_count` and `manager_names` for verification.
+
+
+## 008: Create a dedicated manager for every new branch
+
+Run `008_dedicated_branch_manager.sql` after 007. This replaces 007's reuse policy:
+every new branch now creates a new STAFF row and one current WORK_ASSIGNMENT
+for that branch, even if an idle former manager exists. Existing employees and
+all their assignments are preserved. Editing a branch does not create another
+manager. The records still share the branch creation transaction.
+
+```powershell
+sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/008_dedicated_branch_manager.sql
+```
+
+Generated name/contact are placeholders as described in 007; no salary is
+invented. Apply migrations in order; if 007 is rerun, rerun 008 afterwards.
+
+
+## 009: Fill missing managers and sales employees
+
+Apply `009_backfill_branch_staff.sql` after 008. It creates a new STAFF row and
+current WORK_ASSIGNMENT for each branch missing a current manager, and another
+for each branch missing a current `Nhân viên bán hàng`. Existing employees and
+assignments are never moved or replaced. This covers closed branches as well.
+The backfill is atomic and repeatable: rerunning with all roles present creates
+zero employees. Future new branches create both roles in the branch transaction.
+
+```powershell
+sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/009_backfill_branch_staff.sql
+```
+
+Names and `000`-prefixed phones are placeholders; no salary is generated. Verify
+current assignments using `/api/catalog/options` (also used by receipt forms)
+and manager names via `/api/branches`. Rerun 009 after rerunning 007/008.
+
+
+## 010-011: Module 02 gate and plan eligibility
+
+Apply `010_module02_gate.sql` then `011_future_member_plans.sql` after 009.
+010 generates CHECKIN IDs and adds transactional scan, gate maintenance, visit
+history, context/occupancy and Spa-use procedures. 011 shows future plans as
+`Chưa bắt đầu` without storing that computed value in MEMBER_PLAN. Reapply 011
+if 003 is rerun. Existing history and indexes are preserved.
+
+```powershell
+sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/010_module02_gate.sql
+sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/011_future_member_plans.sql
+```
+
+Grant only EXECUTE on `usp_GetGateContext`, `usp_ListCheckins`,
+`usp_SaveAccessGate`, `usp_ScanGate`, `usp_UseSpaTicket` to the application's DB
+user. The application needs no direct CHECKIN/SPA_USAGE writes or sequence
+permission; dbo ownership chaining covers the procedure bodies.
+
+The gate takes time from SQL Server, checks one open visit globally, branch
+capacity/hours/status and any qualifying owned plan. Entry never consumes PT/Spa.
+Exit checks the existing branch and chronology but allows closed/outside-hours
+branches and expired packages. Spa use checks ownership and decrements once.
+Branch/member locks serialize conflicting scans, with the existing unique open
+member index as a final safeguard. Payment locks the member while creating term
+renewals so periods of the same service do not overlap.
+
+```powershell
+npm run test:module02:db -w server
+npm run seed:module02 -w server
+```
+
+The seed creates reserved DEMO M02 branches/members and pays simulated invoices
+before granting packages. Only reserved expired/future/exhausted entitlement
+fixtures are adjusted using Windows SQL admin access. It preserves visit history
+and does not replenish used Spa tickets. See `docs/module-02-demo.md` for actual
+IDs/card codes and browser steps. The role switcher remains a demo, not real
+account authentication; gate input simulates a device scan, not physical hardware.

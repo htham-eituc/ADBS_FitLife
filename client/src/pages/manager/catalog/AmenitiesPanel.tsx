@@ -1,3 +1,4 @@
+import { Toast } from "@base-ui/react/toast";
 import { useState } from 'react';
 import { catalogApi, type Amenity, type AmenityInput, type Options } from '@/api/catalog';
 import { useResource } from '@/hooks/use-resource';
@@ -17,7 +18,9 @@ function Editor({item,options,onClose,onSaved}:{item:Amenity|null;options:Option
 }
 export default function AmenitiesPanel() {
   const resource=useResource<Amenity[]>('/amenities'),options=useResource<Options>('/catalog/options');
-  const [query,setQuery]=useState(''),[notice,setNotice]=useState('');
+  const [query,setQuery]=useState('');
+  const toast = Toast.useToastManager();
+  const notify = (description: string) => { toast.add({ title: "Thành công", description }); };
   const [editor,setEditor]=useState<{item:Amenity|null}|null>(null),[removing,setRemoving]=useState<Amenity|null>(null);
   const reload=()=>{resource.reload();options.reload();};
   const search=query.trim().toLocaleLowerCase('vi');
@@ -26,13 +29,12 @@ export default function AmenitiesPanel() {
     action={<div className="flex gap-2"><Button size="sm" variant="outline" onClick={reload}>Tải lại</Button><Button size="sm" disabled={!options.data} onClick={()=>setEditor({item:null})}>Thêm tiện ích</Button></div>}>
     <ResourceState loading={resource.loading||options.loading} error={resource.error||options.error} onRetry={reload}/>
     <Input aria-label="Tìm tiện ích" className="mb-4 sm:max-w-sm" placeholder="Tìm mã, tên hoặc mô tả…" value={query} onChange={e=>setQuery(e.target.value)}/>
-    {notice&&<p role="status" className="mb-4 text-sm">{notice}</p>}
     <InfoTable headers={['Mã','Tên','Mô tả','Chi nhánh','Số lượng','Thao tác']} centeredColumns={[4]}>
       {rows.map(item=><tr key={item.amenity_id}><InfoCell>{item.amenity_id}</InfoCell><InfoCell>{item.name}</InfoCell><InfoCell>{item.description||'—'}</InfoCell><InfoCell>{item.branches.map(entry=><p key={entry.branch_id} className="leading-6">{options.data?.branches.find(branch=>branch.branch_id===entry.branch_id)?.name??entry.branch_id}</p>)}{!item.branches.length&&'Chưa phân bổ'}</InfoCell><InfoCell>{item.branches.map(entry=><p key={entry.branch_id} className="text-center leading-6 tabular-nums">{entry.quantity}</p>)}{!item.branches.length&&'—'}</InfoCell><InfoCell><div className="flex gap-2"><Button size="sm" variant="outline" disabled={!options.data} onClick={()=>setEditor({item})}>Sửa</Button><Button size="sm" variant="destructive" onClick={()=>setRemoving(item)}>Xóa</Button></div></InfoCell></tr>)}
     </InfoTable>
     {!resource.loading&&!resource.error&&!rows.length&&<p className="py-4 text-sm text-black/60">Không có tiện ích phù hợp.</p>}
   </SectionCard>
-  {editor&&options.data&&<Editor item={editor.item} options={options.data} onClose={()=>setEditor(null)} onSaved={setNotice}/>}
-  {removing&&<CatalogForm title="Xóa tiện ích?" actionLabel="Xác nhận xóa" onClose={()=>setRemoving(null)} onSave={async()=>{await catalogApi.deleteAmenity(removing.amenity_id);setNotice('Đã xóa tiện ích '+removing.name);setRemoving(null);}}><p className="text-sm">Xóa {removing.name} sẽ gỡ tiện ích này khỏi tất cả {removing.branches.length} chi nhánh đang sử dụng. Nếu chỉ gỡ ở một nơi, chọn Sửa và bỏ chọn chi nhánh.</p></CatalogForm>}
+  {editor&&options.data&&<Editor item={editor.item} options={options.data} onClose={()=>setEditor(null)} onSaved={notify}/>}
+  {removing&&<CatalogForm title="Xóa tiện ích?" actionLabel="Xác nhận xóa" onClose={()=>setRemoving(null)} onSave={async()=>{await catalogApi.deleteAmenity(removing.amenity_id);notify('Đã xóa tiện ích '+removing.name);setRemoving(null);}}><p className="text-sm">Xóa {removing.name} sẽ gỡ tiện ích này khỏi tất cả {removing.branches.length} chi nhánh đang sử dụng. Nếu chỉ gỡ ở một nơi, chọn Sửa và bỏ chọn chi nhánh.</p></CatalogForm>}
   </>;
 }

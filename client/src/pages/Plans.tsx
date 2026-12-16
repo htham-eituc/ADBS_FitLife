@@ -1,100 +1,36 @@
-import SpaTickets from "@/components/shared/SpaTickets";
-import PlanTable from "./plans/plan-table";
-import { useState } from "react";
-import { PageHeading } from "@/components/shared/MemberPage";
-import SketchDialog from "@/components/shared/SketchDialog";
-import InfoField from "@/components/shared/InfoField";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { plans, formatDate } from "@/data/member";
-
-export default function Plans({ embedded = false }: { embedded?: boolean }) {
-  const [planRows, setPlanRows] = useState(plans);
-  const [selected, setSelected] = useState<(typeof plans)[number] | null>(null);
-  return (
-    <div className="space-y-6">
-      {embedded ? (
-        <div className="space-y-1">
-          <h2 className="text-2xl font-bold">Gói dịch vụ của bạn</h2>
-          <CardDescription>Các gói đã mua, thời hạn và số buổi còn lại.</CardDescription>
-        </div>
-      ) : (
-        <PageHeading
-          title="Gói dịch vụ"
-          description="Các gói đã mua, thời hạn và số buổi còn lại."
-        />
-      )}
-      <SpaTickets
-        tickets={planRows}
-        onUse={(id) =>
-          setPlanRows((rows) =>
-            rows.map((row) =>
-              row.id === id
-                ? { ...row, remaining: "0 lượt", status: "Đã dùng hết" }
-                : row,
-            ),
-          )
-        }
-      />
-      <PlanTable
-        title="Gói dịch vụ của bạn"
-        data={planRows}
-        onView={setSelected}
-      />
-      <CardDescription>
-        Gói có hiệu lực sau thanh toán. Mua hoặc gia hạn được thực hiện tại
-        quầy.
-      </CardDescription>
-      <SketchDialog
-        open={!!selected}
-        onOpenChange={(open) => {
-          if (!open) setSelected(null);
-        }}
-        title={selected?.name || "Chi tiết gói"}
-      >
-        {selected && (
-          <>
-            <Card size="sm" className="bg-gray-50">
-              <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-                <Badge color="primary">{selected.service}</Badge>
-                <Badge
-                  color={selected.status === "Đã dùng hết" ? "gray" : "success"}
-                >
-                  {selected.status}
-                </Badge>
-              </CardHeader>
-              <CardTitle className="text-2xl font-semibold text-brand-600">
-                {selected.remaining}
-              </CardTitle>
-              <CardDescription>Số buổi/lượt sử dụng còn lại</CardDescription>
-            </Card>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <InfoField label="Mã gói" value={selected.id} />
-              <InfoField
-                label="Thời hạn"
-                value={
-                  selected.end
-                    ? formatDate(selected.start) +
-                      " – " +
-                      formatDate(selected.end)
-                    : "Không giới hạn"
-                }
-              />
-            </div>
-            <Separator />
-          </>
-        )}
-        <Button variant="outline" disabled>
-          Liên hệ quầy gia hạn
-        </Button>
-      </SketchDialog>
-    </div>
-  );
+import { useState } from 'react';
+import { Toast } from '@base-ui/react/toast';
+import { useActiveMember } from '@/data/member-characters';
+import type { MemberPlan } from '@/api/members';
+import { gateApi } from '@/api/gate';
+import { useResource } from '@/hooks/use-resource';
+import { PageHeading, InfoTable, InfoCell } from '@/components/shared/MemberPage';
+import { ResourceState } from '@/components/shared/CatalogForm';
+import { SectionCard, StatusBadge } from '@/components/shared/StaffPage';
+import { Button } from '@/components/ui/button';
+import { formatDate } from '@/data/member';
+import { Link } from 'react-router';
+export default function Plans({embedded=false}:{embedded?:boolean}){
+ const member=useActiveMember()!;
+ const id=Number(member.id.replace(/^HV/,''));
+ const plans=useResource<MemberPlan[]>('/members/'+id+'/plans');
+ const [busy,setBusy]=useState<number|null>(null);const [error,setError]=useState('');const toast=Toast.useToastManager();
+ const consumeSpa=async(plan:MemberPlan)=>{
+  if(busy!==null||!window.confirm('Xác nhận đã sử dụng vé Spa '+plan.plan_name+'? Vé sẽ bị trừ 1 lượt.'))return;
+  setBusy(plan.member_plan_id);setError('');
+  try{await gateApi.useSpa(id,plan.member_plan_id);plans.reload();toast.add({title:'Vé Spa',description:'Đã ghi nhận sử dụng vé và trừ đúng một lượt.'});}catch(cause){setError(cause instanceof Error?cause.message:'Không sử dụng được vé.');}finally{setBusy(null);}
+ };
+ return <div className="space-y-6">
+  {embedded?<h2 className="text-2xl font-bold">Gói dịch vụ của bạn</h2>:<PageHeading title="Gói dịch vụ" description="Gói và vé đã mua, đọc trực tiếp từ DB."/>}
+  <ResourceState loading={plans.loading} error={plans.error} onRetry={plans.reload}/>
+  {error&&<p role="alert" className="text-sm text-red-600">{error}</p>}
+  <SectionCard title="Gói đã mua" action={<Button variant="outline" size="sm" onClick={plans.reload}>Tải lại</Button>}>
+   <InfoTable headers={['Gói / Mã sở hữu','Dịch vụ','Bắt đầu','Hết hạn','Buổi/lượt còn','Trạng thái','Thao tác']}>
+    {(plans.data??[]).map(plan=><tr key={plan.member_plan_id}><InfoCell>{plan.plan_name}<p className="text-xs text-gray-500">MP{plan.member_plan_id} - {plan.plan_code}</p></InfoCell><InfoCell>{plan.service_name}</InfoCell><InfoCell>{formatDate(plan.start_date)}</InfoCell><InfoCell>{plan.end_date?formatDate(plan.end_date):'Không hết hạn'}</InfoCell><InfoCell>{plan.remaining_sessions??'Không giới hạn'}</InfoCell><InfoCell><StatusBadge status={plan.status}/></InfoCell><InfoCell>{plan.service_name==='Spa'&&<Button size="sm" variant="outline" disabled={busy!==null||plan.status!=='Còn hiệu lực'||plan.remaining_sessions!==1} onClick={()=>{void consumeSpa(plan);}}>{busy===plan.member_plan_id?'Đang lưu…':'Đã sử dụng'}</Button>}</InfoCell></tr>)}
+   </InfoTable>
+   {!plans.loading&&!plans.error&&!plans.data?.length&&<p className="py-4 text-sm text-gray-500">Bạn chưa có gói đã mua. Gói chỉ được cấp sau thanh toán.</p>}
+  </SectionCard>
+  <p className="text-sm text-gray-500">Quét qua cổng không trừ vé Spa hoặc buổi PT. Gói gia hạn cùng dịch vụ bắt đầu sau gói trước, không chồng lấn.</p>
+  <Link className="inline-block rounded-lg border border-gray-300 px-4 py-3 text-sm" to="/member/orders?tab=plans">Mua gói tại cửa hàng</Link>
+ </div>;
 }

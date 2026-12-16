@@ -209,7 +209,7 @@ export default function ProductCatalog({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CardDescription>{visible.length} sản phẩm</CardDescription>
           <Badge size="sm" color="gray">
-            Nhận tại chi nhánh
+            Có sẵn tại chi nhánh
           </Badge>
         </div>
         {visible.length ? (
@@ -264,7 +264,7 @@ export default function ProductCatalog({
                 </CardContent>
                 <CardFooter className="mt-auto justify-between gap-2 p-3">
                   <CardDescription className="text-xs">
-                    Nhận tại chi nhánh
+                    Có sẵn tại chi nhánh
                   </CardDescription>
                   <Button
                     size="icon-sm"
@@ -387,7 +387,7 @@ export default function ProductCatalog({
               </Field>
               {!validQuantity && (
                 <CardDescription role="alert">
-                  {Number.isFinite(available) ? `Chọn số lượng nguyên từ 1 đến ${available}.` : "Chọn số lượng nguyên lớn hơn 0."}
+                  {Number.isFinite(available) ? `Vui lòng chọn số lượng 1 đến ${available}.` : "Chọn số lượng nguyên lớn hơn 0."}
                 </CardDescription>
               )}
               <div className="flex flex-wrap items-center justify-between gap-2">

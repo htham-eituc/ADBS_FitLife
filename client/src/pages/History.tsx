@@ -1,6 +1,5 @@
-import InvoiceTable from "@/components/shared/invoice-table";
-import InvoiceDetails from "@/components/shared/InvoiceDetails";
-import { invoices, type Invoice } from "@/data/member";
+import Billing from "./Billing";
+import MemberVisitHistory from "@/components/shared/MemberVisitHistory";
 import { useState } from "react";
 import {
   PageHeading,
@@ -16,13 +15,11 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { TableRow } from "@/components/ui/table";
-import { visits, formatDate } from "@/data/member";
 import { INITIAL_EVENTS } from "./schedule/data";
 import type { CalendarEvent } from "./schedule/types";
 
 export default function History() {
   const [selected, setSelected] = useState<CalendarEvent | null>(null);
-  const [invoice, setInvoice] = useState<Invoice | null>(null);
   const reviewing = selected?.extendedProps.status === "Đã hoàn thành";
   return (
     <div className="space-y-6">
@@ -36,36 +33,8 @@ export default function History() {
           <TabsTrigger value="visits">Ra vào</TabsTrigger>
           <TabsTrigger value="sessions">Buổi PT</TabsTrigger>
         </TabsList>
-        <TabsContent value="transactions">
-          <InvoiceTable
-            title="Lịch sử giao dịch"
-            data={invoices.filter((item) => item.status === "Đã thanh toán")}
-            onView={setInvoice}
-          />
-        </TabsContent>
-        <TabsContent value="visits">
-          <Card>
-            <InfoTable
-              headers={["Ngày", "Chi nhánh", "Giờ vào", "Giờ ra", "Trạng thái"]}
-            >
-              {visits.map((visit) => (
-                <TableRow key={visit.date}>
-                  <InfoCell>{formatDate(visit.date)}</InfoCell>
-                  <InfoCell>{visit.branch}</InfoCell>
-                  <InfoCell>{visit.start}</InfoCell>
-                  <InfoCell>{visit.end}</InfoCell>
-                  <InfoCell>
-                    <Badge color="gray">Đã check-out</Badge>
-                  </InfoCell>
-                </TableRow>
-              ))}
-            </InfoTable>
-            <CardDescription>
-              Thẻ/QR được quét tại cổng kiểm soát; trang này chỉ hiển thị lịch
-              sử.
-            </CardDescription>
-          </Card>
-        </TabsContent>
+        <TabsContent value="transactions"><Billing/></TabsContent>
+        <TabsContent value="visits"><MemberVisitHistory/></TabsContent>
         <TabsContent value="sessions">
           <Card>
             <InfoTable
@@ -116,7 +85,6 @@ export default function History() {
           </Card>
         </TabsContent>
       </Tabs>
-      <InvoiceDetails selected={invoice} onClose={() => setInvoice(null)} />
       <SketchDialog
         open={!!selected}
         onOpenChange={(open) => {
