@@ -1,3 +1,4 @@
+/* Apply after 011. Reapply after 003 if the members/plans schema is recreated. */
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO

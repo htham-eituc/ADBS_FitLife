@@ -1,11 +1,38 @@
-/* Apply after 011. Fill missing managers and sales employees with new STAFF
+/* Apply after 010. Reassert the dedicated-manager policy, fill missing managers
+   and sales employees with new STAFF
    and WORK_ASSIGNMENT rows; preserve every existing employee/assignment.
    Also create both roles atomically for future new branches. No salary writes. */
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
 IF OBJECT_ID('dbo.usp_AssignBranchManager','P') IS NULL
-    THROW 50001, 'Migration 012 requires migration 011.', 1;
+    THROW 50001, 'Migration 011 requires migration 010.', 1;
+GO
+-- Keep this final policy here too so databases that ran the earlier 010 version
+-- receive the dedicated-manager rule when they apply this migration.
+CREATE OR ALTER PROCEDURE dbo.usp_AssignBranchManager @branch_id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    IF @@TRANCOUNT=0 THROW 50001, N'Gán quản lý phải nằm trong giao dịch tạo chi nhánh.', 1;
+    DECLARE @today DATE=CAST(GETDATE() AS DATE), @branch_name NVARCHAR(150), @manager INT;
+    SELECT @branch_name=name FROM dbo.BRANCH WITH (UPDLOCK,HOLDLOCK) WHERE branch_id=@branch_id;
+    IF @branch_name IS NULL THROW 50004, N'Không tìm thấy chi nhánh.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.WORK_ASSIGNMENT WITH (UPDLOCK,HOLDLOCK)
+        WHERE branch_id=@branch_id AND position=N'Quản lý chi nhánh'
+          AND start_date<=@today AND (end_date IS NULL OR end_date>=@today)) RETURN;
+
+    DECLARE @max_staff BIGINT;
+    SELECT @max_staff=COALESCE(MAX(CONVERT(BIGINT,staff_id)),0) FROM dbo.STAFF WITH (TABLOCKX,HOLDLOCK);
+    IF @max_staff>=2147483647 THROW 50001, N'Không còn mã nhân viên để tạo quản lý.', 1;
+    SET @manager=CONVERT(INT,@max_staff+1);
+    DECLARE @phone VARCHAR(20)='000'+RIGHT('0000000000'+CONVERT(VARCHAR(10),@manager),10);
+    INSERT dbo.STAFF(staff_id,full_name,phone)
+    VALUES(@manager,LEFT(N'Quản lý CN'+CONVERT(NVARCHAR(10),@branch_id)+N' - '+@branch_name,150),@phone);
+    INSERT dbo.WORK_ASSIGNMENT(staff_id,start_date,branch_id,end_date,position)
+    VALUES(@manager,@today,@branch_id,NULL,N'Quản lý chi nhánh');
+END;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_EnsureBranchSalesStaff @branch_id INT
 AS

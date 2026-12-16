@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { catalogApi, type Service, type ServiceInput, type Options } from '@/api/catalog';
-import { BranchAssignments } from '@/components/shared/CatalogForm';
-import { FlowbiteForm, FlowbiteField, FlowbiteInput, FlowbiteSelect, FlowbiteButton } from '@/components/shared/FlowbiteForm';
+import { BranchAssignments, ImageUploadField } from '@/components/shared/CatalogForm';
+import { FlowbiteForm, FlowbiteField, FlowbiteInput, FlowbiteSelect } from '@/components/shared/FlowbiteForm';
 
 export default function ServiceEditor({ item, services, options, types, onClose }: {
   item: Service | null;
@@ -19,14 +19,13 @@ export default function ServiceEditor({ item, services, options, types, onClose 
   });
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
   const removedBranches = (item?.branch_ids ?? []).filter(id => !draft.branch_ids.includes(id));
   const warn = removedBranches.length > 0 && (item?.active_member_count ?? 0) > 0;
-  const preview = previewUrl || draft.image_url?.trim();
+  const preview = previewUrl || draft.image_url?.trim() || null;
 
   const chooseFile = (selected: File | undefined) => {
     if (!selected || busy) return;
@@ -84,34 +83,10 @@ export default function ServiceEditor({ item, services, options, types, onClose 
         <FlowbiteInput id="service-description" maxLength={300} placeholder="Nhập mô tả dịch vụ"
           value={draft.description ?? ''} onChange={event => setDraft({ ...draft, description: event.target.value })} />
       </FlowbiteField>
-      <div className="lg:col-span-2">
-        <p className="mb-2 text-sm font-medium text-gray-900">Ảnh dịch vụ</p>
-        {preview && <div className="mb-4 flex items-center gap-4">
-          <img key={preview} src={preview} alt="Xem trước ảnh dịch vụ" className="size-28 rounded-lg object-cover object-center" />
-          <FlowbiteButton variant="secondary" onClick={clearImage}>Bỏ ảnh</FlowbiteButton>
-        </div>}
-        <div className="flex w-full items-center justify-center">
-          <button type="button" aria-label="Chọn ảnh dịch vụ" onClick={() => fileInputRef.current?.click()}
-            onDragOver={event => event.preventDefault()}
-            onDrop={event => { event.preventDefault(); chooseFile(event.dataTransfer.files?.[0]); }}
-            className="flex h-32 w-full cursor-pointer flex-col items-center justify-center rounded border-2 border-dashed border-gray-300 hover:bg-gray-50">
-            <svg aria-hidden="true" className="size-9 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 16V4m-4 4 4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
-            </svg>
-            <span className="py-1 text-sm text-gray-600">{preview ? 'Chọn ảnh khác hoặc kéo thả vào đây' : 'Chọn ảnh hoặc kéo thả vào đây'}</span>
-            <span className="text-xs text-gray-500">JPG, PNG hoặc WebP · Tối đa 5 MB</span>
-          </button>
-          <input ref={fileInputRef} id="service-image-file" type="file" className="hidden" accept=".jpg,.jpeg,.png,.webp"
-            onChange={event => { chooseFile(event.target.files?.[0]); event.target.value = ''; }} />
-        </div>
-        {file && <p className="mt-2 break-all text-xs text-gray-500">{file.name}</p>}
-      </div>
+      <div className="lg:col-span-2"><ImageUploadField label="Hình ảnh dịch vụ" id="service-image-file" file={file} previewUrl={preview} disabled={busy} onChoose={chooseFile} onRemove={clearImage}/></div>
       <FlowbiteField label="Đường dẫn ảnh (tùy chọn)" id="service-image-url" className="lg:col-span-2">
         <FlowbiteInput id="service-image-url" maxLength={2048} placeholder="Nhập URL ảnh hoặc chọn ảnh ở trên"
-          value={draft.image_url ?? ''} onChange={event => {
-            setFile(null); setPreviewUrl(null);
-            setDraft({ ...draft, image_url: event.target.value || null });
-          }} />
+          value={draft.image_url ?? ''} onChange={event => {setFile(null);setPreviewUrl(null);setDraft({ ...draft, image_url: event.target.value || null });}} />
       </FlowbiteField>
       {warn && <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm lg:col-span-2">
         <p>Dịch vụ đang có {item?.active_member_count} hội viên có gói còn hiệu lực. Gỡ khỏi {removedBranches.length} chi nhánh không hủy gói của hội viên.</p>

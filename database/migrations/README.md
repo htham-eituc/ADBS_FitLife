@@ -122,26 +122,22 @@ capacity. Check-out closes the open visit at the same branch and is allowed afte
 closing time or plan expiry. Reception can record a visit manually. A gate with
 visit history cannot be deleted.
 
-## 010: Automatically assign a manager to new branches
 
-Run `010_auto_branch_manager.sql` after 009. It updates `usp_SaveBranch` to
-reuse an available former manager or create a placeholder employee when needed.
-If 004 is rerun, reapply 010.
+## 010: Assign a dedicated manager to each new branch
 
-## 011: Create a dedicated manager for every new branch
+Run `010_auto_branch_manager.sql` after 009. It updates `usp_SaveBranch` so each
+new branch receives a dedicated manager in the same transaction. Existing
+employees are never reassigned. Generated STAFF records use placeholder contact
+details; HR must enter real details and salary.
 
-Run `011_dedicated_branch_manager.sql` after 010. This replaces the reuse policy:
-every new branch gets a dedicated STAFF row and current WORK_ASSIGNMENT. Existing
-employees and assignments are preserved. If 010 is rerun, reapply 011 afterwards.
+## 011: Fill missing branch staff
 
-## 012: Fill missing managers and sales employees
+Apply `011_backfill_branch_staff.sql` after 010. It updates `usp_SaveBranch` so
+new branches also receive a sales employee, then fills only missing manager or
+sales assignments on existing branches. It is atomic and repeatable; existing
+employees and assignments are not moved or replaced.
 
-Apply `012_backfill_branch_staff.sql` after 011. It creates staff and current
-assignments only for branches missing a current manager or sales employee. It is
-atomic and repeatable; existing employees and assignments are not moved or
-replaced.
+## 012: Future member plan status
 
-## 013: Future member plan status
-
-`013_future_member_plans.sql` updates plan-status reporting so future plans show
-`Chưa bắt đầu`. Apply it after 012, and reapply it if 003 is rerun.
+`012_future_member_plans.sql` updates plan-status reporting so future plans show
+`Chưa bắt đầu`. Apply it after 011, and reapply it if 003 is rerun.

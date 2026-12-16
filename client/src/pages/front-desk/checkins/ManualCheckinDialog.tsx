@@ -1,9 +1,11 @@
 import { useState } from "react";
 import SketchDialog from "@/components/shared/SketchDialog";
-import { CatalogField, selectClass } from "@/components/shared/CatalogForm";
+import { CatalogField } from "@/components/shared/CatalogForm";
+import { selectControlClass as selectClass } from "@/components/ui/form-styles";
 import { useResource } from "@/hooks/use-resource";
 import { memberCode, type Member } from "@/api/members";
 import { checkinApi, clockTime, gateName, type Checkin, type Gate } from "@/api/checkins";
+import { Input } from "@/components/ui/input";
 
 export type ManualAction = "in" | "out";
 
@@ -27,11 +29,22 @@ export default function ManualCheckinDialog({
   const activeGates = (gates.data ?? []).filter((gate) => gate.status === "Hoạt động");
 
   const [memberId, setMemberId] = useState(initialMemberId);
+  const [memberQuery, setMemberQuery] = useState(initialMemberId ? memberCode(initialMemberId) : "");
   const [gateNo, setGateNo] = useState(0);
   const [action, setAction] = useState<ManualAction>(initialAction);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const selectedGate = activeGates.some((gate) => gate.gate_no === gateNo) ? gateNo : activeGates[0]?.gate_no ?? 0;
+  const selectedMember = members.data?.find((member) => member.member_id === memberId);
+  const normalizedQuery = memberQuery.trim().toLocaleLowerCase("vi");
+  const matchingMembers = normalizedQuery
+    ? (members.data ?? []).filter((member) => memberCode(member.member_id).toLocaleLowerCase("vi").includes(normalizedQuery))
+    : [];
+  const chooseMember = (member: Member) => {
+    setMemberId(member.member_id);
+    setMemberQuery(memberCode(member.member_id));
+    setError("");
+  };
 
   const submit = async () => {
     setBusy(true);
@@ -59,16 +72,51 @@ export default function ManualCheckinDialog({
       onAction={submit}
       actionDisabled={busy || !memberId || !selectedGate}
     >
-      <CatalogField label="Hội viên" id="manual-member">
-        <select id="manual-member" className={selectClass} value={memberId || ""}
-          onChange={(event) => setMemberId(Number(event.target.value))}>
-          <option value="">{members.loading ? "Đang tải…" : "Chọn hội viên"}</option>
-          {members.data?.map((member) => (
-            <option key={member.member_id} value={member.member_id}>
-              {memberCode(member.member_id)} – {member.full_name} – {member.card_code}
-            </option>
-          ))}
-        </select>
+      <CatalogField label="Mã hội viên" id="manual-member">
+        <Input id="manual-member" type="search" autoComplete="off" disabled={busy || members.loading}
+          placeholder={members.loading ? "Đang tải hội viên…" : "Nhập mã hội viên, ví dụ HV0001"}
+          className="rounded-lg border border-gray-300 bg-white placeholder:text-gray-400 focus:border-gray-500 focus:ring-gray-200"
+          value={memberQuery} aria-autocomplete="list" aria-expanded={!!normalizedQuery && !selectedMember && matchingMembers.length > 0}
+          aria-controls="manual-member-suggestions" aria-describedby="manual-member-help"
+          onChange={(event) => { setMemberQuery(event.target.value); setMemberId(0); setError(""); }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !selectedMember && matchingMembers.length === 1) {
+              event.preventDefault();
+              chooseMember(matchingMembers[0]);
+            }
+          }} />
+        {!!normalizedQuery && !selectedMember && !members.loading && !members.error && matchingMembers.length > 0 && (
+          <ul id="manual-member-suggestions" role="listbox" aria-label="Gợi ý hội viên"
+            className="max-h-56 divide-y overflow-y-auto rounded-lg border border-gray-200 bg-white">
+            {matchingMembers.slice(0, 8).map((member) => (
+              <li key={member.member_id}>
+                <button type="button" role="option" aria-selected={false} disabled={busy}
+                  className="w-full px-4 py-3 text-left text-sm hover:bg-gray-100 focus-visible:bg-gray-100 focus-visible:outline-2 focus-visible:outline-gray-500 disabled:opacity-50"
+                  onClick={() => chooseMember(member)}>
+                  <span className="font-medium">{memberCode(member.member_id)}</span>
+                  <span className="text-gray-600"> — {member.full_name} — {member.phone}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p id="manual-member-help" className="text-xs text-gray-500">
+          {selectedMember
+            ? `Đã chọn: ${memberCode(selectedMember.member_id)} — ${selectedMember.full_name}`
+            : !normalizedQuery
+              ? "Nhập mã hội viên để xem gợi ý."
+              : members.loading
+                ? "Đang tải danh sách hội viên…"
+                : members.error
+                  ? members.error
+                  : matchingMembers.length === 0
+                    ? "Không tìm thấy mã hội viên phù hợp."
+                    : matchingMembers.length > 8
+                      ? "Có nhiều kết quả; nhập thêm ký tự để tìm chính xác hơn."
+                      : matchingMembers.length === 1
+                        ? "Chọn hội viên trong gợi ý hoặc nhấn Enter."
+                        : "Chọn đúng hội viên trong danh sách gợi ý."}
+        </p>
       </CatalogField>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <CatalogField label="Cửa" id="manual-gate">

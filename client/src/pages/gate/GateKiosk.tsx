@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { InfoCell, InfoTable, PageHeading } from "@/components/shared/MemberPage";
 import { FormInput, SectionCard, StatusBadge } from "@/components/shared/StaffPage";
-import { BranchSelect, CatalogField, ResourceState, selectClass } from "@/components/shared/CatalogForm";
+import { BranchSelect, CatalogField, ResourceState } from "@/components/shared/CatalogForm";
+import { selectControlClass as selectClass } from "@/components/ui/form-styles";
 import { Button } from "@/components/ui/button";
 import { CardDescription } from "@/components/ui/card";
 import { TableRow } from "@/components/ui/table";

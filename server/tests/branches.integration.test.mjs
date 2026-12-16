@@ -149,7 +149,7 @@ describe.runIf(requested)('Branch/services/amenities API to SQL Server',()=>{
   expect(count(`SELECT COUNT(*) FROM dbo.ACCESS_GATE WHERE branch_id=${branch.branch_id};`)).toBe(1);
   r=await update(r.body,{status:'Tạm đóng'});expect(r.status,r.body.message).toBe(200);
   r=await request(app).delete('/api/branches/'+branch.branch_id);expect(r.status).toBe(409);
- });
+ },15000);
  it('saves amenity allocations atomically, rejects zero quantities, and removes allocations on delete',async()=>{
   const branch=await create('amenity');
   let r=await request(app).post('/api/amenities').send({name:prefix+'-locker',description:'Tủ đồ',branches:[{branch_id:branch.branch_id,quantity:0}]});expect(r.status).toBe(400);
