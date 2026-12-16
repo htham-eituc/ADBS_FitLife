@@ -1,5 +1,5 @@
 import Billing from "./Billing";
-import MemberVisitHistory from "@/components/shared/MemberVisitHistory";
+import { visits } from "@/data/member";
 import { useState } from "react";
 import {
   PageHeading,
@@ -34,7 +34,20 @@ export default function History() {
           <TabsTrigger value="sessions">Buổi PT</TabsTrigger>
         </TabsList>
         <TabsContent value="transactions"><Billing/></TabsContent>
-        <TabsContent value="visits"><MemberVisitHistory/></TabsContent>
+        <TabsContent value="visits">
+          <Card>
+            <InfoTable headers={["Ngày", "Chi nhánh", "Giờ vào", "Giờ ra"]}>
+              {visits.map((visit) => (
+                <TableRow key={visit.date}>
+                  <InfoCell>{visit.date}</InfoCell>
+                  <InfoCell>{visit.branch}</InfoCell>
+                  <InfoCell>{visit.start}</InfoCell>
+                  <InfoCell>{visit.end}</InfoCell>
+                </TableRow>
+              ))}
+            </InfoTable>
+          </Card>
+        </TabsContent>
         <TabsContent value="sessions">
           <Card>
             <InfoTable

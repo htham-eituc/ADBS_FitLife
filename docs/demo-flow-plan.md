@@ -82,7 +82,7 @@
 | 2 | Vai **Lễ tân** → **Bán hàng** → chọn đúng chi nhánh, một hội viên → thêm `2` Bình nước demo. | Tạo đơn chờ thanh toán; tồn chưa giảm. |Đạt|
 | 3 | Thanh toán thành công đơn vừa tạo. | Tồn tại chi nhánh bán giảm đúng `2`. |Đạt|
 | 4 | Tải lại trang hoặc mở lại hóa đơn. | Không trừ tồn thêm lần nữa. |Đạt|
-| 5 | Thử mua số lượng lớn hơn tồn hiện tại. | Báo không đủ hàng, không để tồn âm. | |
+| 5 | Thử mua số lượng lớn hơn tồn hiện tại. | Báo không đủ hàng, không để tồn âm. | Đạt |
 | 6 | Chuyển sản phẩm sang **Ngừng bán**, sau đó thử thêm vào đơn mới. | Không cho bán sản phẩm đã ngừng bán. |Đạt|
 
 ## 8. Thông tin hội viên
@@ -97,22 +97,19 @@
 | 6 | Sửa một thông tin được phép → **Lưu** → tải lại. | Thông tin mới được giữ, không đổi mã hội viên. | Đạt |
 
 
-## 9. Quét vào / ra và sử dụng vé Spa
+## 9. Quét vào / ra
 
-| Bước | Thao tác trên Web | Kết quả mong đợi | Đạt / Lỗi / Chưa test |
+| Bước | Thao tác trên Web | Kết quả mong đợi theo main | Đạt / Lỗi / Chưa test |
 |---|---|---|---|
-| 1 | Mở **Cửa kiểm soát** (`/gate`), chọn chi nhánh và cửa; nhập mã hoặc tên để chọn gợi ý thẻ từ DB. | Có gợi ý đúng hội viên, chọn xong tự điền mã thẻ. | Đạt Web + DB |
-| 2 | Chọn chi nhánh đang mở, trong giờ và còn chỗ; dùng thẻ có gói hợp lệ, chưa có lượt mở → **Quét vào**. | Thành công, lưu đúng một CHECKIN, tăng số người đang có mặt. | Đạt Web + DB |
-| 3 | Quét vào lại cùng hội viên; thử ở chi nhánh khác khi chưa ra. | Từ chối vì đã có lượt mở trên toàn hệ thống, không ghi thêm. | Đạt Web + DB; liên chi nhánh đạt API/DB |
-| 4 | Chọn cửa của đúng chi nhánh đã vào → **Quét ra**. | Lưu giờ/cửa ra, giảm số người đang có mặt. | Đạt Web + DB |
-| 5 | Thử thẻ không tồn tại, hội viên chưa mua gói, chỉ có gói hết hạn/chưa bắt đầu hoặc PT hết buổi. | Từ chối đúng lý do, không thêm CHECKIN. | Đạt API/DB |
-| 6 | Dùng thẻ hợp lệ vào CN Tạm đóng, ngoài giờ hoặc đầy sức chứa. | Từ chối; hai người tranh chỗ cuối chỉ một người được vào. | Đạt API/DB, gồm đồng thời |
-| 7 | Dùng gói Gym còn hạn để vào CN chỉ cung cấp Yoga. | Vẫn cho qua cổng nếu các điều kiện còn lại hợp lệ. | Đạt API/DB |
-| 8 | Dùng thẻ có vé Spa còn 1 lượt → Quét vào rồi Quét ra. | Vé vẫn còn 1 lượt, chưa ghi SPA_USAGE. | Đạt API/DB |
-| 9 | Khi có lượt mở, CN vừa Tạm đóng/ngoài giờ hoặc gói vừa hết hạn, quét ra đúng CN. | Vẫn cho ra; cửa thuộc CN khác bị từ chối. | Đạt API/DB |
-| 10 | Hội viên → **Hồ sơ → Gói dịch vụ của bạn** → vé Spa → **Đã sử dụng** → xác nhận → tải lại. | Lưu SPA_USAGE, còn 0 lượt; không dùng lần hai. | Đạt Web + DB, gồm đồng thời tại API |
-| 11 | Lễ tân → **Ra vào**; hội viên → **Lịch sử → Ra vào** → tải lại. | Đọc được lượt vừa quét từ DB. | Đạt Web + DB |
-| 12 | Quản lý → **Danh mục → Chi nhánh → Chi tiết / Sửa** → thêm cửa có số mới. | Lưu cửa vào DB; không cho xóa cửa đã có lịch sử hoặc cửa cuối của CN đang mở. | Đạt API/DB |
+| 1 | Mở **Cửa kiểm soát** (`/gate`), chọn chi nhánh và cửa đang hoạt động; nhập trực tiếp mã thẻ/QR. | Kiosk gửi mã thẻ cùng mã cửa lên API; không có gợi ý tìm hội viên theo tên. | Chưa test lại trên main |
+| 2 | Dùng thẻ hội viên có gói hợp lệ cho dịch vụ tại chi nhánh; chọn **Quét vào** khi chi nhánh đang mở, trong giờ và còn sức chứa. | Tạo một lượt CHECKIN và tăng số người đang có mặt. | Chưa test lại trên main |
+| 3 | Quét vào lại cùng hội viên khi lượt trước chưa đóng; thử lại ở chi nhánh khác. | Bị từ chối vì hội viên đang có lượt chưa check-out; không tạo lượt thứ hai. | Chưa test lại trên main |
+| 4 | Chọn đúng chi nhánh đã vào và quét ra. | Đóng lượt đang mở, lưu giờ/cửa ra và giảm số người đang có mặt. | Chưa test lại trên main |
+| 5 | Thử mã thẻ không tồn tại, cửa tạm ngưng, chi nhánh tạm đóng/ngoài giờ, không có gói phù hợp hoặc chi nhánh đã đầy. | Từ chối và trả lý do; không ghi lượt vào. | Chưa test lại trên main |
+| 6 | Ở **Lễ tân → Ra vào**, dùng **Check in/out thủ công**, chọn hội viên và thao tác vào hoặc ra. | Ghi nhận lượt qua cùng API/database check-in; lễ tân có thể đóng lượt còn mở. | Chưa test lại trên main |
+| 7 | Xem danh sách lượt ở kiosk và trang **Ra vào**; tải lại trang. | Kiosk hiển thị các lượt gần đây; trang lễ tân lọc theo ngày và trạng thái lượt, dữ liệu đọc từ DB. | Chưa test lại trên main |
+| 8 | Tại **Lễ tân → Ra vào → Quản lý cửa**, thêm cửa, đổi mô tả/trạng thái rồi thử xóa cửa đã có lượt. | Cửa mới được cấp số tiếp theo; cửa có lịch sử bị DB chặn xóa. | Chưa test lại trên main |
+| 9 | Hội viên mở **Lịch sử → Ra vào**. | Bản main hiện dùng dữ liệu demo tĩnh ở giao diện, không dùng để xác minh lịch sử DB. Luồng dùng vé Spa không có trong gate API của main. | Chưa test lại trên main |
 
 ## 10. Đóng chi nhánh và giữ lịch sử - phối hợp PT / nhân sự
 

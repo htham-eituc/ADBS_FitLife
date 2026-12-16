@@ -11,9 +11,7 @@ const ptRoutes = require('./ptRoutes');
 const gateRoutes = require('./gateRoutes');
 const checkinRoutes = require('./checkinRoutes');
 
-const gateRoutes = require('./gateRoutes');
 const router = express.Router();
-router.use(gateRoutes);
 
 router.use(require('./reportRoutes'));
 router.use(healthRoutes);

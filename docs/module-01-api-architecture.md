@@ -1,6 +1,6 @@
 # Module 01 — API contract và architecture
 
-> Cập nhật migration 008 (sau 007): mỗi chi nhánh mới luôn tạo một hồ sơ nhân viên quản lý riêng, không chọn hay gán lại người có sẵn. STAFF và WORK_ASSIGNMENT được lưu cùng transaction tạo chi nhánh. Các mô tả bên dưới về việc tạo mới không ghi nhân sự đã được thay thế bởi `007_auto_branch_manager.sql` và `008_dedicated_branch_manager.sql`. Sửa chi nhánh không tự tạo thêm quản lý.
+> Cập nhật migration 011 (sau 010): mỗi chi nhánh mới luôn tạo một hồ sơ nhân viên quản lý riêng, không chọn hay gán lại người có sẵn. STAFF và WORK_ASSIGNMENT được lưu cùng transaction tạo chi nhánh. Các mô tả bên dưới về việc tạo mới không ghi nhân sự đã được thay thế bởi `010_auto_branch_manager.sql` và `011_dedicated_branch_manager.sql`. Sửa chi nhánh không tự tạo thêm quản lý.
 
 Phạm vi: Branch, Services của chi nhánh, Amenities, Products, Inventory,
 ảnh sản phẩm/dịch vụ và trang khám phá dành cho hội viên. Tài liệu mô tả code

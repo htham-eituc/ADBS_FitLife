@@ -1,24 +1,63 @@
 const { sql, poolPromise } = require('../config/database');
-async function context(branchId) {
- const pool=await poolPromise;
- const result=await pool.request().input('branch_id',sql.Int,branchId).execute('dbo.usp_GetGateContext');
- return {...result.recordsets[0][0],gates:result.recordsets[1]};
+
+async function getGates(branchId) {
+  const pool = await poolPromise;
+  const request = pool.request();
+  let where = '';
+
+  if (branchId !== null) {
+    request.input('branchId', sql.Int, branchId);
+    where = 'WHERE branch_id = @branchId';
+  }
+
+  const result = await request.query(`
+    SELECT * FROM dbo.vw_AccessGateSummary ${where}
+    ORDER BY branch_id, gate_no;
+  `);
+  return result.recordset;
 }
-async function visits(branchId,memberId) {
- const pool=await poolPromise;
- return (await pool.request().input('branch_id',sql.Int,branchId).input('member_id',sql.Int,memberId).execute('dbo.usp_ListCheckins')).recordset;
+
+async function getGate(branchId, gateNo) {
+  const pool = await poolPromise;
+  const result = await pool.request()
+    .input('branchId', sql.Int, branchId)
+    .input('gateNo', sql.Int, gateNo)
+    .query('SELECT * FROM dbo.vw_AccessGateSummary WHERE branch_id = @branchId AND gate_no = @gateNo;');
+  return result.recordset[0] || null;
 }
-async function scan(input) {
- const pool=await poolPromise;
- return (await pool.request().input('branch_id',sql.Int,input.branch_id).input('gate_no',sql.Int,input.gate_no)
-  .input('card_code',sql.VarChar(50),input.card_code.trim()).input('direction',sql.VarChar(3),input.direction).execute('dbo.usp_ScanGate')).recordset[0];
+
+// Số cửa kế tiếp do stored procedure cấp.
+async function createGate(gate) {
+  const pool = await poolPromise;
+  const result = await pool.request()
+    .input('branch_id', sql.Int, gate.branch_id)
+    .input('description', sql.NVarChar(100), gate.description ?? null)
+    .execute('dbo.usp_CreateAccessGate');
+  return result.recordset[0];
 }
-async function saveGate(branchId,gateNo,remove=false) {
- const pool=await poolPromise;
- await pool.request().input('branch_id',sql.Int,branchId).input('gate_no',sql.Int,gateNo).input('remove',sql.Bit,remove).execute('dbo.usp_SaveAccessGate');
+
+async function updateGate(branchId, gateNo, gate) {
+  const pool = await poolPromise;
+  const result = await pool.request()
+    .input('branchId', sql.Int, branchId)
+    .input('gateNo', sql.Int, gateNo)
+    .input('status', sql.NVarChar(20), gate.status)
+    .input('description', sql.NVarChar(100), gate.description?.trim() || null)
+    .query(`
+      UPDATE dbo.ACCESS_GATE
+      SET status = @status, description = @description
+      WHERE branch_id = @branchId AND gate_no = @gateNo;
+    `);
+  return result.rowsAffected[0] ? getGate(branchId, gateNo) : null;
 }
-async function useSpa(memberId,planId) {
- const pool=await poolPromise;
- return (await pool.request().input('member_id',sql.Int,memberId).input('member_plan_id',sql.Int,planId).execute('dbo.usp_UseSpaTicket')).recordset[0];
+
+async function deleteGate(branchId, gateNo) {
+  const pool = await poolPromise;
+  const result = await pool.request()
+    .input('branchId', sql.Int, branchId)
+    .input('gateNo', sql.Int, gateNo)
+    .query('DELETE FROM dbo.ACCESS_GATE WHERE branch_id = @branchId AND gate_no = @gateNo;');
+  return result.rowsAffected[0] > 0;
 }
-module.exports={context,visits,scan,saveGate,useSpa};
+
+module.exports = { getGates, getGate, createGate, updateGate, deleteGate };

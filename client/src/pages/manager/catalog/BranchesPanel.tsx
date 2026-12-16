@@ -1,4 +1,3 @@
-import GateManagement from '@/components/shared/GateManagement';
 import { Toast } from "@base-ui/react/toast";
 import { selectControlClass as selectClass } from '@/components/ui/form-styles';
 import { useState } from 'react';
@@ -31,7 +30,6 @@ function Editor({ item, services, amenities, onClose, onSaved }: {
       const saved=await branchApi.save(item?.branch_id??null,{...draft,phones:phones.split(/[,;\n]+/).map(value=>value.trim()).filter(Boolean)});
       onSaved('Đã lưu chi nhánh '+saved.name+(item?'.':'. Đã tạo quản lý '+saved.manager_names+', nhân viên bán hàng và tồn kho.'));onClose();
     }}>
-    {item&&<GateManagement branchId={item.branch_id}/>}
     {item&&<p className="text-sm text-gray-600">Quản lý hiện tại: {item.manager_names||'Chưa có quản lý'}</p>}
     <CatalogField label="Tên chi nhánh" id="branch-name"><Input id="branch-name" required maxLength={150} value={draft.name} onChange={setText('name')}/></CatalogField>
     <CatalogField label="Đường / số nhà" id="branch-street"><Input id="branch-street" required maxLength={200} value={draft.street} onChange={setText('street')}/></CatalogField>

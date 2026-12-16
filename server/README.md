@@ -307,39 +307,3 @@ under `server/uploads/services`, and returns the URL. PUT `/api/services/:id`
 persists the chosen URL when Save is pressed. Product uploads are unchanged.
 Service and plan images are independent: no plan prices, entitlements or plan
 images are changed. See the demo guide section 8 for verification.
-
-
-## Module 02: members, gates, check-in/out and Spa
-
-New endpoints (after migrations 010-011):
-
-| Method | URL | Behavior |
-|---|---|---|
-| GET | /api/gate-context?branch_id=ID | Gates, branch hours/status/capacity, occupancy, current SQL Server time |
-| GET | /api/check-ins?branch_id=ID or member_id=ID | Latest 200 visits in the requested scope |
-| POST | /api/gate-scans | `{branch_id, gate_no, card_code, direction:"in" or "out"}`; only server time is used |
-| POST | /api/branches/:id/gates | `{gate_no}` creates a physical-gate identifier in DB |
-| DELETE | /api/branches/:id/gates/:gateNo | Rejects referenced gates and the last gate at an open branch |
-| POST | /api/members/:id/spa-usage | `{member_plan_id}`; validates ownership and consumes once |
-
-A database administrator must grant these procedures to the actual application
-user (the current local test user is `fitlife_catalog_test`):
-
-```sql
-GRANT EXECUTE ON dbo.usp_GetGateContext TO [app_user];
-GRANT EXECUTE ON dbo.usp_ListCheckins TO [app_user];
-GRANT EXECUTE ON dbo.usp_SaveAccessGate TO [app_user];
-GRANT EXECUTE ON dbo.usp_ScanGate TO [app_user];
-GRANT EXECUTE ON dbo.usp_UseSpaTicket TO [app_user];
-```
-
-The reception visit page no longer writes manual visits. Recovered devices must
-scan normally, as required by QT06. Member profile, owned packages, visit history
-and Spa confirmation read/write real API data. Gate scans do not deduct sessions;
-only Spa confirmation consumes a Spa ticket. Package purchase still uses the
-existing simulated payment flow, with non-overlapping term renewals.
-
-Run DB checks using `npm run test:module02:db -w server`, create persistent demo
-data using `npm run seed:module02 -w server`. `server/tests/module02.browser.cjs`
-provides a browser smoke test using Edge CDP at port 9222 plus Web/API at
-5173/4000; its temporary members/invoices/branches are removed afterwards.

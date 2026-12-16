@@ -1,54 +1,38 @@
-/* Apply after 004-006. New branches receive one current manager atomically.
-   Existing branch assignments are not changed or backfilled.
-   Auto-created STAFF rows are placeholders; salary must be entered by HR. */
+/* Apply after 011. Fill missing managers and sales employees with new STAFF
+   and WORK_ASSIGNMENT rows; preserve every existing employee/assignment.
+   Also create both roles atomically for future new branches. No salary writes. */
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
-IF OBJECT_ID('dbo.usp_SaveBranch', 'P') IS NULL
-    THROW 50001, 'Migration 007 requires migration 004.', 1;
-BEGIN TRANSACTION;
+IF OBJECT_ID('dbo.usp_AssignBranchManager','P') IS NULL
+    THROW 50001, 'Migration 012 requires migration 011.', 1;
 GO
-CREATE OR ALTER PROCEDURE dbo.usp_AssignBranchManager @branch_id INT
+CREATE OR ALTER PROCEDURE dbo.usp_EnsureBranchSalesStaff @branch_id INT
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     -- Called within usp_SaveBranch so STAFF and assignment cannot survive a failed save.
-    IF @@TRANCOUNT=0 THROW 50001, N'Gán quản lý phải nằm trong giao dịch tạo chi nhánh.', 1;
+    IF @@TRANCOUNT=0 THROW 50001, N'Tạo nhân viên phải nằm trong giao dịch cập nhật chi nhánh.', 1;
     DECLARE @today DATE=CAST(GETDATE() AS DATE), @branch_name NVARCHAR(150), @manager INT;
     SELECT @branch_name=name FROM dbo.BRANCH WITH (UPDLOCK,HOLDLOCK) WHERE branch_id=@branch_id;
     IF @branch_name IS NULL THROW 50004, N'Không tìm thấy chi nhánh.', 1;
     IF EXISTS (SELECT 1 FROM dbo.WORK_ASSIGNMENT WITH (UPDLOCK,HOLDLOCK)
-        WHERE branch_id=@branch_id AND position=N'Quản lý chi nhánh'
+        WHERE branch_id=@branch_id AND position=N'Nhân viên bán hàng'
           AND start_date<=@today AND (end_date IS NULL OR end_date>=@today)) RETURN;
 
-    -- Serialize with staff creation and other automatic assignments. Never move
-    -- an employee who has a current or future assignment, regardless of role.
+    -- Create a dedicated sales employee when this branch has none. Existing STAFF rows and their
+    -- assignments are never selected, moved or reused.
     DECLARE @max_staff BIGINT;
     SELECT @max_staff=COALESCE(MAX(CONVERT(BIGINT,staff_id)),0) FROM dbo.STAFF WITH (TABLOCKX,HOLDLOCK);
-    SELECT TOP (1) @manager=s.staff_id
-    FROM dbo.STAFF s
-    CROSS APPLY (
-        SELECT MAX(w.end_date) AS last_end FROM dbo.WORK_ASSIGNMENT w WITH (UPDLOCK,HOLDLOCK)
-        WHERE w.staff_id=s.staff_id AND w.position=N'Quản lý chi nhánh' AND w.end_date<@today
-    ) previous
-    WHERE previous.last_end IS NOT NULL AND NOT EXISTS (
-        SELECT 1 FROM dbo.WORK_ASSIGNMENT w WITH (UPDLOCK,HOLDLOCK)
-        WHERE w.staff_id=s.staff_id AND (w.end_date IS NULL OR w.end_date>=@today)
-    )
-    ORDER BY previous.last_end DESC,s.staff_id DESC;
-
-    IF @manager IS NULL
-    BEGIN
-        IF @max_staff>=2147483647 THROW 50001, N'Không còn mã nhân viên để tạo quản lý.', 1;
-        SET @manager=CONVERT(INT,@max_staff+1);
-        -- 000 prefix denotes a placeholder contact, not a real personal phone.
-        DECLARE @phone VARCHAR(20)='000'+RIGHT('0000000000'+CONVERT(VARCHAR(10),@manager),10);
-        INSERT dbo.STAFF(staff_id,full_name,phone)
-        VALUES(@manager,LEFT(N'Quản lý CN'+CONVERT(NVARCHAR(10),@branch_id)+N' - '+@branch_name,150),@phone);
-    END;
+    IF @max_staff>=2147483647 THROW 50001, N'Không còn mã nhân viên để tạo nhân viên bán hàng.', 1;
+    SET @manager=CONVERT(INT,@max_staff+1);
+    -- 000 prefix denotes a placeholder contact, not a real personal phone.
+    DECLARE @phone VARCHAR(20)='000'+RIGHT('0000000000'+CONVERT(VARCHAR(10),@manager),10);
+    INSERT dbo.STAFF(staff_id,full_name,phone)
+    VALUES(@manager,LEFT(N'Nhân viên bán hàng CN'+CONVERT(NVARCHAR(10),@branch_id)+N' - '+@branch_name,150),@phone);
     INSERT dbo.WORK_ASSIGNMENT(staff_id,start_date,branch_id,end_date,position)
-    VALUES(@manager,@today,@branch_id,NULL,N'Quản lý chi nhánh');
+    VALUES(@manager,@today,@branch_id,NULL,N'Nhân viên bán hàng');
 END;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_SaveBranch
@@ -119,6 +103,7 @@ BEGIN
         BEGIN
             INSERT INTO dbo.STOCK(branch_id,product_id,quantity) SELECT @branch_id,product_id,0 FROM dbo.PRODUCT;
             EXEC dbo.usp_AssignBranchManager @branch_id=@branch_id;
+            EXEC dbo.usp_EnsureBranchSalesStaff @branch_id=@branch_id;
         END;
         COMMIT;
         SELECT @branch_id AS branch_id;
@@ -129,5 +114,29 @@ BEGIN
     END CATCH;
 END;
 GO
-COMMIT TRANSACTION;
+-- Backfill only missing current roles, including temporarily closed branches.
+-- Lock branch creation while collecting the set so reruns cannot duplicate staff.
+SET XACT_ABORT ON;
+BEGIN TRY
+    BEGIN TRANSACTION;
+    DECLARE @branch_id INT, @today DATE=CAST(GETDATE() AS DATE), @branch_count INT;
+    SELECT @branch_count=COUNT(*) FROM dbo.BRANCH WITH (TABLOCKX,HOLDLOCK);
+    DECLARE @staff_before INT=(SELECT COUNT(*) FROM dbo.STAFF);
+    DECLARE @ids TABLE(branch_id INT PRIMARY KEY);
+    INSERT @ids SELECT branch_id FROM dbo.BRANCH;
+    WHILE EXISTS(SELECT 1 FROM @ids)
+    BEGIN
+        SELECT TOP (1) @branch_id=branch_id FROM @ids ORDER BY branch_id;
+        EXEC dbo.usp_AssignBranchManager @branch_id=@branch_id;
+        EXEC dbo.usp_EnsureBranchSalesStaff @branch_id=@branch_id;
+        DELETE FROM @ids WHERE branch_id=@branch_id;
+    END;
+    DECLARE @created INT=(SELECT COUNT(*) FROM dbo.STAFF)-@staff_before;
+    COMMIT;
+    SELECT @created AS created_staff_count;
+END TRY
+BEGIN CATCH
+    IF XACT_STATE()<>0 ROLLBACK;
+    THROW;
+END CATCH;
 GO

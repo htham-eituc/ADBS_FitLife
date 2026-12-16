@@ -15,9 +15,7 @@
     "test:checkout:db": "vitest run tests/checkout.integration.test.mjs",
     "test:branches:db": "vitest run tests/branches.integration.test.mjs",
     "test:service-images:db": "vitest run tests/service-images.integration.test.mjs",
-    "test:members:db": "vitest run tests/members.integration.test.mjs",
-    "test:module02:db": "vitest run tests/module02.integration.test.mjs",
-    "seed:module02": "node scripts/seed-module02.mjs"
+    "test:members:db": "vitest run tests/members.integration.test.mjs"
   },
   "keywords": [],
   "author": "",

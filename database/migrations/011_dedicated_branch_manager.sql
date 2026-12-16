@@ -1,10 +1,10 @@
-/* Apply after 007. Each new branch creates a new, dedicated manager.
+/* Apply after 010. Each new branch creates a new, dedicated manager.
    No existing employee is automatically reassigned. No backfill or salary writes. */
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
 IF OBJECT_ID('dbo.usp_AssignBranchManager','P') IS NULL
-    THROW 50001, 'Migration 008 requires migration 007.', 1;
+    THROW 50001, 'Migration 011 requires migration 010.', 1;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_AssignBranchManager @branch_id INT
 AS
