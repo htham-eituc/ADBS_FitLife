@@ -1,11 +1,13 @@
 /*
-  Run after 009_checkins.sql. Safe to rerun: it only replaces a view and two procedures.
+  Run after 012_future_member_plans.sql, or after 009_checkins.sql when 010-012 are not in
+  the repository yet. Safe to rerun: it only replaces a view and two procedures.
   - dbo.usp_GateCheckIn marks a spa ticket as used when it is the plan that opens the gate,
     so one ticket gives one visit.
   - dbo.usp_GateCheckOut lets reception record an exit by member_id at a suspended gate;
     card scans at a suspended gate are still rejected.
   - dbo.vw_MemberSummary returns last_check_in as a local time string, like the other
-    check-in times, so evening visits no longer show as the next day.
+    check-in times, so evening visits no longer show as the next day. It keeps the
+    "Chưa bắt đầu" status for future plans from 012; rerun this file if 012 is rerun.
 */
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
@@ -18,7 +20,7 @@ SET QUOTED_IDENTIFIER ON;
 SET NUMERIC_ROUNDABORT OFF;
 
 IF OBJECT_ID(N'dbo.usp_GateCheckIn', N'P') IS NULL
-    THROW 50002, 'Migration 010 requires migration 009.', 1;
+    THROW 50002, 'Migration 013 requires migration 009.', 1;
 GO
 
 CREATE OR ALTER VIEW dbo.vw_MemberSummary
@@ -43,6 +45,7 @@ SELECT
     CONVERT(CHAR(10), p.next_end_date, 23) AS next_end_date,
     CONVERT(CHAR(19), c.last_check_in, 126) AS last_check_in,
     CASE
+        WHEN COALESCE(p.active_plan_count, 0) = 0 AND COALESCE(p.future_plan_count, 0) > 0 THEN N'Chưa bắt đầu'
         WHEN COALESCE(p.active_plan_count, 0) = 0 AND COALESCE(p.plan_count, 0) > 0 THEN N'Hết hạn'
         WHEN COALESCE(p.active_plan_count, 0) = 0 THEN N'Chưa có gói'
         WHEN p.next_end_date < DATEADD(day, 14, CAST(GETDATE() AS DATE)) THEN N'Sắp hết hạn'
@@ -64,6 +67,7 @@ OUTER APPLY (
     SELECT
         COUNT(*) AS plan_count,
         SUM(CASE WHEN v.status = N'Còn hiệu lực' THEN 1 ELSE 0 END) AS active_plan_count,
+        SUM(CASE WHEN v.status = N'Chưa bắt đầu' THEN 1 ELSE 0 END) AS future_plan_count,
         STRING_AGG(CASE WHEN v.status = N'Còn hiệu lực' THEN v.plan_name END, N', ') AS active_plan_names,
         MIN(CASE WHEN v.status = N'Còn hiệu lực' THEN v.end_date END) AS next_end_date
     FROM dbo.vw_MemberPlanStatus v
