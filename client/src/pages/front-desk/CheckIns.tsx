@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { PageHeading } from "@/components/shared/MemberPage";
 import { SectionCard, StatCard } from "@/components/shared/StaffPage";
-import { BranchSelect, CatalogField, ResourceState } from "@/components/shared/CatalogForm";
+import { BranchSelect, CatalogField, ResourceState, selectClass } from "@/components/shared/CatalogForm";
 import { Button } from "@/components/ui/button";
 import { CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,13 +15,20 @@ import CheckinTable from "./checkins/CheckinTable";
 import GateSettings from "./checkins/GateSettings";
 import ManualCheckinDialog, { type ManualAction } from "./checkins/ManualCheckinDialog";
 
+const VISIT_LIMIT = 500;
+const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+
 export default function CheckIns() {
   const branchId = useActiveBranch();
   const [date, setDate] = useState(isoDate(0));
+  const [fromHour, setFromHour] = useState(0);
+  const [toHour, setToHour] = useState(24);
   const options = useResource<Options>("/catalog/options");
   const summary = useResource<BranchOccupancy>(`/checkins/summary?branch_id=${branchId}`);
-  const visits = useResource<Checkin[]>(`/checkins?branch_id=${branchId}&date=${date}`);
-  const openVisits = useResource<Checkin[]>(`/checkins?branch_id=${branchId}&open=true`);
+  const visits = useResource<Checkin[]>(
+    `/checkins?branch_id=${branchId}&date=${date}&from_hour=${fromHour}&to_hour=${toHour}&limit=${VISIT_LIMIT}`,
+  );
+  const openVisits = useResource<Checkin[]>(`/checkins?branch_id=${branchId}&open=true&limit=${VISIT_LIMIT}`);
   // Lượt quên check-out từ những ngày trước vẫn tính là đang trong chi nhánh.
   const olderOpen = (openVisits.data ?? []).filter((visit) => visit.visit_date < date);
 
@@ -57,12 +64,29 @@ export default function CheckIns() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <BranchSelect branches={options.data?.branches ?? []} value={branchId}
           onChange={(id) => { selectBranch(id); setNotice(""); }} />
         <CatalogField label="Ngày" id="checkin-date">
           <Input id="checkin-date" type="date" value={date} max={isoDate(0)}
             onChange={(event) => setDate(event.target.value || isoDate(0))} />
+        </CatalogField>
+        <CatalogField label="Vào từ" id="checkin-from-hour">
+          <select id="checkin-from-hour" className={selectClass} value={fromHour}
+            onChange={(event) => {
+              const hour = Number(event.target.value);
+              setFromHour(hour);
+              if (hour >= toHour) setToHour(hour + 1);
+            }}>
+            {Array.from({ length: 24 }, (_, hour) => <option key={hour} value={hour}>{hourLabel(hour)}</option>)}
+          </select>
+        </CatalogField>
+        <CatalogField label="Đến trước" id="checkin-to-hour">
+          <select id="checkin-to-hour" className={selectClass} value={toHour}
+            onChange={(event) => setToHour(Number(event.target.value))}>
+            {Array.from({ length: 24 - fromHour }, (_, index) => fromHour + index + 1)
+              .map((hour) => <option key={hour} value={hour}>{hourLabel(hour)}</option>)}
+          </select>
         </CatalogField>
       </div>
 
@@ -98,7 +122,10 @@ export default function CheckIns() {
         <ResourceState loading={visits.loading} error={visits.error || summary.error} onRetry={() => { visits.reload(); summary.reload(); }} />
         {visits.data && (visits.data.length
           ? <CheckinTable rows={visits.data} onCheckOut={checkOut} />
-          : <CardDescription>Chưa có lượt ra vào nào trong ngày này.</CardDescription>)}
+          : <CardDescription>Chưa có lượt ra vào nào trong khung giờ này.</CardDescription>)}
+        {visits.data?.length === VISIT_LIMIT && (
+          <CardDescription>Chỉ hiện {VISIT_LIMIT} lượt mới nhất. Hãy thu hẹp khung giờ để xem các lượt còn lại.</CardDescription>
+        )}
       </SectionCard>
 
       <GateSettings branchId={branchId} />

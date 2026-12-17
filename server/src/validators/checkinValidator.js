@@ -43,7 +43,7 @@ function validateScan(body) {
 }
 
 function validateCheckinQuery(query) {
-  const filters = { branchId: null, memberId: null, date: null, open: null, limit: 200 };
+  const filters = { branchId: null, memberId: null, date: null, fromHour: null, toHour: null, open: null, limit: 200 };
 
   if (query.branch_id !== undefined) {
     const branch = parseId(query.branch_id, 'Mã chi nhánh không hợp lệ.');
@@ -62,6 +62,20 @@ function validateCheckinQuery(query) {
       return { error: 'Ngày phải có dạng YYYY-MM-DD.' };
     }
     filters.date = query.date;
+  }
+
+  // Khung giờ vào: từ from_hour đến trước to_hour.
+  for (const [key, name, min, max] of [['from_hour', 'fromHour', 0, 23], ['to_hour', 'toHour', 1, 24]]) {
+    if (query[key] === undefined) continue;
+    const hour = Number(query[key]);
+    if (!/^\d{1,2}$/.test(query[key]) || hour < min || hour > max) {
+      return { error: 'Khung giờ không hợp lệ.' };
+    }
+    filters[name] = hour;
+  }
+
+  if (filters.fromHour !== null && filters.toHour !== null && filters.fromHour >= filters.toHour) {
+    return { error: 'Giờ bắt đầu phải trước giờ kết thúc.' };
   }
 
   if (query.open !== undefined) {

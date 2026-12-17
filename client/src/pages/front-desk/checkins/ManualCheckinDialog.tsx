@@ -24,14 +24,16 @@ export default function ManualCheckinDialog({
 }) {
   const members = useResource<Member[]>("/members");
   const gates = useResource<Gate[]>(`/gates?branch_id=${branchId}`);
-  const activeGates = (gates.data ?? []).filter((gate) => gate.status === "Hoạt động");
 
   const [memberId, setMemberId] = useState(initialMemberId);
   const [gateNo, setGateNo] = useState(0);
   const [action, setAction] = useState<ManualAction>(initialAction);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const selectedGate = activeGates.some((gate) => gate.gate_no === gateNo) ? gateNo : activeGates[0]?.gate_no ?? 0;
+  const activeGates = (gates.data ?? []).filter((gate) => gate.status === "Hoạt động");
+  // Cửa đều tạm ngưng thì lễ tân vẫn ghi được giờ ra cho hội viên còn bên trong.
+  const usableGates = action === "out" && !activeGates.length ? gates.data ?? [] : activeGates;
+  const selectedGate = usableGates.some((gate) => gate.gate_no === gateNo) ? gateNo : usableGates[0]?.gate_no ?? 0;
 
   const submit = async () => {
     setBusy(true);
@@ -74,8 +76,8 @@ export default function ManualCheckinDialog({
         <CatalogField label="Cửa" id="manual-gate">
           <select id="manual-gate" className={selectClass} value={selectedGate || ""}
             onChange={(event) => setGateNo(Number(event.target.value))}>
-            {!activeGates.length && <option value="">Không có cửa đang hoạt động</option>}
-            {activeGates.map((gate) => (
+            {!usableGates.length && <option value="">Không có cửa đang hoạt động</option>}
+            {usableGates.map((gate) => (
               <option key={gate.gate_no} value={gate.gate_no}>
                 {gateName(gate.gate_no)}{gate.description ? ` – ${gate.description}` : ""}
               </option>
