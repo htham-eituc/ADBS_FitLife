@@ -135,7 +135,7 @@ function FieldLabel({
       data-slot="field-label"
       htmlFor={resolvedHtmlFor}
       className={cn(
-        "group/field-label peer/field-label flex w-fit gap-2 text-sm leading-snug font-medium text-gray-700 select-none group-data-[disabled=true]/field:opacity-50",
+        "group/field-label peer/field-label flex w-fit gap-2 text-sm leading-5 font-medium text-gray-700 select-none group-data-[disabled=true]/field:opacity-50",
         "has-data-checked:border-brand-500/30 has-data-checked:bg-brand-500/5",
         "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col has-[>[data-slot=field]]:rounded-full has-[>[data-slot=field]]:border has-[>[data-slot=field]]:border-gray-200",
         "has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-gray-50/60",

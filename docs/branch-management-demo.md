@@ -1,5 +1,7 @@
 # Demo Branch / Services / Amenities — phần 01
 
+> Migration 010 tự tạo một quản lý riêng cho chi nhánh mới trong cùng transaction. Migration 011 bổ sung nhân viên bán hàng và bù các vai trò còn thiếu ở chi nhánh hiện có. Nhân viên đang được phân công không bị chuyển; hồ sơ tự tạo cần HR cập nhật thông tin thật và lương. Sửa chi nhánh không tự tạo thêm nhân sự.
+
 ## 1. Chuẩn bị
 
 DB cần migrations 001 → 002 → 003 → 004_staff_pt.sql → **005_branch_management.sql**.

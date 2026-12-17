@@ -14,7 +14,8 @@
     "test:inventory:db": "vitest run tests/inventory.integration.test.mjs",
     "test:checkout:db": "vitest run tests/checkout.integration.test.mjs",
     "test:branches:db": "vitest run tests/branches.integration.test.mjs",
-    "test:service-images:db": "vitest run tests/service-images.integration.test.mjs"
+    "test:service-images:db": "vitest run tests/service-images.integration.test.mjs",
+    "test:members:db": "vitest run tests/members.integration.test.mjs"
   },
   "keywords": [],
   "author": "",

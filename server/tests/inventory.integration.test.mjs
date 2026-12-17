@@ -87,6 +87,47 @@ describe.runIf(requested)('Inventory API to SQL Server', () => {
     expect((await stock(product.product_id, 1)).quantity).toBe(0);
   });
 
+  it('verifies demo section 5: quantity 5 at 60000, receipt detail, reloads and invalid input', async () => {
+    const branch = options.branches.find(b => options.staff.some(s => s.branch_id === b.branch_id));
+    const other = options.branches.find(b => b.branch_id !== branch.branch_id);
+    const product = await createProduct(' demo-section-5');
+    const line = { product_id: product.product_id, quantity: 5, import_price: 60000 };
+    const receipt = { branch_id: branch.branch_id, staff_id: staffFor(branch.branch_id), lines: [line] };
+    expect((await stock(product.product_id, branch.branch_id)).quantity).toBe(0);
+    const response = await request(app).post('/api/stock-receipts').send(receipt);
+    expect(response.status, response.body.message).toBe(201);
+    expect(response.body.branch_id).toBe(receipt.branch_id);
+    expect(response.body.staff_id).toBe(receipt.staff_id);
+    expect(response.body.lines).toHaveLength(1);
+    expect(response.body.lines[0]).toMatchObject(line);
+    expect(response.body.lines[0].quantity * response.body.lines[0].import_price).toBe(300000);
+    // Reloading the receipt list and stock endpoints must not post inventory again.
+    for (let reload = 0; reload < 3; reload++) {
+      const list = await request(app).get('/api/stock-receipts?branch_id=' + branch.branch_id);
+      expect(list.status).toBe(200);
+      const saved = list.body.filter(r => r.receipt_id === response.body.receipt_id);
+      expect(saved).toHaveLength(1);
+      expect(saved[0].lines[0]).toMatchObject(line);
+      expect((await stock(product.product_id, branch.branch_id)).quantity).toBe(5);
+      expect((await stock(product.product_id, other.branch_id)).quantity).toBe(0);
+    }
+    const countBefore = (await pool.request().query('SELECT COUNT(*) AS total FROM dbo.STOCK_RECEIPT;')).recordset[0].total;
+    for (const invalidLines of [[], [{ ...line, quantity: 0 }], [{ ...line, quantity: -1 }], [{ ...line, import_price: 0 }], [{ ...line, import_price: -1 }]]) {
+      const invalid = await request(app).post('/api/stock-receipts').send({ ...receipt, lines: invalidLines });
+      expect(invalid.status).toBe(400); expect(invalid.body.message).toBeTruthy();
+      expect((await stock(product.product_id, branch.branch_id)).quantity).toBe(5);
+      expect((await stock(product.product_id, other.branch_id)).quantity).toBe(0);
+    }
+    const countAfter = (await pool.request().query('SELECT COUNT(*) AS total FROM dbo.STOCK_RECEIPT;')).recordset[0].total;
+    expect(countAfter).toBe(countBefore);
+    const db = await pool.request().input('receipt', sql.Int, response.body.receipt_id)
+      .input('product', sql.Int, product.product_id).input('branch', sql.Int, branch.branch_id)
+      .query('SELECT branch_id,staff_id FROM dbo.STOCK_RECEIPT WHERE receipt_id=@receipt; SELECT product_id,quantity,import_price FROM dbo.STOCK_RECEIPT_LINE WHERE receipt_id=@receipt; SELECT quantity FROM dbo.STOCK WHERE product_id=@product AND branch_id=@branch;');
+    expect(db.recordsets[0][0]).toMatchObject({ branch_id: receipt.branch_id, staff_id: receipt.staff_id });
+    expect(db.recordsets[1][0]).toMatchObject(line);
+    expect(db.recordsets[2][0].quantity).toBe(5);
+  });
+
   it('receives multiple products and persists the receipt and branch quantities', async () => {
     const first = await createProduct(' first');
     const second = await createProduct(' second');

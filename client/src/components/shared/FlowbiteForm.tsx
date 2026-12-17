@@ -1,3 +1,4 @@
+import { selectControlClass } from '@/components/ui/form-styles';
 // Adapted from Flowbite React Admin Dashboard (MIT). See client/FLOWBITE-TEMPLATE.md.
 import { Dialog } from '@base-ui/react/dialog';
 import type { ComponentProps, FormEvent, ReactNode } from 'react';
@@ -55,7 +56,7 @@ export function FlowbiteField({ id, label, className, children }: {
   className?: string;
   children: ReactNode;
 }) {
-  return <div className={className}><label htmlFor={id} className="mb-2 block text-sm font-medium text-gray-900">{label}</label>{children}</div>;
+  return <div className={cn("flex flex-col gap-2", className)}><label htmlFor={id} className="block text-sm font-medium leading-5 text-gray-900">{label}</label>{children}</div>;
 }
 
 export function FlowbiteInput({ className, ...props }: ComponentProps<'input'>) {
@@ -63,7 +64,7 @@ export function FlowbiteInput({ className, ...props }: ComponentProps<'input'>) 
 }
 
 export function FlowbiteSelect({ className, children, ...props }: ComponentProps<'select'>) {
-  return <select {...props} className={cn('block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 pr-10 text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50', className)}>{children}</select>;
+  return <select {...props} className={cn(selectControlClass, className)}>{children}</select>;
 }
 
 export function FlowbiteButton({ variant = 'primary', className, type = 'button', ...props }: ComponentProps<'button'> & {

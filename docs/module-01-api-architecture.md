@@ -1,5 +1,7 @@
 # Module 01 — API contract và architecture
 
+> Migration 010 tự tạo một quản lý riêng cho chi nhánh mới trong cùng transaction. Migration 011 bổ sung nhân viên bán hàng và bù các vai trò còn thiếu ở chi nhánh hiện có. Nhân viên đang được phân công không bị chuyển; hồ sơ tự tạo cần HR cập nhật thông tin thật và lương. Sửa chi nhánh không tự tạo thêm nhân sự.
+
 Phạm vi: Branch, Services của chi nhánh, Amenities, Products, Inventory,
 ảnh sản phẩm/dịch vụ và trang khám phá dành cho hội viên. Tài liệu mô tả code
 hiện có trong workspace, không đổi API hay thêm index.

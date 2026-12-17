@@ -1,3 +1,4 @@
+import { selectControlClass } from './form-styles';
 import { CheckIcon } from "@/icons/check";
 import { ChevronDownIcon } from "@/icons/chevron-down";
 import { ChevronUpIcon } from "@/icons/chevron-up";
@@ -47,7 +48,8 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "group/select-trigger flex w-full min-w-0 items-center justify-between gap-2 rounded-full border border-transparent bg-[#F0F0F0] py-2.5 ps-4 pe-3.5 text-sm font-normal text-gray-800 shadow-none outline-hidden transition-all duration-200 select-none hover:border-gray-400 hover:bg-gray-100 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20 focus-visible:border-brand-300 focus-visible:ring-3 focus-visible:ring-brand-500/20 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100/50 disabled:text-gray-400 disabled:shadow-none aria-invalid:border-red-500 aria-invalid:ring-3 aria-invalid:ring-red-500/20 focus:aria-invalid:border-red-500 focus:aria-invalid:ring-red-500/20 focus-visible:aria-invalid:border-red-500 focus-visible:aria-invalid:ring-red-500/20 data-popup-open:border-brand-300 data-popup-open:ring-3 data-popup-open:ring-brand-500/20 data-[size=default]:h-11 data-[size=default]:rounded-full data-[size=lg]:h-12 data-[size=lg]:rounded-full data-[size=lg]:py-3 data-[size=lg]:ps-4.5 data-[size=lg]:pe-3.5 data-[size=sm]:h-9 data-[size=sm]:rounded-lg data-[size=sm]:py-2 data-[size=sm]:ps-3.5 data-[size=sm]:pe-2.5 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        selectControlClass,
+        "group/select-trigger flex items-center justify-between gap-2 py-2.5 pe-3.5 shadow-none select-none aria-invalid:border-red-500 aria-invalid:ring-2 aria-invalid:ring-red-500/20 data-popup-open:border-gray-500 data-popup-open:ring-2 data-popup-open:ring-gray-200 data-[size=sm]:h-9 data-[size=sm]:px-3 data-[size=lg]:h-12 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
       {...props}

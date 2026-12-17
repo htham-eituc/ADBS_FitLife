@@ -13,11 +13,22 @@ function AdjustmentEditor({ item, onClose }: {
   item: InventoryRow;
   onClose: () => void;
 }) {
-  const [quantity, setQuantity] = useState(item.quantity);
+  const [quantity, setQuantity] = useState(String(item.quantity));
+  const [quantityError, setQuantityError] = useState('');
 
   async function save() {
+    const value = quantity.trim();
+    if (!value) {
+      setQuantityError('Vui lòng nhập số lượng thực tế sau kiểm kê.');
+      return;
+    }
+    if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) > 2147483647) {
+      setQuantityError('Số lượng phải là số nguyên từ 0 đến 2.147.483.647.');
+      return;
+    }
+    setQuantityError('');
     await catalogApi.adjust(item.branch_id, item.product_id, {
-      quantity,
+      quantity: Number(value),
       expected_quantity: item.quantity,
     });
     onClose();
@@ -32,8 +43,11 @@ function AdjustmentEditor({ item, onClose }: {
       onSave={save}
     >
         <CatalogField label="Số lượng thực tế sau kiểm kê" id="inventory-quantity">
-          <Input id="inventory-quantity" type="number" min={0} max={2147483647}
-            step={1} required value={quantity} onChange={event => setQuantity(Number(event.target.value))} />
+          <Input id="inventory-quantity" type="text" inputMode="numeric" aria-required="true"
+            placeholder="Nhập số lượng thực tế" aria-invalid={!!quantityError}
+            aria-describedby={quantityError ? 'inventory-quantity-error' : undefined}
+            value={quantity} onChange={event => { setQuantity(event.target.value); setQuantityError(''); }} />
+          {quantityError && <p id="inventory-quantity-error" role="alert" className="text-sm text-red-600">{quantityError}</p>}
         </CatalogField>
       <p className="text-xs text-black/60">Nhập thêm hàng bằng phiếu nhập. Điều chỉnh dùng để cập nhật số lượng thực tế sau kiểm kê.</p>
     </CatalogForm>

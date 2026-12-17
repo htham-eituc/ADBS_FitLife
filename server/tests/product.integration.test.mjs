@@ -129,6 +129,60 @@ describe.runIf(requested)('Product HTTP → repository → SQL Server', () => {
     expect(updated.stock_quantity).toBe(7); expect(updated.stock_count).toBe(branches); expect(updated.stock_quantity_total).toBe(7);
     expect((await request(app).get('/api/products?branch_id=bad')).status).toBe(400);
   });
+  it('verifies demo section 4 steps 4-8: zero stock, shared price, invalid edits, stop and resume selling', async () => {
+    const product = await create({ name: 'DEMO-4-8-' + Date.now(), price: 100000, image_url: null });
+    const options = await request(app).get('/api/catalog/options');
+    expect(options.status).toBe(200);
+    const branches = options.body.branches;
+    expect(branches.length).toBeGreaterThanOrEqual(2);
+    const branch = branches.find(b => b.status === 'Mở cửa' && options.body.staff.some(staff => staff.branch_id === b.branch_id && ['Nhân viên bán hàng', 'Lễ tân', 'Quản lý chi nhánh'].includes(staff.position)));
+    expect(branch, 'Need an open branch with an assigned sales/reception/manager employee').toBeTruthy();
+    const other = branches.find(b => b.branch_id !== branch.branch_id);
+    const rowAt = async branchId => {
+      const response = await request(app).get('/api/products?branch_id=' + branchId);
+      expect(response.status).toBe(200);
+      return response.body.find(row => row.product_id === product.product_id);
+    };
+    // Step 4: a real zero-stock row in both branches.
+    expect((await rowAt(branch.branch_id)).stock_quantity).toBe(0);
+    expect((await rowAt(other.branch_id)).stock_quantity).toBe(0);
+    const editable = { name: product.name, category: product.category, price: 120000, status: 'Đang bán', image_url: null };
+    // Step 5: price is shared and stock remains untouched.
+    expect((await request(app).put('/api/products/' + product.product_id).send(editable)).status).toBe(200);
+    for (const branchId of [branch.branch_id, other.branch_id]) {
+      const row = await rowAt(branchId);
+      expect(row.price).toBe(120000); expect(row.stock_quantity).toBe(0);
+    }
+    // Step 6: invalid PUTs are rejected and previous values survive.
+    for (const patch of [{ price: 0 }, { price: -1 }, { name: '' }, { name: '   ' }]) {
+      const response = await request(app).put('/api/products/' + product.product_id).send({ ...editable, ...patch });
+      expect(response.status).toBe(400); expect(response.body.message).toBeTruthy();
+      const saved = await request(app).get('/api/products/' + product.product_id);
+      expect(saved.body.price).toBe(120000); expect(saved.body.name).toBe(product.name);
+    }
+    // Give only this temporary product stock so rejection is due to stop-selling, not insufficient stock.
+    await pool.request().input('id', sql.Int, product.product_id).input('branch', sql.Int, branch.branch_id)
+      .query('UPDATE dbo.STOCK SET quantity=2 WHERE product_id=@id AND branch_id=@branch;');
+    expect((await rowAt(branch.branch_id)).available).toBe(true);
+    // Step 7: product remains in the management list; API refuses a new sale.
+    expect((await request(app).put('/api/products/' + product.product_id).send({ ...editable, status: 'Ngừng bán' })).status).toBe(200);
+    const stopped = await rowAt(branch.branch_id);
+    expect(stopped.status).toBe('Ngừng bán'); expect(stopped.available).toBe(false); expect(stopped.stock_quantity).toBe(2);
+    const member = (await request(app).get('/api/invoice-members')).body[0];
+    expect(member).toBeTruthy();
+    const rejected = await request(app).post('/api/invoices').send({ branch_id: branch.branch_id, member_id: member.member_id, lines: [{ product_id: product.product_id, quantity: 1 }] });
+    expect(rejected.status).toBe(409); expect(rejected.body.message).toContain('ngừng bán');
+    expect((await rowAt(branch.branch_id)).stock_quantity).toBe(2);
+    // Step 8: resume selling without recreating the product or stock rows.
+    expect((await request(app).put('/api/products/' + product.product_id).send(editable)).status).toBe(200);
+    const resumed = await rowAt(branch.branch_id);
+    expect(resumed.status).toBe('Đang bán'); expect(resumed.available).toBe(true);
+    expect(resumed.stock_quantity).toBe(2); expect(resumed.product_id).toBe(product.product_id);
+    const saved = await pool.request().input('id', sql.Int, product.product_id)
+      .query('SELECT name,price,status FROM dbo.PRODUCT WHERE product_id=@id;');
+    expect(Number(saved.recordset[0].price)).toBe(120000);
+    expect(saved.recordset[0].status).toBe('Đang bán');
+  });
   it('uploads real image bytes, serves them, and stores the URL in a product', async () => {
     const bytes = await readFile(new URL('../../client/public/images/products/sp03.png', import.meta.url));
     const upload = await request(app).post('/api/products/image').set('Content-Type', 'image/png').send(bytes);

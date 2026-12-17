@@ -15,7 +15,11 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
   }
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new Error(body?.message ?? "Không thực hiện được yêu cầu. Vui lòng thử lại.");
+    const message = body?.message;
+    const translated = message === 'Internal server error'
+      ? 'Lỗi máy chủ nội bộ. Vui lòng thử lại sau.'
+      : message;
+    throw new Error(translated ?? "Không thực hiện được yêu cầu. Vui lòng thử lại.");
   }
   if (response.status === 204) return undefined as T;
   return response.json();
