@@ -20,6 +20,16 @@ async function getCheckins(filters) {
     conditions.push('visit_date = @visitDate');
   }
 
+  if (filters.fromHour !== null) {
+    request.input('fromHour', sql.Int, filters.fromHour);
+    conditions.push('DATEPART(hour, check_in_time) >= @fromHour');
+  }
+
+  if (filters.toHour !== null) {
+    request.input('toHour', sql.Int, filters.toHour);
+    conditions.push('DATEPART(hour, check_in_time) < @toHour');
+  }
+
   if (filters.open !== null) {
     conditions.push(filters.open ? 'check_out_time IS NULL' : 'check_out_time IS NOT NULL');
   }

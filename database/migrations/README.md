@@ -1,5 +1,45 @@
 # Database migrations
 
+Run migrations in numeric order. Files under `../seeds/` contain optional
+development data and are separate from schema migrations.
+
+| Order | Migration | Purpose |
+| --- | --- | --- |
+| 001 | `001_create_schema.sql` | Initial schema and constraints |
+| 002 | `002_add_images_and_ids.sql` | Catalog images, generated IDs and payment setup |
+| 003 | `003_members_plans.sql` | Member management and plan status |
+| 004 | `004_staff_pt.sql` | Staff assignments and PT appointments |
+| 005 | `005_branch_management.sql` | Branch management and service assignments |
+| 006 | `006_service_images.sql` | Default service images |
+| 007 | `007_service_descriptions.sql` | Service and amenity descriptions |
+| 008 | `008_billing_reports.sql` | Billing and reporting indexes |
+| 009 | `009_checkins.sql` | Gates, check-in/check-out and visit history |
+| 010 | `010_auto_branch_manager.sql` | Assign a manager to each new branch |
+| 011 | `011_backfill_branch_staff.sql` | Fill missing manager and sales assignments |
+| 012 | `012_future_member_plans.sql` | Report future member plans as not started |
+| 013 | `013_checkin_fixes.sql` | Spa ticket check-in and suspended-gate exit fixes |
+
+For a fresh database, run the scripts below in order. Replace the server and
+database names as needed. Optionally load the fictional sample data after 001,
+before generated-ID sequences are initialized.
+
+```powershell
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/001_create_schema.sql
+# Optional: sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/seeds/001_simple_sample_data.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/002_add_images_and_ids.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/003_members_plans.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/004_staff_pt.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/005_branch_management.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/006_service_images.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/007_service_descriptions.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/008_billing_reports.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/009_checkins.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/010_auto_branch_manager.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/011_backfill_branch_staff.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/012_future_member_plans.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/013_checkin_fixes.sql
+```
+
 ## 001: Initial schema
 
 `001_create_schema.sql` creates the 34 tables from the FitLife Hub logical
@@ -122,6 +162,11 @@ capacity. Check-out closes the open visit at the same branch and is allowed afte
 closing time or plan expiry. Reception can record a visit manually. A gate with
 visit history cannot be deleted.
 
+A restricted application user also needs `GRANT EXECUTE ON dbo.usp_CreateAccessGate`,
+`usp_GateCheckIn` and `usp_GateCheckOut`, `GRANT SELECT ON dbo.vw_CheckinHistory`,
+`dbo.vw_AccessGateSummary` and `dbo.vw_BranchOccupancy`, plus `GRANT UPDATE, DELETE
+ON dbo.ACCESS_GATE`.
+
 
 ## 010: Assign a dedicated manager to each new branch
 
@@ -141,3 +186,10 @@ employees and assignments are not moved or replaced.
 
 `012_future_member_plans.sql` updates plan-status reporting so future plans show
 `Chưa bắt đầu`. Apply it after 011, and reapply it if 003 is rerun.
+
+## 013: Check-in fixes
+
+Run `013_checkin_fixes.sql` after 012. It marks a spa ticket as used when it
+opens a gate, allows reception to record an exit at a suspended gate, and returns
+`last_check_in` in local time. It can be rerun; rerun 013 after 012 if 012 is
+reapplied.

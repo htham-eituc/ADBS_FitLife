@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { CardDescription } from "@/components/ui/card";
 import { TableRow } from "@/components/ui/table";
 import { selectBranch, useActiveBranch } from "@/data/active-branch";
+import { findActiveGate, selectGateNo, useActiveGateNo } from "@/data/gate-accounts";
 import { useResource } from "@/hooks/use-resource";
 import type { Options } from "@/api/catalog";
 import {
@@ -29,7 +30,7 @@ const OUTCOMES = [
   { result: "Bị từ chối", text: "Đang có lượt vào chưa check-out, hoặc chi nhánh đã đủ sức chứa" },
 ];
 
-type ScanResult = { ok: boolean; message: string };
+type ScanResult = { ok: boolean; message: string; gate: string };
 
 export default function GateKiosk() {
   const branchId = useActiveBranch();
@@ -39,22 +40,26 @@ export default function GateKiosk() {
   const recent = useResource<Checkin[]>(`/checkins?branch_id=${branchId}&limit=10`);
   const activeGates = (gates.data ?? []).filter((gate) => gate.status === "Hoạt động");
 
-  const [gateNo, setGateNo] = useState(0);
+  const gateNo = useActiveGateNo();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
-  const selectedGate = activeGates.some((gate) => gate.gate_no === gateNo) ? gateNo : activeGates[0]?.gate_no ?? 0;
+  const selectedGate = findActiveGate(activeGates, branchId, gateNo)?.gate_no ?? 0;
+  // Đổi tài khoản cửa thì không giữ kết quả quét của cửa trước.
+  const gateKey = `${branchId}-${selectedGate}`;
 
   const { reload: reloadSummary } = summary;
   const { reload: reloadRecent } = recent;
+  const { reload: reloadGates } = gates;
   useEffect(() => {
     const reload = () => {
       reloadSummary();
       reloadRecent();
+      reloadGates();
     };
     window.addEventListener(CHECKINS_CHANGED, reload);
     return () => window.removeEventListener(CHECKINS_CHANGED, reload);
-  }, [reloadSummary, reloadRecent]);
+  }, [reloadSummary, reloadRecent, reloadGates]);
 
   const scan = async (direction: "in" | "out") => {
     if (busy || !code.trim() || !selectedGate) return;
@@ -64,13 +69,14 @@ export default function GateKiosk() {
       const visit = direction === "in" ? await checkinApi.checkIn(request) : await checkinApi.checkOut(request);
       setResult({
         ok: true,
+        gate: gateKey,
         message: direction === "in"
           ? `${visit.full_name} vào lúc ${clockTime(visit.check_in_time)}.`
           : `${visit.full_name} ra lúc ${clockTime(visit.check_out_time)}.`,
       });
       setCode("");
     } catch (cause) {
-      setResult({ ok: false, message: cause instanceof Error ? cause.message : "Không xử lý được lượt quét." });
+      setResult({ ok: false, gate: gateKey, message: cause instanceof Error ? cause.message : "Không xử lý được lượt quét." });
     } finally {
       setBusy(false);
     }
@@ -96,10 +102,10 @@ export default function GateKiosk() {
         >
           <form onSubmit={submit} className="space-y-4">
             <BranchSelect branches={options.data?.branches ?? []} value={branchId}
-              onChange={(id) => { selectBranch(id); setResult(null); }} id="gate-branch" />
+              onChange={selectBranch} id="gate-branch" />
             <CatalogField label="Cửa" id="gate-no">
               <select id="gate-no" className={selectClass} value={selectedGate || ""}
-                onChange={(event) => setGateNo(Number(event.target.value))}>
+                onChange={(event) => selectGateNo(Number(event.target.value))}>
                 {!activeGates.length && <option value="">Không có cửa đang hoạt động</option>}
                 {activeGates.map((gate) => (
                   <option key={gate.gate_no} value={gate.gate_no}>
@@ -125,7 +131,7 @@ export default function GateKiosk() {
               </Button>
             </div>
           </form>
-          {result && (
+          {result?.gate === gateKey && (
             <div role="status" className={`rounded-xl border px-4 py-3 ${result.ok ? "border-green-200 bg-green-50" : "border-red-200 bg-red-50"}`}>
               <StatusBadge size="default" status={result.ok ? "Mở cửa" : "Bị từ chối"} />
               <p className="mt-2 text-sm text-gray-800">{result.message}</p>
