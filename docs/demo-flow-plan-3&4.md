@@ -87,11 +87,3 @@
 | 3 | Chọn **Inventory**. | Tồn kho khớp số `Còn` ở trang **Bán hàng**. |
 | 4 | Chọn **Trainer performance**, ô **From** và **Through** chọn đầu và cuối tháng. | Số buổi của từng HLV khớp trang **Bảng lương** cùng tháng. |
 
-## 9. Hai quầy bán cùng lúc khi kho không đủ
-
-| Bước | Thao tác trên Web | Kết quả mong đợi |
-|---|---|---|
-| 1 | Vai **Lễ tân** → **Bán hàng**, chi nhánh 1. Ở ô **Mặt hàng**, xem **Sản phẩm 2**. | `Còn 20`. |
-| 2 | Lập 2 hóa đơn cho 2 hội viên khác nhau, mỗi hóa đơn `15` **Sản phẩm 2** → **Lưu hóa đơn**. | Hai hóa đơn đều `Chờ thanh toán`; tồn chưa giảm. |
-| 3 | Mở 2 cửa sổ, mỗi cửa sổ mở form thanh toán của một hóa đơn, nhập đủ tiền. Bấm **Xác nhận đã thanh toán** ở hai bên gần như cùng lúc. | Một bên `Đã thanh toán`; bên kia báo `Sản phẩm 2: không đủ tồn tại chi nhánh đã chọn.` và vẫn `Chờ thanh toán`. |
-| 4 | Tải lại trang, xem **Sản phẩm 2**. | `Còn 5`, không bị âm. |
