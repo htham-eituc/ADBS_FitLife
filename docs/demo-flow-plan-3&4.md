@@ -50,19 +50,19 @@
 
 | Bước | Thao tác trên Web | Kết quả mong đợi |
 |---|---|---|
-| 1 | Vai **Lễ tân** → **Bán hàng** → chọn chi nhánh và hội viên. Ở ô **Mặt hàng**, ghi lại số `Còn` của một sản phẩm. | Có số tồn ban đầu để so sánh. |
-| 2 | Thêm 1 gói Gym và `2` sản phẩm đó bằng **Thêm vào hóa đơn** → **Lưu hóa đơn**. | Mở form thanh toán, hóa đơn `Chờ thanh toán`; tồn chưa giảm, gói chưa có trong hồ sơ. |
-| 3 | Chọn **Tiền mặt**, **Số tiền nhận** ít hơn tổng → **Xác nhận đã thanh toán**. | Báo `Thanh toán thất bại hoặc số tiền nhận chưa đủ. Vui lòng thử lại.`; có một lần xác nhận `Thất bại`. |
-| 4 | Nhập đủ tiền → bấm **Xác nhận đã thanh toán** hai lần liền. | Hóa đơn `Đã thanh toán`, chỉ có một lần `Thành công`; tồn giảm đúng `2`; gói Gym có trong hồ sơ hội viên. |
-| 5 | Tải lại trang, mở lại hóa đơn. | Không tính tiền hay trừ kho thêm lần nữa. |
-| 6 | Vai **Hội viên** → nút hồ sơ ở góc trên → **Đổi tài khoản hội viên** → chọn đúng hội viên vừa mua → **Hóa đơn**. | Có hóa đơn vừa lập, trạng thái `Đã thanh toán`; bảng **Payment transaction history** có 1 dòng `Thất bại` và 1 dòng `Thành công`. |
+| 1 | Vai **Lễ tân** → **Bán hàng** → chọn chi nhánh. Ô **Mặt hàng** chọn 1 gói Gym → **Thêm vào hóa đơn** → **Lưu hóa đơn** khi chưa nhập hội viên. | Báo `Nhập đúng ID hoặc tên đầy đủ của hội viên, hoặc chọn hồ sơ trong kết quả tìm kiếm.`, không lưu. |
+| 2 | Ô **Hội viên** nhập mã, ví dụ `HV0002`. Ở ô **Mặt hàng**, ghi lại số `Còn` của một sản phẩm. | Hiện `Đã chọn: HV0002 - Hội viên 2 - 0900000002`; có số tồn ban đầu để so sánh. |
+| 3 | Thêm `2` sản phẩm đó bằng **Thêm vào hóa đơn** → **Lưu hóa đơn**. | Mở form thanh toán, hóa đơn `Chờ thanh toán`; tồn chưa giảm, gói chưa có trong hồ sơ. |
+| 4 | **Hình thức thanh toán** chọn **Chuyển khoản** → bấm **Xác nhận đã thanh toán** hai lần liền. | Báo `Đã ghi nhận thanh toán và trừ tồn tại chi nhánh. Có thể giao hàng cho hội viên.` rồi `Hóa đơn này đã được thanh toán trước đó.`; hóa đơn `Đã thanh toán`, chỉ có một lần `Thành công`; tồn giảm đúng `2`. |
+| 5 | Tải lại trang, bấm **Xem** hóa đơn đó. Sau đó vào **Hội viên** → **Xem hồ sơ** của hội viên vừa mua. | Không tính tiền hay trừ kho thêm lần nữa. **Gói của hội viên** có gói Gym vừa mua; nếu hội viên còn gói Gym cũ thì gói mới hiện `Chưa bắt đầu` và bắt đầu khi gói cũ hết hạn. |
+| 6 | Vai **Hội viên** → nút hồ sơ ở góc trên → **Đổi tài khoản hội viên** → chọn đúng hội viên vừa mua → **Hóa đơn**. | Có hóa đơn vừa lập, trạng thái `Đã thanh toán`; bảng **Lịch sử giao dịch thanh toán** có 1 dòng `Thành công`, phương thức `Chuyển khoản`. |
 
 ## 6. Lên hạng hội viên
 
 | Bước | Thao tác trên Web | Kết quả mong đợi |
 |---|---|---|
 | 1 | Vai **Hội viên** (hội viên 1) → **Điểm và hạng**. | Hạng `Silver`, chi tiêu trong năm `1.000.000đ`. |
-| 2 | Vai **Lễ tân** → **Bán hàng** → bán cho hội viên 1 `30` gói Gym 1 (`9.000.000đ`) → thanh toán. | Thanh toán thành công. |
+| 2 | Vai **Lễ tân** → **Bán hàng** → bán cho hội viên 1 `30` gói Gym 1 (`9.000.000đ`) → thanh toán bằng **Chuyển khoản**. | Thanh toán thành công. |
 | 3 | Quay lại **Điểm và hạng** của hội viên 1, tải lại. | Hạng `Gold`, chi tiêu trong năm `10.000.000đ`, điểm từ `10` lên `100` (1 điểm = 100.000đ). |
 | 4 | Lập hóa đơn mới `300.000đ` cho hội viên 1. | Được giảm 5%, còn `285.000đ`. |
 | 5 | Vai **Ban giám đốc** → **Hạng hội viên**. | Thấy mức chi tiêu và % giảm của từng hạng, khớp với bước 3 và 4. |
@@ -71,21 +71,21 @@
 
 | Bước | Thao tác trên Web | Kết quả mong đợi |
 |---|---|---|
-| 1 | Vai **Quản lý chi nhánh** → **Báo cáo** → ô **Report** chọn **Revenue**, ghi lại **Paid revenue**. | Có số doanh thu ban đầu để so sánh. |
-| 2 | Vai **Lễ tân** → **Bán hàng** → bán 1 gói Gym (`300.000đ`) ở chi nhánh đó → thanh toán. Quay lại **Báo cáo**, tải lại. | **Paid revenue** tăng đúng `300.000đ`. |
-| 3 | Ô **Interval** lần lượt chọn **Daily**, **Monthly**, **Quarterly**, **Yearly**. | Biểu đồ chia theo ngày, tháng, quý, năm; cộng các cột lại đều bằng **Paid revenue**. |
-| 4 | Ô **Report** chọn **Popular plans**, rồi **Popular products**, rồi **Top plans, last six months**. | Hai danh sách đầu xếp theo số lượng bán, **Top plans** xếp theo doanh thu; gói vừa bán có trong **Popular plans** và **Top plans**. |
-| 5 | Vai **Ban giám đốc** → **Báo cáo** → **Revenue**. | Bảng **Revenue by branch** đủ 10 chi nhánh; cộng lại bằng **Paid revenue**. |
-| 6 | Ô **Report** chọn **Tier distribution**. | Thấy 3 hạng `Silver`, `Gold`, `Platinum` với mức chi tiêu, % giảm và số hội viên mỗi hạng. |
+| 1 | Vai **Quản lý chi nhánh** → **Báo cáo** → ô **Báo cáo** chọn **Doanh thu**, ghi lại **Doanh thu đã thanh toán**. | Có số doanh thu ban đầu để so sánh. |
+| 2 | Vai **Lễ tân** → **Bán hàng** → bán 1 gói Gym (`300.000đ`) ở chi nhánh đó → thanh toán bằng **Chuyển khoản**. Quay lại **Báo cáo**, tải lại. | **Doanh thu đã thanh toán** tăng đúng `300.000đ`. |
+| 3 | Ô **Khoảng thời gian** lần lượt chọn **Theo ngày**, **Theo tháng**, **Theo quý**, **Theo năm**. | Biểu đồ chia theo ngày, tháng, quý, năm; cộng các cột lại đều bằng **Doanh thu đã thanh toán**. |
+| 4 | Ô **Báo cáo** chọn **Gói dịch vụ bán chạy**, rồi **Sản phẩm bán chạy**, rồi **Gói có doanh thu cao (6 tháng)**. | Hai danh sách đầu xếp theo số lượng bán, danh sách cuối xếp theo doanh thu; gói vừa bán có trong **Gói dịch vụ bán chạy** và **Gói có doanh thu cao (6 tháng)**. |
+| 5 | Vai **Ban giám đốc** → **Báo cáo** → **Doanh thu**. | Bảng **Doanh thu theo chi nhánh** đủ 10 chi nhánh; cộng lại bằng **Doanh thu đã thanh toán**. |
+| 6 | Ô **Báo cáo** chọn **Phân bố hạng**. | Thấy 3 hạng `Silver`, `Gold`, `Platinum` với mức chi tiêu, % giảm và số hội viên mỗi hạng. |
 
 ## 8. Báo cáo lấp đầy, tồn kho và hiệu suất HLV
 
 | Bước | Thao tác trên Web | Kết quả mong đợi |
 |---|---|---|
-| 1 | Vai **Quản lý chi nhánh** (chi nhánh 1) → **Báo cáo** → **Occupancy and check-ins**, ô **From** chọn `10/01/2026`. | Hiện 24 giờ; giờ `08:00` có lượt vào; cột **Occupancy** là % người đang ở trong lúc đầu giờ. |
-| 2 | Xóa ô **From** (xem hôm nay). Vai **Cửa kiểm soát** → nhập `CARD001` → **Quét vào**. Quay lại báo cáo, tải lại. | Báo `Mở cửa`; giờ hiện tại có **Entries** tăng 1; các giờ sau có **Present at start** là 1. |
-| 3 | Chọn **Inventory**. | Tồn kho khớp số `Còn` ở trang **Bán hàng**. |
-| 4 | Chọn **Trainer performance**, ô **From** và **Through** chọn đầu và cuối tháng. | Số buổi của từng HLV khớp trang **Bảng lương** cùng tháng. |
+| 1 | Vai **Quản lý chi nhánh** (chi nhánh 1) → **Báo cáo** → **Lượt vào và sức chứa**, ô **Từ ngày** chọn `10/01/2026`. | Hiện 24 giờ; giờ `08:00` có lượt vào; cột **Tỷ lệ sức chứa** là % người đang ở trong lúc đầu giờ. |
+| 2 | Xóa ô **Từ ngày** (xem hôm nay). Vai **Cửa kiểm soát** → nhập `CARD001` → **Quét vào**. Quay lại báo cáo, tải lại. | Báo `Mở cửa`; giờ hiện tại có **Lượt vào** tăng 1; các giờ sau có **Người có mặt đầu giờ** là 1. |
+| 3 | Chọn **Tồn kho**. | Tồn kho khớp số `Còn` ở trang **Bán hàng**. |
+| 4 | Chọn **Hiệu suất huấn luyện viên**, ô **Từ ngày** và **Đến ngày** chọn đầu và cuối tháng. | Số buổi của từng HLV khớp trang **Bảng lương** cùng tháng. |
 
 ## 9. Hai quầy bán cùng lúc khi kho không đủ
 
@@ -93,5 +93,5 @@
 |---|---|---|
 | 1 | Vai **Lễ tân** → **Bán hàng**, chi nhánh 1. Ở ô **Mặt hàng**, xem **Sản phẩm 2**. | `Còn 20`. |
 | 2 | Lập 2 hóa đơn cho 2 hội viên khác nhau, mỗi hóa đơn `15` **Sản phẩm 2** → **Lưu hóa đơn**. | Hai hóa đơn đều `Chờ thanh toán`; tồn chưa giảm. |
-| 3 | Mở 2 cửa sổ, mỗi cửa sổ mở form thanh toán của một hóa đơn, nhập đủ tiền. Bấm **Xác nhận đã thanh toán** ở hai bên gần như cùng lúc. | Một bên `Đã thanh toán`; bên kia báo `Sản phẩm 2: không đủ tồn tại chi nhánh đã chọn.` và vẫn `Chờ thanh toán`. |
+| 3 | Mở 2 cửa sổ, mỗi cửa sổ mở form thanh toán của một hóa đơn, chọn **Chuyển khoản**. Bấm **Xác nhận đã thanh toán** ở hai bên gần như cùng lúc. | Một bên `Đã thanh toán`; bên kia báo `Sản phẩm 2: không đủ tồn tại chi nhánh đã chọn.` và vẫn `Chờ thanh toán`. |
 | 4 | Tải lại trang, xem **Sản phẩm 2**. | `Còn 5`, không bị âm. |
