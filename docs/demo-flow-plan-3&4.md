@@ -1,6 +1,6 @@
 # Luồng demo & test tay - Phần 3 + 4
 
-## 1. Thêm và điều chuyển nhân viên
+## 1. Thêm, điều chuyển và cho nhân viên nghỉ việc
 
 | Bước | Thao tác trên Web | Kết quả mong đợi |
 |---|---|---|
@@ -11,6 +11,9 @@
 | 5 | Đổi ngày bắt đầu về hôm nay → **Áp dụng điều chuyển**. | Nhân viên chuyển sang chi nhánh 2. |
 | 6 | Tải lại trang, bấm **Xem** nhân viên đó. | **Lịch sử phân công** có đủ 2 chi nhánh; **Lịch sử lương** có đủ 2 mức. |
 | 7 | **Thêm nhân viên** chức vụ **Quản lý chi nhánh** vào chi nhánh 1 → **Tạo hồ sơ**. | Báo `Chi nhánh đã có quản lý.`, không lưu. |
+| 8 | Nhân viên vừa tạo → **⋯** → **Nghỉ việc** → **Ngày nghỉ** là ngày mai → **Ghi nhận nghỉ việc**. | Báo `Ngày nghỉ không hợp lệ.`, không lưu. |
+| 9 | Đổi **Ngày nghỉ** về hôm nay → **Ghi nhận nghỉ việc**, rồi bấm **Xem**. | Cột **Chức vụ** hiện `Đã nghỉ`; **Lịch sử phân công** có ngày kết thúc là hôm nay. |
+| 10 | HLV 1 → **⋯** → **Xóa hồ sơ** → đồng ý. | Báo `Nhân viên đã có giao dịch hoặc lịch hẹn; hãy ghi nhận nghỉ việc.`, không xóa. |
 
 ## 2. Hai người đặt trùng giờ một HLV
 
@@ -52,6 +55,7 @@
 | 3 | Chọn **Tiền mặt**, **Số tiền nhận** ít hơn tổng → **Xác nhận đã thanh toán**. | Báo `Thanh toán thất bại hoặc số tiền nhận chưa đủ. Vui lòng thử lại.`; có một lần xác nhận `Thất bại`. |
 | 4 | Nhập đủ tiền → bấm **Xác nhận đã thanh toán** hai lần liền. | Hóa đơn `Đã thanh toán`, chỉ có một lần `Thành công`; tồn giảm đúng `2`; gói Gym có trong hồ sơ hội viên. |
 | 5 | Tải lại trang, mở lại hóa đơn. | Không tính tiền hay trừ kho thêm lần nữa. |
+| 6 | Vai **Hội viên** → nút hồ sơ ở góc trên → **Đổi tài khoản hội viên** → chọn đúng hội viên vừa mua → **Hóa đơn**. | Có hóa đơn vừa lập, trạng thái `Đã thanh toán`; bảng **Payment transaction history** có 1 dòng `Thất bại` và 1 dòng `Thành công`. |
 
 ## 6. Lên hạng hội viên
 
