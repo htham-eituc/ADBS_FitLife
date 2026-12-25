@@ -18,6 +18,7 @@ development data and are separate from schema migrations.
 | 011 | `011_backfill_branch_staff.sql` | Fill missing manager and sales assignments |
 | 012 | `012_future_member_plans.sql` | Report future member plans as not started |
 | 013 | `013_checkin_fixes.sql` | Spa ticket check-in and suspended-gate exit fixes |
+| 014 | `014_report_cross_branch_rules.sql` | Cross-branch gate and PT booking rules |
 
 For a fresh database, run the scripts below in order. Replace the server and
 database names as needed. Optionally load the fictional sample data after 001,
@@ -38,6 +39,7 @@ sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrat
 sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/011_backfill_branch_staff.sql
 sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/012_future_member_plans.sql
 sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/013_checkin_fixes.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/014_report_cross_branch_rules.sql
 ```
 
 ## 001: Initial schema
@@ -193,3 +195,16 @@ Run `013_checkin_fixes.sql` after 012. It marks a spa ticket as used when it
 opens a gate, allows reception to record an exit at a suspended gate, and returns
 `last_check_in` in local time. It can be rerun; rerun 013 after 012 if 012 is
 reapplied.
+
+## 014: Cross-branch gate and PT booking
+
+Apply `014_report_cross_branch_rules.sql` after 013. Gate entry accepts any
+eligible member plan regardless of the services offered at the branch and does
+not consume a spa ticket. PT booking requires an effective trainer assignment
+at any branch and PT service at the hosting branch. The application still needs
+a separate spa usage operation to record and consume a spa visit.
+
+Reapply 014 after rerunning 004 or 013, which replace these procedures. On a
+disposable test database, verify cross-branch entry, a spa-only member whose
+ticket remains unused, a trainer assigned to a different branch, rejection at
+a branch without PT, and rejection when the trainer has no effective assignment.
