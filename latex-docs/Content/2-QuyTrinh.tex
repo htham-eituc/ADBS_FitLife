@@ -1,0 +1,1296 @@
+% !TeX root = ../main.tex
+% Các package cần có trong phần preamble:
+% \usepackage{array}
+% \usepackage{booktabs}
+% \usepackage{longtable}
+% \usepackage{graphicx}
+% \usepackage{tikz}
+% \usetikzlibrary{arrows.meta}
+
+% Nếu tài liệu đã định nghĩa kiểu cột P thì bỏ dòng này.
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+
+\makeatletter
+\providecommand{\FloatBarrier}{%
+  \par\ifx\@deferlist\@empty\else\clearpage\fi
+}
+\makeatother
+
+% Kiểu chung cho sơ đồ swimlane QT02--QT11 (muốn sửa bước nào chỉ cần sửa chữ trong {...} của \node đó)
+\tikzset{
+  swimlane/.style={draw=gray!60, fill=gray!5},
+  swimhead/.style={font=\bfseries\small, align=center, text width=3.6cm},
+  swimact/.style={draw, rounded corners=3pt, fill=white, align=center, text width=3.4cm, minimum height=0.75cm, inner sep=3pt},
+  swimdec/.style={draw, diamond, aspect=2.4, fill=white, align=center, inner sep=1pt},
+  swimstart/.style={circle, fill=black, minimum size=0.25cm, inner sep=0pt},
+  swimend/.style={circle, draw, line width=0.8pt, minimum size=0.42cm, inner sep=0pt,
+    path picture={\fill (path picture bounding box.center) circle (0.1cm);}},
+  swimflow/.style={->, >=Stealth, thick},
+  swimlbl/.style={font=\footnotesize, inner sep=1.5pt}
+}
+
+\section{Quy trình nghiệp vụ}
+
+Phần này mô tả 11 quy trình nghiệp vụ của FitLife Hub. Mỗi quy trình gồm tác nhân, luồng xử lý, ngoại lệ, và sơ đồ swimlane.
+
+\subsection{Tổng quan hệ thống}
+
+FitLife Hub có 12 chi nhánh. Mỗi chi nhánh cung cấp một số dịch vụ trong danh mục: Gym, Yoga, GroupX, huấn luyện viên cá nhân (PT 1-1), Spa/Sauna và cửa hàng thực phẩm bổ sung, phụ kiện. Hội viên đăng ký một lần và có thể check-in tại bất kỳ CN đang Mở cửa nào khi có gói đủ điều kiện; cổng chung không xét CN có cung cấp dịch vụ của gói. Riêng nơi bán gói phải cung cấp dịch vụ tương ứng và nơi dạy PT phải cung cấp PT.
+
+Viết tắt: HV -- hội viên; HLV -- huấn luyện viên cá nhân; CN -- chi nhánh; NV -- nhân viên; BGĐ -- Ban giám đốc.
+
+QT03 lập hóa đơn và cấp gói cho HV sau thanh toán; gói sở hữu không lưu tham chiếu tới dòng hóa đơn. QT04 tính điểm và suy hạng từ chi tiêu năm; QT05 cập nhật tồn kho; QT06 kiểm tra quyền vào theo HV; QT07 đặt lịch PT. QT09 lưu giai đoạn công tác để kiểm tra vị trí HLV và xác định CN chịu toàn bộ lương tháng trong QT10.
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{0.9\linewidth}{!}{%
+  \begin{tikzpicture}[>=Stealth, every node/.style={draw,rounded corners,align=center,minimum width=2.7cm,minimum height=0.8cm,font=\small}]
+    \node (q3) at (0,0) {QT03\\Bán hàng};
+    \node (q4) at (-4,-2) {QT04\\Điểm và hạng};
+    \node (q5) at (-1.3,-2) {QT05\\Tồn kho};
+    \node (q6) at (1.4,-2) {QT06\\Check-in};
+    \node (q7) at (4.1,-2) {QT07\\Lịch PT};
+    \node (q9) at (4.1,0) {QT09\\Nhân sự};
+    \node (q10) at (6.8,-2) {QT10\\Hoa hồng};
+    \draw[->] (q3) -- (q4); \draw[->] (q3) -- (q5);
+    \draw[->] (q3) -- (q6); \draw[->] (q3) -- (q7);
+    \draw[->] (q9) -- (q7); \draw[->] (q9) -- (q10);
+  \end{tikzpicture}%
+  }
+  \caption{Một số liên kết giữa các quy trình nghiệp vụ}
+  \label{fig:00-lien-ket-quy-trinh}
+\end{figure}
+
+\begin{longtable}{@{}P{\dimexpr0.25\linewidth-2\tabcolsep\relax}P{\dimexpr0.52\linewidth-2\tabcolsep\relax}P{\dimexpr0.23\linewidth-2\tabcolsep\relax}@{}}
+\multicolumn{3}{@{}l}{\textbf{Tác nhân}} \\[1ex]
+\toprule
+\textbf{Tác nhân} & \textbf{Vai trò} & \textbf{Quy trình} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Tác nhân} & \textbf{Vai trò} & \textbf{Quy trình} \\
+\midrule
+\endhead
+\midrule
+\endfoot
+\bottomrule
+\endlastfoot
+Hội viên & Đăng ký, mua gói và sản phẩm, check-in, đặt lịch, xác nhận buổi tập, đánh giá HLV, nhận thông báo hạng & QT02, QT03, QT04, QT06, QT07, QT08 \\
+Lễ tân & Tạo hồ sơ HV, bán hàng, xử lý ngoại lệ check-in, đặt hoặc hủy lịch PT hộ HV, xem danh sách chăm sóc HV & QT02, QT03, QT06, QT07, QT11 \\
+Nhân viên bán hàng & Bán sản phẩm, thu tiền, lập phiếu nhập hàng & QT03, QT05 \\
+HLV & Nhận lịch, xác nhận buổi tập, hưởng hoa hồng & QT07, QT08, QT10 \\
+Quản lý chi nhánh & Quản lý danh mục, nhân sự và điều chuyển; tính lương, hoa hồng; xem báo cáo CN & QT01, QT09, QT10, QT11 \\
+BGĐ & Thiết lập ngưỡng hạng và xem báo cáo toàn hệ thống & QT04, QT11 \\
+Cửa kiểm soát & Đọc thẻ/QR, mở cửa hoặc từ chối check-in & QT06 \\
+Cổng thanh toán mô phỏng & Nhận yêu cầu và trả kết quả thanh toán mô phỏng & QT03 \\
+Hệ thống & Kiểm tra và xử lý dữ liệu của các quy trình & QT01--QT11 \\
+\end{longtable}
+
+\begin{longtable}{@{}P{\dimexpr0.10\linewidth-2\tabcolsep\relax}P{\dimexpr0.36\linewidth-2\tabcolsep\relax}P{\dimexpr0.42\linewidth-2\tabcolsep\relax}P{\dimexpr0.12\linewidth-2\tabcolsep\relax}@{}}
+\multicolumn{4}{@{}l}{\textbf{Danh sách quy trình}} \\[1ex]
+\toprule
+\textbf{Mã} & \textbf{Quy trình} & \textbf{Kích hoạt} & \textbf{Vấn đề của đề} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Quy trình} & \textbf{Kích hoạt} & \textbf{Vấn đề của đề} \\
+\midrule
+\endhead
+\midrule
+\endfoot
+\bottomrule
+\endlastfoot
+QT01 & Quản lý chi nhánh và danh mục gói/sản phẩm & Mở chi nhánh, thêm hoặc thay đổi gói, sản phẩm & --- \\
+QT02 & Đăng ký hội viên & Khách đăng ký hội viên lần đầu & --- \\
+QT03 & Bán hàng và thanh toán hóa đơn & HV mua hoặc gia hạn gói, mua sản phẩm & \#4 \\
+QT04 & Tích điểm và xét hạng hội viên & Hóa đơn được thanh toán thành công & \#4 \\
+QT05 & Quản lý tồn kho & NV gửi phiếu nhập hàng hoặc hóa đơn sản phẩm được thanh toán & --- \\
+QT06 & Check-in / check-out & HV quét thẻ hoặc QR tại cửa vào hoặc ra & \#1, \#3 \\
+QT07 & Đặt và hủy lịch hẹn PT & HV đặt lịch hoặc yêu cầu hủy lịch & \#2 \\
+QT08 & Thực hiện buổi PT và đánh giá HLV & Đến giờ hẹn & \#5 \\
+QT09 & Nhân sự và điều chuyển công tác & Tuyển mới, điều chuyển, đổi lương, nghỉ việc & \#5 \\
+QT10 & Tính lương và hoa hồng HLV & Quản lý CN chốt kỳ lương hằng tháng & \#5 \\
+QT11 & Tổng hợp dữ liệu và báo cáo & Quản lý CN, BGĐ hoặc lễ tân mở báo cáo & \#3 \\
+\end{longtable}
+
+Vấn đề của đề: \#1 nghẽn check-in giờ cao điểm; \#2 trùng lịch PT; \#3 dữ liệu lớn khiến báo cáo chậm; \#4 tính điểm và xét hạng sau thanh toán; \#5 sai chi nhánh khi tính hoa hồng. Cách giải quyết các vấn đề về hiệu năng và đồng thời thuộc phần thiết kế cơ sở dữ liệu.
+
+\paragraph{Cách đọc sơ đồ swimlane}
+
+\begin{itemize}
+  \item Mỗi cột là một tác nhân; bước nằm trong cột của người hoặc hệ thống thực hiện nó.
+  \item Hộp bo góc là hoạt động; các mũi tên thể hiện thứ tự các bước.
+\end{itemize}
+
+\FloatBarrier
+
+% ============================================================
+\subsection{QT01 -- Quản lý chi nhánh \& danh mục gói/sản phẩm}
+% ============================================================
+
+Quản lý CN trực tiếp cập nhật danh mục trong phạm vi được phân quyền; thay đổi hợp lệ không cần BGĐ duyệt. Chi nhánh chỉ bán gói và sản phẩm đang kinh doanh; gói dịch vụ phải có loại dịch vụ tương ứng tại chi nhánh.
+
+\begin{longtable}{@{}P{\dimexpr0.22\linewidth-2\tabcolsep\relax}P{\dimexpr0.78\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & Quản lý CN, Hệ thống \\
+\midrule
+\textbf{Kích hoạt} & Thêm hoặc sửa chi nhánh, dịch vụ, cửa kiểm soát, gói, sản phẩm hoặc giá \\
+\midrule
+\textbf{Tiền điều kiện} & Người thao tác có quyền quản trị danh mục \\
+\midrule
+\textbf{Kết quả} & Thay đổi hợp lệ được lưu và áp dụng theo thời điểm hiệu lực \\
+\bottomrule
+\end{longtable}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\small, swimact/.append style={text width=4cm}, swimhead/.append style={text width=4.6cm}]
+    % Các làn tác nhân
+    \draw[swimlane] (0,0) rectangle (5,-13.84);
+    \node[swimhead] at (2.5,-0.4) {Quản lý chi nhánh};
+    \draw[swimlane] (5,0) rectangle (10,-13.84);
+    \node[swimhead] at (7.5,-0.4) {Hệ thống};
+    \draw[gray] (0,-0.8) -- (10,-0.8);
+    % Các bước
+    \node[swimstart] (s) at (2.5,-1.18) {};
+    \node[swimact] (nhap) at (2.5,-2.46) {Nhập hoặc sửa chi nhánh, dịch vụ, cửa kiểm soát, gói hoặc sản phẩm};
+    \node[swimact] (kt) at (7.5,-4.33) {Kiểm tra dữ liệu theo quy tắc nghiệp vụ};
+    \node[swimdec] (hl) at (7.5,-5.8) {Hợp lệ?};
+    \node[swimact] (sua) at (2.5,-5.8) {Xem trường bị lỗi và sửa thông tin};
+    \node[swimact] (luu) at (7.5,-7.07) {Lưu thay đổi cùng thời điểm hiệu lực};
+    \node[swimdec] (moi) at (7.5,-8.51) {Chi nhánh mới?};
+    \node[swimact] (khoi) at (7.5,-10.34) {Ghi dịch vụ, cửa kiểm soát, sức chứa; khởi tạo tồn kho bằng 0};
+    \node[swimact] (apdung) at (7.5,-12.21) {Áp dụng danh mục cho bán hàng, check-in và đặt lịch PT};
+    \node[swimend] (e) at (7.5,-13.38) {};
+    % Mũi tên
+    \draw[swimflow] (s.south) -- (nhap.north);
+    \draw[swimflow] (nhap.east) -| (kt.north);
+    \draw[swimflow] (kt.south) -- (hl.north);
+    \draw[swimflow] (hl.west) -- node[swimlbl, pos=0.3, above] {Không} (sua.east);
+    \draw[swimflow] (sua.west) -- (0.2,-5.8) -- (0.2,-2.46) -- (nhap.west);
+    \draw[swimflow] (hl.south) -- node[swimlbl, right] {Có} (luu.north);
+    \draw[swimflow] (luu.south) -- (moi.north);
+    \draw[swimflow] (moi.south) -- node[swimlbl, right] {Có} (khoi.north);
+    \draw[swimflow] (moi.east) -- (9.8,-8.51) node[swimlbl, below left, yshift=-0.3cm] {Không} -- (9.8,-12.21) -- (apdung.east);
+    \draw[swimflow] (khoi.south) -- (apdung.north);
+    \draw[swimflow] (apdung.south) -- (e.north);
+  \end{tikzpicture}%
+  \caption{Sơ đồ swimlane QT01 -- Quản lý chi nhánh và danh mục gói, sản phẩm}
+  \label{fig:QT01-danh-muc}
+\end{figure}
+
+\paragraph{Luồng chính}
+
+\begin{enumerate}
+  \item Quản lý CN nhập thông tin thêm hoặc sửa chi nhánh, dịch vụ -- tiện ích, cửa kiểm soát, gói dịch vụ hoặc sản phẩm.
+  \item Hệ thống kiểm tra dữ liệu theo các quy tắc nghiệp vụ. Nếu dữ liệu không hợp lệ, hệ thống chỉ ra lỗi để quản lý sửa.
+  \item Hệ thống lưu thay đổi hợp lệ cùng thời điểm hiệu lực.
+  \item Với chi nhánh mới, hệ thống lưu danh sách dịch vụ -- tiện ích, cửa kiểm soát và sức chứa; tồn kho ban đầu của sản phẩm tại chi nhánh bằng 0.
+  \item QT03, QT06 và QT07 sử dụng danh mục đã cập nhật.
+\end{enumerate}
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item Ngừng kinh doanh gói hoặc sản phẩm: chuyển trạng thái sang ``Ngừng bán'', không xóa dữ liệu đã phát sinh giao dịch.
+  \item Gỡ dịch vụ khỏi chi nhánh khi còn HV sử dụng: hệ thống cảnh báo; HV có thể sử dụng tại chi nhánh khác có dịch vụ tương ứng.
+  \item Tạm đóng chi nhánh: xử lý các lịch PT ``Đã đặt'' và điều chuyển NV trước khi đóng.
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R01-1: Mỗi chi nhánh có thể cung cấp nhiều dịch vụ -- tiện ích; mỗi dịch vụ -- tiện ích có thể có ở nhiều chi nhánh.
+  \item R01-2: Mỗi chi nhánh có ít nhất một cửa kiểm soát; mỗi cửa thuộc đúng một chi nhánh.
+  \item R01-3: Cửa kiểm soát dùng để ghi nhận lượt vào hoặc ra của chi nhánh; không phân cửa theo loại gói hay khu vực dịch vụ.
+  \item R01-5: Chi nhánh phải có mã duy nhất, tên, địa chỉ, số điện thoại, giờ mở cửa, giờ đóng cửa và sức chứa.
+  \item R01-6: Giờ mở cửa phải sớm hơn giờ đóng cửa.
+  \item R01-7: Gói dịch vụ phải có mã duy nhất, tên, loại và giá. Các loại gồm Gym, Yoga, GroupX, PT 1-1 và Spa.
+  \item R01-8: Gói Gym, Yoga, GroupX và PT 1-1 có thời hạn 3, 6 hoặc 12 tháng.
+  \item R01-9: Vé Spa lẻ có một lượt sử dụng và không có hạn sử dụng.
+  \item R01-10: Chỉ gói PT 1-1 có số buổi PT.
+  \item R01-11: Số buổi PT của gói PT 1-1 phải lớn hơn 0.
+  \item R01-12: Sản phẩm phải có mã duy nhất, tên, loại và giá bán.
+  \item R01-13: Giá gói dịch vụ và giá bán sản phẩm phải lớn hơn 0.
+  \item R01-14: Chi nhánh, gói dịch vụ và sản phẩm đã phát sinh giao dịch không được xóa.
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Chi nhánh; dịch vụ -- tiện ích theo CN; cửa kiểm soát; gói dịch vụ (loại, thời hạn nếu có, số buổi/lượt, giá, trạng thái); sản phẩm; tồn kho theo CN.
+
+\FloatBarrier
+
+% ============================================================
+\subsection{QT02 -- Đăng ký hội viên}
+% ============================================================
+
+Mỗi người có một hồ sơ HV, nhận diện bằng số điện thoại, email và CCCD không trùng. HV mới nhận hạng Silver, 0 điểm và một mã thẻ/QR dùng được ở mọi chi nhánh.
+
+\begin{longtable}{@{}P{\dimexpr0.22\linewidth-2\tabcolsep\relax}P{\dimexpr0.78\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & Khách đăng ký hội viên, Lễ tân, Hệ thống \\
+\midrule
+\textbf{Kích hoạt} & Khách đến quầy đăng ký hội viên lần đầu \\
+\midrule
+\textbf{Tiền điều kiện} & Khách xuất trình CCCD \\
+\midrule
+\textbf{Kết quả} & Hồ sơ HV và thẻ/QR được tạo; lễ tân có thể tiếp tục bán hàng theo QT03 \\
+\bottomrule
+\end{longtable}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\small, swimact/.append style={text width=4cm}, swimhead/.append style={text width=4.6cm}]
+    % Các làn tác nhân
+    \draw[swimlane] (0,0) rectangle (5,-16.82);
+    \node[swimhead] at (2.5,-0.4) {Khách};
+    \draw[swimlane] (5,0) rectangle (10,-16.82);
+    \node[swimhead] at (7.5,-0.4) {Lễ tân};
+    \draw[swimlane] (10,0) rectangle (15,-16.82);
+    \node[swimhead] at (12.5,-0.4) {Hệ thống};
+    \draw[gray] (0,-0.8) -- (15,-0.8);
+    % Các bước
+    \node[swimstart] (s) at (2.5,-1.18) {};
+    \node[swimact] (den) at (2.5,-2.06) {Đến quầy, xuất trình CCCD};
+    \node[swimact] (tim) at (7.5,-3.33) {Nhập SĐT, email hoặc CCCD để tìm hồ sơ};
+    \node[swimact] (tra) at (12.5,-4.46) {Tìm hồ sơ HV};
+    \node[swimdec] (co) at (12.5,-5.8) {Đã có hồ sơ?};
+    \node[swimact] (capnhat) at (7.5,-5.8) {Cập nhật thông tin nếu cần, chuyển sang QT03};
+    \node[swimend] (e1) at (7.5,-6.97) {};
+    \node[swimact] (nhap) at (7.5,-8.14) {Nhập họ tên, SĐT, email, CCCD, giới tính, ngày sinh};
+    \node[swimact] (kt) at (12.5,-9.81) {Kiểm tra trường bắt buộc, định dạng, tuổi, trùng};
+    \node[swimdec] (hl) at (12.5,-11.23) {Hợp lệ?};
+    \node[swimact] (tao) at (12.5,-12.65) {Tạo mã HV: hạng Silver, điểm 0, chi tiêu năm 0};
+    \node[swimact] (the) at (12.5,-14.12) {Phát hành thẻ/QR duy nhất};
+    \node[swimact] (nhan) at (2.5,-15.39) {Nhận thẻ hoặc QR trên ứng dụng};
+    \node[swimend] (e2) at (2.5,-16.36) {};
+    % Mũi tên
+    \draw[swimflow] (s.south) -- (den.north);
+    \draw[swimflow] (den.east) -| (tim.north);
+    \draw[swimflow] (tim.east) -| (tra.north);
+    \draw[swimflow] (tra.south) -- (co.north);
+    \draw[swimflow] (co.west) -- node[swimlbl, pos=0.3, above] {Có} (capnhat.east);
+    \draw[swimflow] (capnhat.south) -- (e1.north);
+    \draw[swimflow] (co.south) |- node[swimlbl, pos=0.25, right] {Không} (nhap.east);
+    \draw[swimflow] (nhap.south) |- (kt.west);
+    \draw[swimflow] (kt.south) -- (hl.north);
+    \draw[swimflow] (hl.west) -- node[swimlbl, pos=0.35, above] {Không} (5.2,-11.23) -- (5.2,-8.14) -- (nhap.west);
+    \draw[swimflow] (hl.south) -- node[swimlbl, right] {Có} (tao.north);
+    \draw[swimflow] (tao.south) -- (the.north);
+    \draw[swimflow] (the.south) |- (nhan.east);
+    \draw[swimflow] (nhan.south) -- (e2.north);
+  \end{tikzpicture}%
+  \caption{Sơ đồ swimlane QT02 -- Đăng ký hội viên}
+  \label{fig:QT02-dang-ky-hoi-vien}
+\end{figure}
+
+\paragraph{Luồng chính}
+
+\begin{enumerate}
+  \item Lễ tân nhập số điện thoại, email hoặc CCCD để tìm hồ sơ.
+  \item Nếu đã có hồ sơ, lễ tân cập nhật thông tin thay đổi nếu cần và chuyển sang QT03.
+  \item Nếu chưa có hồ sơ, lễ tân nhập họ tên, số điện thoại, email, CCCD, giới tính và ngày sinh.
+  \item Hệ thống kiểm tra trường bắt buộc, định dạng, tuổi và tính duy nhất.
+  \item Hệ thống tạo mã HV, ghi ngày đăng ký, CN đăng ký, hạng Silver, điểm 0 và tổng chi tiêu năm hiện tại bằng 0.
+  \item Hệ thống phát hành mã thẻ/QR duy nhất; lễ tân giao thẻ hoặc HV nhận QR trên ứng dụng.
+\end{enumerate}
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item Trùng số điện thoại, email hoặc CCCD: hệ thống báo trùng và tra cứu hồ sơ hiện có.
+  \item Thiếu thông tin hoặc sai định dạng: yêu cầu nhập lại.
+  \item Khách dưới 16 tuổi: không tạo hồ sơ (giả định).
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R02-1: Mỗi HV đăng ký tại đúng một CN; mỗi CN có thể có nhiều HV đăng ký.
+  \item R02-2: Mỗi HV được cấp một thẻ/QR; mỗi thẻ/QR thuộc đúng một HV.
+  \item R02-4: HV phải có mã duy nhất, họ tên, số điện thoại, email, CCCD, giới tính, ngày sinh và ngày đăng ký.
+  \item R02-5: Số điện thoại không trùng giữa các HV.
+  \item R02-6: Email không trùng giữa các HV.
+  \item R02-7: Số CCCD không trùng giữa các HV.
+  \item R02-8: Mã thẻ/QR không trùng trong toàn hệ thống.
+  \item R02-9: Giới tính nhận một trong ba giá trị: Nam, Nữ, Khác.
+  \item R02-10: HV phải đủ 16 tuổi tại ngày đăng ký (giả định).
+  \item R02-12: HV mới bắt đầu ở hạng Silver.
+  \item R02-13: HV mới có số điểm bằng 0.
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Hội viên (mã, họ tên, số điện thoại, email, CCCD, giới tính, ngày sinh, ngày đăng ký, CN đăng ký, hạng hiện tại, điểm và chi tiêu năm hiện tại); thẻ/QR hội viên.
+
+\FloatBarrier
+
+% ============================================================
+\subsection{QT03 -- Bán gói dịch vụ/sản phẩm \& thanh toán hóa đơn}
+% ============================================================
+
+Một hóa đơn của HV có thể gồm gói dịch vụ và sản phẩm. Thanh toán được xử lý bằng mô phỏng; hệ thống không kết nối với VNPay, ngân hàng hoặc cổng thanh toán thực.
+
+\begin{longtable}{@{}P{\dimexpr0.22\linewidth-2\tabcolsep\relax}P{\dimexpr0.78\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & HV, Lễ tân hoặc NV bán hàng, Cổng thanh toán mô phỏng, Hệ thống \\
+\midrule
+\textbf{Kích hoạt} & HV mua hoặc gia hạn gói, mua sản phẩm \\
+\midrule
+\textbf{Tiền điều kiện} & Khách đã có hồ sơ HV; NV đã đăng nhập tại quầy của một CN \\
+\midrule
+\textbf{Kết quả} & Khi thanh toán thành công, hóa đơn được ghi nhận, gói được tạo, tồn kho giảm và QT04 được thực hiện \\
+\bottomrule
+\end{longtable}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\small, swimact/.append style={text width=3.2cm}, swimhead/.append style={text width=3.6cm}]
+    % Các làn tác nhân
+    \draw[swimlane] (0,0) rectangle (4,-22.49);
+    \node[swimhead] at (2,-0.4) {Hội viên};
+    \draw[swimlane] (4,0) rectangle (8,-22.49);
+    \node[swimhead] at (6,-0.4) {NV};
+    \draw[swimlane] (8,0) rectangle (12,-22.49);
+    \node[swimhead] at (10,-0.4) {Hệ thống};
+    \draw[swimlane] (12,0) rectangle (16,-22.49);
+    \node[swimhead] at (14,-0.4) {Cổng mô phỏng};
+    \draw[gray] (0,-0.8) -- (16,-0.8);
+    % Các bước
+    \node[swimstart] (s) at (6,-1.18) {};
+    \node[swimact] (tao) at (6,-2.26) {Tạo hóa đơn, xác định HV bằng thẻ/QR hoặc SĐT};
+    \node[swimact] (them) at (6,-3.73) {Thêm gói, sản phẩm và số lượng};
+    \node[swimact] (kt) at (10,-5.4) {Kiểm tra gói đang bán, dịch vụ tại CN, tồn kho};
+    \node[swimdec] (hl) at (10,-7.27) {Hợp lệ?};
+    \node[swimact] (sua) at (6,-7.27) {Giảm số lượng hoặc bỏ dòng hàng};
+    \node[swimact] (tinh) at (10,-9.14) {Tính tiền, ưu đãi theo hạng; hóa đơn Chờ thanh toán};
+    \node[swimact] (chon) at (2,-11.01) {Chọn tiền mặt hoặc thanh toán mô phỏng};
+    \node[swimdec] (ht) at (6,-12.52) {Hình thức?};
+    \node[swimact] (tm) at (6,-14.03) {Nhập số tiền nhận};
+    \node[swimact] (cong) at (14,-14.03) {Trả kết quả thành công hoặc thất bại};
+    \node[swimdec] (tc) at (10,-15.58) {Thành công?};
+    \node[swimact] (ghi) at (10,-17.32) {Đã thanh toán: ghi giao dịch, tạo gói HV, trừ tồn};
+    \node[swimact] (diem) at (10,-19.19) {Cộng điểm, chi tiêu năm, xét hạng (QT04)};
+    \node[swimact] (in) at (6,-20.86) {In hoặc gửi hóa đơn, giao sản phẩm};
+    \node[swimend] (e) at (6,-22.03) {};
+    % Mũi tên
+    \draw[swimflow] (s.south) -- (tao.north);
+    \draw[swimflow] (tao.south) -- (them.north);
+    \draw[swimflow] (them.east) -| (kt.north);
+    \draw[swimflow] (kt.south) -- (hl.north);
+    \draw[swimflow] (hl.west) -- node[swimlbl, pos=0.3, above] {Không} (sua.east);
+    \draw[swimflow] (sua.west) -- (4.15,-7.27) -- (4.15,-3.73) -- (them.west);
+    \draw[swimflow] (hl.south) -- node[swimlbl, right] {Có} (tinh.north);
+    \draw[swimflow] (tinh.south) |- (chon.east);
+    \draw[swimflow] (chon.south) |- (ht.west);
+    \draw[swimflow] (ht.south) -- node[swimlbl, right] {Tiền mặt} (tm.north);
+    \draw[swimflow] (ht.east) -| node[swimlbl, pos=0.3, above] {Mô phỏng} (cong.north);
+    \draw[swimflow] (tm.east) -| (tc.north);
+    \draw[swimflow] (cong.south) |- (tc.east);
+    \draw[swimflow] (tc.west) -- node[swimlbl, pos=0.35, above] {Không: thử lại} (0.15,-15.58) -- (0.15,-11.01) -- (chon.west);
+    \draw[swimflow] (tc.south) -- node[swimlbl, right] {Có} (ghi.north);
+    \draw[swimflow] (ghi.south) -- (diem.north);
+    \draw[swimflow] (diem.south) |- (in.east);
+    \draw[swimflow] (in.south) -- (e.north);
+  \end{tikzpicture}%
+  \caption{Sơ đồ swimlane QT03 -- Bán hàng và thanh toán}
+  \label{fig:QT03-ban-hang-thanh-toan}
+\end{figure}
+
+\paragraph{Luồng chính}
+
+\begin{enumerate}
+  \item NV tạo hóa đơn và xác định HV bằng thẻ/QR hoặc số điện thoại.
+  \item NV thêm gói dịch vụ và/hoặc sản phẩm, nhập số lượng.
+  \item Hệ thống kiểm tra gói đang bán, dịch vụ có tại CN và sản phẩm đủ tồn.
+  \item Hệ thống tính tổng tiền, ưu đãi theo hạng và khuyến mãi nếu có; hóa đơn ở trạng thái ``Chờ thanh toán''.
+  \item HV chọn tiền mặt hoặc thanh toán mô phỏng. Với tiền mặt, NV nhập số tiền nhận. Với thanh toán mô phỏng, hệ thống gửi yêu cầu đến cổng mô phỏng và nhận kết quả thành công hoặc thất bại.
+  \item Khi thanh toán thành công, hệ thống chuyển hóa đơn sang ``Đã thanh toán'', ghi nhận giao dịch, tạo gói HV và trừ tồn sản phẩm tương ứng.
+  \item Sau khi thanh toán, hệ thống cộng điểm, cập nhật chi tiêu năm và xét hạng theo QT04.
+  \item NV in hoặc gửi hóa đơn và giao sản phẩm cho HV.
+\end{enumerate}
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item Sản phẩm không đủ tồn: NV giảm số lượng hoặc bỏ dòng hàng.
+  \item Gia hạn gói có thời hạn khi gói cùng loại còn hiệu lực: gói mới bắt đầu sau ngày hết hạn của gói hiện tại.
+  \item Thanh toán mô phỏng thất bại: hóa đơn tiếp tục ở trạng thái ``Chờ thanh toán''; HV có thể thử lại hoặc chọn tiền mặt. Gói, tồn kho và điểm chưa thay đổi.
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R03-1: Mỗi HV có thể có nhiều hóa đơn; mỗi hóa đơn thuộc đúng một HV.
+  \item R03-2: Mỗi hóa đơn do đúng một NV lập.
+  \item R03-3: Mỗi hóa đơn được lập tại đúng một CN.
+  \item R03-4: Mỗi hóa đơn có ít nhất một dòng chi tiết.
+  \item R03-5: Mỗi dòng chi tiết ghi đúng một gói dịch vụ hoặc một sản phẩm.
+  \item R03-6: Mỗi HV có thể có nhiều gói hội viên; mỗi gói hội viên thuộc đúng một HV.
+  \item R03-7: Mỗi gói hội viên ứng với đúng một gói dịch vụ.
+  \item R03-8: Mỗi gói hội viên được tạo từ đúng một hóa đơn đã thanh toán.
+  \item R03-9: Mỗi hóa đơn phải gắn với một HV.
+  \item R03-10: Gói dịch vụ chỉ được bán tại CN có loại dịch vụ tương ứng.
+  \item R03-11: Số lượng trên mỗi dòng chi tiết phải lớn hơn 0.
+  \item R03-12: Đơn giá là giá hiện hành tại thời điểm lập hóa đơn.
+  \item R03-13: Tổng tiền bằng tổng thành tiền các dòng chi tiết.
+  \item R03-14: Giảm giá không âm và không vượt quá tổng tiền.
+  \item R03-15: Ưu đãi theo hạng: Silver 0\%, Gold 5\%, Platinum 10\% (giả định).
+  \item R03-16: Hình thức thanh toán là tiền mặt hoặc thanh toán mô phỏng.
+  \item R03-17: Hóa đơn có một trong hai trạng thái: Chờ thanh toán, Đã thanh toán.
+  \item R03-18: Hóa đơn chuyển từ ``Chờ thanh toán'' sang ``Đã thanh toán'' khi thanh toán thành công.
+  \item R03-19: Nội dung hóa đơn đã thanh toán không được sửa.
+  \item R03-21: Với gói có thời hạn, ngày hết hạn được xác định từ ngày bắt đầu và thời hạn gói. Vé Spa lẻ không có ngày hết hạn.
+  \item R03-22: Số buổi PT hoặc lượt Spa ban đầu bằng số buổi hoặc lượt của gói dịch vụ tương ứng.
+  \item R03-23: Hai gói cùng loại có thời hạn của một HV không được trùng thời gian hiệu lực.
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Hóa đơn; chi tiết hóa đơn; giao dịch thanh toán mô phỏng; gói HV; tồn kho; danh mục gói và sản phẩm; hội viên.
+
+\FloatBarrier
+
+% ============================================================
+\subsection{QT04 -- Tích điểm \& xét hạng hội viên thân thiết}
+% ============================================================
+
+Điểm và hạng được tính sau khi thanh toán thành công. Chi tiêu xét hạng được tính theo năm dương lịch, từ ngày 1/1 đến hết ngày 31/12. Điểm của năm trước không chuyển sang năm tiếp theo.
+
+Yêu cầu xử lý quá tải khi tích điểm và xét hạng thuộc phần thiết kế cấu trúc lưu điểm, chi tiêu và hạng trong cơ sở dữ liệu.
+
+\begin{longtable}{@{}P{\dimexpr0.22\linewidth-2\tabcolsep\relax}P{\dimexpr0.78\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & Hệ thống, HV, BGĐ (thiết lập ngưỡng hạng) \\
+\midrule
+\textbf{Kích hoạt} & Hóa đơn của HV được thanh toán thành công \\
+\midrule
+\textbf{Tiền điều kiện} & Hóa đơn gắn với HV; ngưỡng hạng đã được thiết lập \\
+\midrule
+\textbf{Kết quả} & Điểm, chi tiêu và hạng của HV trong năm thanh toán được cập nhật \\
+\bottomrule
+\end{longtable}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\small, swimact/.append style={text width=4cm}, swimhead/.append style={text width=4.6cm}]
+    % Các làn tác nhân
+    \draw[swimlane] (0,0) rectangle (5,-12.33);
+    \node[swimhead] at (2.5,-0.4) {Hệ thống};
+    \draw[swimlane] (5,0) rectangle (10,-12.33);
+    \node[swimhead] at (7.5,-0.4) {Hội viên};
+    \draw[gray] (0,-0.8) -- (10,-0.8);
+    % Các bước
+    \node[swimstart] (s) at (2.5,-1.18) {};
+    \node[swimact] (nhan) at (2.5,-2.06) {Nhận hóa đơn đã thanh toán từ QT03};
+    \node[swimdec] (nam) at (2.5,-3.53) {Có dữ liệu năm?};
+    \node[swimact] (khoi) at (2.5,-5.2) {Khởi tạo điểm, chi tiêu bằng 0, hạng Silver};
+    \node[swimact] (diem) at (2.5,-6.87) {Ghi điểm = phần nguyên(tiền thực trả / 100.000)};
+    \node[swimact] (ct) at (2.5,-8.34) {Cộng tiền thực trả vào chi tiêu năm};
+    \node[swimdec] (hang) at (2.5,-9.62) {Lên hạng?};
+    \node[swimend] (e2) at (7.5,-9.62) {};
+    \node[swimact] (cn) at (2.5,-10.9) {Cập nhật hạng, ghi lịch sử hạng};
+    \node[swimact] (tb) at (7.5,-10.9) {Nhận thông báo đổi hạng};
+    \node[swimend] (e1) at (7.5,-11.87) {};
+    % Mũi tên
+    \draw[swimflow] (s.south) -- (nhan.north);
+    \draw[swimflow] (nhan.south) -- (nam.north);
+    \draw[swimflow] (nam.south) -- node[swimlbl, right] {Không} (khoi.north);
+    \draw[swimflow] (nam.east) -- (4.8,-3.53) node[swimlbl, below left, yshift=-0.3cm] {Có} -- (4.8,-6.87) -- (diem.east);
+    \draw[swimflow] (khoi.south) -- (diem.north);
+    \draw[swimflow] (diem.south) -- (ct.north);
+    \draw[swimflow] (ct.south) -- (hang.north);
+    \draw[swimflow] (hang.east) -- node[swimlbl, pos=0.3, above] {Không} (e2.west);
+    \draw[swimflow] (hang.south) -- node[swimlbl, right] {Có} (cn.north);
+    \draw[swimflow] (cn.east) -- (tb.west);
+    \draw[swimflow] (tb.south) -- (e1.north);
+  \end{tikzpicture}%
+  \caption{Sơ đồ swimlane QT04 -- Tích điểm và xét hạng}
+  \label{fig:QT04-tich-diem-xet-hang}
+\end{figure}
+
+\paragraph{Luồng chính}
+
+\begin{enumerate}
+  \item Sau khi QT03 ghi nhận thanh toán thành công, hệ thống nhận HV, hóa đơn, thời điểm thanh toán và số tiền thực trả.
+  \item Hệ thống xác định năm dương lịch của thời điểm thanh toán và dữ liệu điểm, chi tiêu của HV cho năm đó. Nếu chưa có dữ liệu cho năm này, hệ thống khởi tạo điểm và chi tiêu bằng 0, hạng đầu năm là Silver.
+  \item Hệ thống tính điểm cộng bằng phần nguyên của số tiền thực trả chia cho 100.000 đồng; ghi nhận điểm gắn với hóa đơn.
+  \item Hệ thống cộng số tiền thực trả vào tổng chi tiêu của HV trong năm tương ứng.
+  \item Hệ thống so tổng chi tiêu trong năm với các ngưỡng hạng. Nếu đạt hạng cao hơn, hệ thống cập nhật hạng, ghi lịch sử và thông báo cho HV.
+  \item Ưu đãi của hạng mới được áp dụng cho các hóa đơn lập sau thời điểm đổi hạng.
+\end{enumerate}
+
+\paragraph{Chuyển sang năm mới}
+
+\begin{itemize}
+  \item Điểm và chi tiêu của năm cũ được lưu theo năm để tra cứu lịch sử; điểm và chi tiêu của năm mới bắt đầu bằng 0.
+  \item Hạng đầu năm mới là Silver (giả định). Hạng của năm mới được xét lại theo chi tiêu phát sinh trong năm đó.
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R04-1: Mỗi HV có một hạng hiện tại trong năm đang xét.
+  \item R04-2: Mỗi HV có thể có nhiều giao dịch điểm; mỗi giao dịch điểm thuộc đúng một HV.
+  \item R04-3: Mỗi hóa đơn đã thanh toán phát sinh tối đa một giao dịch cộng điểm.
+  \item R04-4: Mỗi lần đổi hạng được ghi vào lịch sử hạng.
+  \item R04-5: Ưu đãi của hạng mới áp dụng cho các hóa đơn lập sau lần đổi hạng.
+  \item R04-6: Theo chi tiêu năm dương lịch: dưới 20 triệu đồng là Silver, từ 20 triệu là Gold, từ 50 triệu là Platinum (giả định).
+  \item R04-7: Mỗi 100.000 đồng thực trả được 1 điểm; phần lẻ không tính.
+  \item R04-8: Chỉ hóa đơn ``Đã thanh toán'' được tính điểm và chi tiêu.
+  \item R04-9: Chi tiêu năm là tổng số tiền thực trả của các hóa đơn thanh toán trong năm dương lịch tương ứng.
+  \item R04-10: Điểm năm là tổng điểm phát sinh từ các hóa đơn được thanh toán trong năm đó.
+  \item R04-11: Điểm và chi tiêu của năm mới bắt đầu bằng 0.
+  \item R04-12: HV được nâng hạng sau thanh toán khi chi tiêu năm đạt ngưỡng hạng cao hơn.
+  \item R04-13: Hạng đầu năm là Silver và được xét theo chi tiêu của năm mới (giả định).
+  \item R04-14: Hóa đơn chỉ được tính điểm và chi tiêu một lần.
+  \item R04-15: Điểm chỉ được tích lũy, chưa quy đổi thành tiền khi thanh toán (giả định).
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Hội viên; dữ liệu điểm, chi tiêu và hạng theo năm; hóa đơn; giao dịch điểm; lịch sử hạng; cấu hình ngưỡng và ưu đãi.
+
+\FloatBarrier
+
+% ============================================================
+\subsection{QT05 -- Quản lý tồn kho sản phẩm tại chi nhánh}
+% ============================================================
+
+Tồn kho được theo dõi riêng cho từng cặp chi nhánh -- sản phẩm. Tồn tăng khi NV gửi phiếu nhập hợp lệ và giảm khi hóa đơn sản phẩm được thanh toán.
+
+\begin{longtable}{@{}P{\dimexpr0.22\linewidth-2\tabcolsep\relax}P{\dimexpr0.78\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & NV bán hàng, Hệ thống \\
+\midrule
+\textbf{Kích hoạt} & NV gửi phiếu nhập hàng hoặc hóa đơn có sản phẩm được thanh toán \\
+\midrule
+\textbf{Tiền điều kiện} & Sản phẩm đã có trong danh mục; NV đăng nhập tại CN \\
+\midrule
+\textbf{Kết quả} & Phiếu nhập được lưu và tồn kho được cập nhật \\
+\bottomrule
+\end{longtable}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\small, swimact/.append style={text width=4cm}, swimhead/.append style={text width=4.6cm}]
+    % Các làn tác nhân
+    \draw[swimlane] (0,0) rectangle (5,-10.37);
+    \node[swimhead] at (2.5,-0.4) {NV bán hàng};
+    \draw[swimlane] (5,0) rectangle (10,-10.37);
+    \node[swimhead] at (7.5,-0.4) {Hệ thống};
+    \draw[gray] (0,-0.8) -- (10,-0.8);
+    % Các bước
+    \node[swimstart] (s) at (2.5,-1.18) {};
+    \node[swimact] (lap) at (2.5,-2.26) {Lập phiếu nhập: CN, sản phẩm, số lượng, đơn giá nhập};
+    \node[swimact] (gui) at (2.5,-3.6) {Gửi phiếu nhập};
+    \node[swimact] (kt) at (7.5,-4.93) {Kiểm tra thông tin và số lượng từng dòng};
+    \node[swimdec] (hl) at (7.5,-6.4) {Hợp lệ?};
+    \node[swimact] (sua) at (2.5,-6.4) {Sửa phiếu theo lỗi được báo};
+    \node[swimact] (luu) at (7.5,-7.67) {Lưu phiếu, cộng số lượng vào tồn kho CN};
+    \node[swimact] (tb) at (2.5,-8.94) {Nhận thông báo kết quả};
+    \node[swimend] (e) at (2.5,-9.91) {};
+    % Mũi tên
+    \draw[swimflow] (s.south) -- (lap.north);
+    \draw[swimflow] (lap.south) -- (gui.north);
+    \draw[swimflow] (gui.east) -| (kt.north);
+    \draw[swimflow] (kt.south) -- (hl.north);
+    \draw[swimflow] (hl.west) -- node[swimlbl, pos=0.3, above] {Không} (sua.east);
+    \draw[swimflow] (sua.west) -- (0.2,-6.4) -- (0.2,-3.6) -- (gui.west);
+    \draw[swimflow] (hl.south) -- node[swimlbl, right] {Có} (luu.north);
+    \draw[swimflow] (luu.south) |- (tb.east);
+    \draw[swimflow] (tb.south) -- (e.north);
+  \end{tikzpicture}%
+  \caption{Sơ đồ swimlane QT05 -- Nhập hàng và cập nhật tồn kho}
+  \label{fig:QT05-ton-kho}
+\end{figure}
+
+\paragraph{Luồng chính -- nhập hàng}
+
+\begin{enumerate}
+  \item NV lập phiếu nhập gồm CN, sản phẩm, số lượng và đơn giá nhập.
+  \item NV gửi phiếu nhập lên hệ thống.
+  \item Hệ thống kiểm tra thông tin và số lượng từng dòng. Nếu hợp lệ, hệ thống lưu phiếu và cộng số lượng vào tồn kho của CN.
+  \item Hệ thống thông báo kết quả cho NV.
+\end{enumerate}
+
+\paragraph{Luồng phụ -- bán hàng}
+
+Khi hóa đơn có sản phẩm được thanh toán, hệ thống trừ tồn sản phẩm tại CN lập hóa đơn theo QT03.
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item Phiếu thiếu thông tin hoặc số lượng không hợp lệ: hệ thống từ chối và yêu cầu NV sửa trước khi gửi lại.
+  \item Sản phẩm không đủ tồn khi bán: hệ thống từ chối số lượng vượt tồn.
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R05-1: Mỗi CN có thể tồn nhiều sản phẩm; mỗi sản phẩm có thể tồn ở nhiều CN.
+  \item R05-2: Mỗi cặp CN -- sản phẩm có một số tồn.
+  \item R05-3: Mỗi phiếu nhập thuộc đúng một CN.
+  \item R05-5: Mỗi phiếu nhập do đúng một NV lập.
+  \item R05-6: Mỗi phiếu nhập có ít nhất một dòng; mỗi dòng ghi đúng một sản phẩm.
+  \item R05-8: Tồn kho không được âm.
+  \item R05-9: Số lượng trên mỗi dòng phiếu nhập phải lớn hơn 0.
+  \item R05-10: Phiếu nhập hợp lệ có hiệu lực khi được gửi thành công; không cần quản lý duyệt.
+  \item R05-11: Trong phạm vi quy trình này, tồn kho thay đổi khi phiếu nhập có hiệu lực hoặc hóa đơn sản phẩm được thanh toán.
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Tồn kho (CN, sản phẩm, số tồn); phiếu nhập và chi tiết (CN, NV, ngày, sản phẩm, số lượng, đơn giá nhập); hóa đơn và chi tiết hóa đơn.
+
+\FloatBarrier
+
+% ============================================================
+\subsection{QT06 -- Check-in / check-out tại chi nhánh}
+% ============================================================
+
+HV được kiểm tra quyền vào một lần tại cổng chung của CN; không có cửa kiểm tra riêng cho từng gói hoặc khu vực dịch vụ. Lượt vào được ghi giờ vào và cập nhật giờ ra khi HV check-out. Vé Spa được trừ lượt khi HV chọn ``Đã sử dụng'', không trừ khi qua cổng.
+
+\begin{longtable}{@{}P{\dimexpr0.22\linewidth-2\tabcolsep\relax}P{\dimexpr0.78\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & HV, Cửa kiểm soát, Hệ thống, Lễ tân \\
+\midrule
+\textbf{Kích hoạt} & HV quét thẻ/QR tại cửa vào hoặc ra; HV xác nhận sử dụng vé Spa \\
+\midrule
+\textbf{Tiền điều kiện} & Cửa kiểm soát thuộc một CN; HV có thẻ/QR để nhận diện \\
+\midrule
+\textbf{Kết quả} & Lượt vào được ghi giờ vào, giờ ra được cập nhật khi check-out; vé Spa được trừ lượt khi xác nhận sử dụng \\
+\midrule
+\textbf{Khối lượng theo đề} & Hơn 10.000 lượt quét trong khung 17h--20h mỗi ngày; dữ liệu check-in và lịch sử tập tăng hơn 300.000 dòng/tháng \\
+\bottomrule
+\end{longtable}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\small, swimact/.append style={text width=4cm}, swimhead/.append style={text width=4.6cm}]
+    % Các làn tác nhân
+    \draw[swimlane] (0,0) rectangle (5,-21.82);
+    \node[swimhead] at (2.5,-0.4) {Hội viên};
+    \draw[swimlane] (5,0) rectangle (10,-21.82);
+    \node[swimhead] at (7.5,-0.4) {Cửa kiểm soát};
+    \draw[swimlane] (10,0) rectangle (15,-21.82);
+    \node[swimhead] at (12.5,-0.4) {Hệ thống};
+    \draw[gray] (0,-0.8) -- (15,-0.8);
+    % Các bước
+    \node[swimstart] (s) at (2.5,-1.18) {};
+    \node[swimact] (vao) at (2.5,-2.06) {Quét thẻ/QR tại cửa vào};
+    \node[swimact] (gui) at (7.5,-3.33) {Gửi mã thẻ, mã cửa và thời điểm};
+    \node[swimact] (kt) at (12.5,-5) {Kiểm tra HV, giờ mở cửa, gói còn hiệu lực, lượt chưa check-out};
+    \node[swimdec] (hl) at (12.5,-6.67) {Hợp lệ?};
+    \node[swimact] (tu) at (7.5,-6.67) {Từ chối, hiển thị lý do};
+    \node[swimend] (et) at (7.5,-7.64) {};
+    \node[swimact] (ghi) at (12.5,-8.61) {Ghi lượt check-in và giờ vào};
+    \node[swimact] (mo) at (7.5,-9.74) {Mở cửa vào};
+    \node[swimend] (e1) at (7.5,-10.58) {};
+    \node[swimstart] (s2) at (2.5,-11.16) {};
+    \node[swimact] (ra) at (2.5,-12.05) {Quét thẻ/QR tại cửa ra};
+    \node[swimact] (gui2) at (7.5,-13.32) {Gửi mã thẻ, mã cửa và thời điểm};
+    \node[swimact] (dong) at (12.5,-14.79) {Tìm lượt đang mở, cập nhật giờ ra, mở cửa ra};
+    \node[swimend] (e2) at (12.5,-15.96) {};
+    \node[swimstart] (s3) at (2.5,-16.54) {};
+    \node[swimact] (spa) at (2.5,-17.63) {Chọn vé Spa, bấm Đã sử dụng trên ứng dụng};
+    \node[swimdec] (con) at (12.5,-19.11) {Còn lượt?};
+    \node[swimact] (tc) at (2.5,-19.11) {Nhận thông báo từ chối};
+    \node[swimend] (e4) at (2.5,-20.39) {};
+    \node[swimact] (tru) at (12.5,-20.39) {Ghi nhận sử dụng, trừ 1 lượt};
+    \node[swimend] (e3) at (12.5,-21.36) {};
+    % Mũi tên
+    \draw[swimflow] (s.south) -- (vao.north);
+    \draw[swimflow] (vao.east) -| (gui.north);
+    \draw[swimflow] (gui.east) -| (kt.north);
+    \draw[swimflow] (kt.south) -- (hl.north);
+    \draw[swimflow] (hl.west) -- node[swimlbl, pos=0.3, above] {Không} (tu.east);
+    \draw[swimflow] (tu.south) -- (et.north);
+    \draw[swimflow] (hl.south) -- node[swimlbl, right] {Có} (ghi.north);
+    \draw[swimflow] (ghi.south) |- (mo.east);
+    \draw[swimflow] (mo.south) -- (e1.north);
+    \draw[swimflow] (s2.south) -- (ra.north);
+    \draw[swimflow] (ra.east) -| (gui2.north);
+    \draw[swimflow] (gui2.east) -| (dong.north);
+    \draw[swimflow] (dong.south) -- (e2.north);
+    \draw[swimflow] (s3.south) -- (spa.north);
+    \draw[swimflow] (spa.east) -| (con.north);
+    \draw[swimflow] (con.west) -- node[swimlbl, pos=0.3, above] {Không} (tc.east);
+    \draw[swimflow] (tc.south) -- (e4.north);
+    \draw[swimflow] (con.south) -- node[swimlbl, right] {Có} (tru.north);
+    \draw[swimflow] (tru.south) -- (e3.north);
+  \end{tikzpicture}%
+  \caption{Sơ đồ swimlane QT06 -- Check-in và check-out tại chi nhánh}
+  \label{fig:QT06-check-in}
+\end{figure}
+
+\paragraph{Luồng chính -- check-in}
+\begin{enumerate}
+  \item HV quét thẻ/QR tại cửa vào; thiết bị gửi mã thẻ, mã cửa và thời điểm quét.
+  \item Hệ thống nhận diện HV, xác định CN của cửa và kiểm tra giờ mở cửa.
+  \item Hệ thống kiểm tra HV có ít nhất một gói HV còn hiệu lực hoặc còn lượt sử dụng, và không có lượt vào chưa check-out.
+  \item Nếu hợp lệ, hệ thống ghi lượt check-in cùng giờ vào và mở cửa. Kiểm tra tại cổng không trừ lượt Spa hoặc buổi PT.
+\end{enumerate}
+
+\paragraph{Luồng phụ -- check-out}
+\begin{enumerate}
+  \item HV quét thẻ/QR tại cửa ra của CN.
+  \item Hệ thống tìm lượt check-in chưa có giờ ra của HV tại CN, cập nhật giờ ra và mở cửa.
+\end{enumerate}
+
+\paragraph{Sử dụng vé Spa}
+HV chọn vé Spa còn lượt và chọn ``Đã sử dụng'' trên ứng dụng. Hệ thống kiểm tra quyền sở hữu và số lượt còn lại, sau đó ghi nhận sử dụng và trừ một lượt của vé. Mỗi vé lẻ chỉ được ghi nhận sử dụng một lần.
+
+\paragraph{Ngoại lệ}
+\begin{itemize}
+  \item Không nhận diện được thẻ/QR, ngoài giờ, không có gói đủ điều kiện hoặc đã có lượt chưa check-out: từ chối check-in và hiển thị lý do.
+  \item Không tìm thấy lượt đang mở tại CN khi check-out: thông báo để lễ tân kiểm tra.
+  \item Thiết bị lỗi: lễ tân kiểm tra thông tin, ghi nhận lượt vào hoặc cập nhật giờ ra tương ứng khi mở cửa thủ công; hệ thống lưu người thao tác và lý do.
+  \item Vé Spa hết lượt hoặc đã được ghi nhận sử dụng: từ chối xác nhận lại, không trừ lượt thêm.
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+\begin{itemize}
+  \item R06-1: Mỗi HV có thể có nhiều lượt check-in; mỗi lượt thuộc đúng một HV.
+  \item R06-2: Mỗi lượt check-in ghi nhận một cửa vào thuộc CN của lượt.
+  \item R06-3: Quyền vào được kiểm tra một lần tại cổng chung; HV cần ít nhất một gói còn hiệu lực hoặc còn lượt sử dụng, bao gồm gói PT.
+  \item R06-4: CN của lượt check-in là CN của cửa vào; check-out cập nhật lượt đang mở tại cùng CN.
+  \item R06-9: Gói có thời hạn còn hiệu lực khi ngày hiện tại nằm trong khoảng hiệu lực; gói PT phải còn buổi.
+  \item R06-10: Vé Spa lẻ còn sử dụng được khi còn lượt; vé không có ngày hết hạn.
+  \item R06-11: HV chỉ được check-in trong giờ mở cửa của CN.
+  \item R06-12: Giờ ra không sớm hơn giờ vào của cùng lượt.
+  \item R06-13: Mỗi HV có tối đa một lượt check-in chưa có giờ ra tại một thời điểm.
+  \item R06-15: Lượt quét bị từ chối không được tính là lượt check-in.
+  \item R06-16: Khi HV chọn ``Đã sử dụng'' cho vé Spa còn lượt, hệ thống ghi nhận và trừ đúng một lượt; không trừ lượt tại cổng.
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Thẻ/QR; hội viên; gói HV và lượt Spa còn lại; cửa kiểm soát; CN; lượt check-in (HV, CN, cửa vào, giờ vào, giờ ra); ghi nhận sử dụng vé Spa; nhật ký cửa.
+
+\FloatBarrier
+
+% ============================================================
+\subsection{QT07 -- Đặt \& hủy lịch hẹn PT 1-1}
+% ============================================================
+
+Mỗi HLV có tối đa một lịch hẹn hiệu lực cho một khung giờ. Nếu nhiều HV cùng đặt một HLV trong cùng khung giờ, chỉ một yêu cầu được ghi nhận thành công.
+
+\begin{longtable}{@{}P{\dimexpr0.22\linewidth-2\tabcolsep\relax}P{\dimexpr0.78\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & HV, Lễ tân, HLV, Hệ thống \\
+\midrule
+\textbf{Kích hoạt} & HV đặt lịch hoặc HV, HLV, lễ tân yêu cầu hủy lịch \\
+\midrule
+\textbf{Tiền điều kiện} & Khi đặt lịch, HV có gói PT còn hiệu lực và còn buổi \\
+\midrule
+\textbf{Kết quả} & Lịch được đặt hoặc chuyển sang ``Hủy''; khung giờ của lịch hủy được giải phóng \\
+\bottomrule
+\end{longtable}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\small, swimact/.append style={text width=4cm}, swimhead/.append style={text width=4.6cm}]
+    % Các làn tác nhân
+    \draw[swimlane] (0,0) rectangle (5,-15.3);
+    \node[swimhead] at (2.5,-0.4) {HV / lễ tân};
+    \draw[swimlane] (5,0) rectangle (10,-15.3);
+    \node[swimhead] at (7.5,-0.4) {Hệ thống};
+    \draw[swimlane] (10,0) rectangle (15,-15.3);
+    \node[swimhead] at (12.5,-0.4) {HLV};
+    \draw[gray] (0,-0.8) -- (15,-0.8);
+    % Các bước
+    \node[swimstart] (s) at (2.5,-1.18) {};
+    \node[swimact] (ngay) at (2.5,-1.93) {Chọn CN và ngày tập};
+    \node[swimact] (hien) at (7.5,-3.26) {Hiện khung giờ trống của HLV công tác tại CN};
+    \node[swimact] (chon) at (2.5,-4.73) {Chọn HLV, khung giờ và gửi yêu cầu};
+    \node[swimact] (kt) at (7.5,-6.2) {Kiểm tra gói PT, số buổi, thời gian đặt, lịch HV và HLV};
+    \node[swimdec] (hl) at (7.5,-7.68) {Đặt được?};
+    \node[swimact] (lai) at (2.5,-7.68) {Nhận lý do, chọn khung khác};
+    \node[swimact] (luu) at (7.5,-8.96) {Lưu lịch Đã đặt, thông báo HV và HLV};
+    \node[swimact] (nhan) at (12.5,-8.96) {Nhận lịch dạy};
+    \node[swimend] (e1) at (12.5,-9.93) {};
+    \node[swimstart] (s2) at (2.5,-10.52) {};
+    \node[swimact] (huy) at (2.5,-11.6) {HV, HLV hoặc lễ tân yêu cầu hủy lịch Đã đặt};
+    \node[swimact] (chuyen) at (7.5,-13.47) {Chuyển lịch sang Hủy, giải phóng khung giờ, không trừ buổi};
+    \node[swimact] (tbh) at (12.5,-13.47) {Nhận thông báo hủy};
+    \node[swimend] (e2) at (12.5,-14.84) {};
+    % Mũi tên
+    \draw[swimflow] (s.south) -- (ngay.north);
+    \draw[swimflow] (ngay.east) -| (hien.north);
+    \draw[swimflow] (hien.south) |- (chon.east);
+    \draw[swimflow] (chon.south) |- (kt.west);
+    \draw[swimflow] (kt.south) -- (hl.north);
+    \draw[swimflow] (hl.west) -- node[swimlbl, pos=0.3, above] {Không} (lai.east);
+    \draw[swimflow] (lai.west) -- (0.2,-7.68) -- (0.2,-4.73) -- (chon.west);
+    \draw[swimflow] (hl.south) -- node[swimlbl, right] {Có} (luu.north);
+    \draw[swimflow] (luu.east) -- (nhan.west);
+    \draw[swimflow] (nhan.south) -- (e1.north);
+    \draw[swimflow] (s2.south) -- (huy.north);
+    \draw[swimflow] (huy.east) -| (chuyen.north);
+    \draw[swimflow] (chuyen.east) -- (tbh.west);
+    \draw[swimflow] (tbh.south) -- (e2.north);
+  \end{tikzpicture}%
+  \caption{Sơ đồ swimlane QT07 -- Đặt và hủy lịch PT}
+  \label{fig:QT07-dat-huy-lich-pt}
+\end{figure}
+
+\paragraph{Luồng chính -- đặt lịch}
+
+\begin{enumerate}
+  \item HV hoặc lễ tân chọn CN và ngày tập.
+  \item Hệ thống hiển thị khung giờ trống của HLV công tác tại CN vào ngày tập.
+  \item Người đặt chọn HLV và khung giờ, sau đó gửi yêu cầu.
+  \item Hệ thống kiểm tra gói PT, số buổi còn lại, thời gian đặt, lịch của HV và lịch của HLV.
+  \item Nếu hợp lệ và khung giờ còn trống, hệ thống lưu lịch ``Đã đặt'' và thông báo cho HV, HLV.
+  \item Nếu khung giờ đã được đặt, hệ thống thông báo để người đặt chọn khung khác.
+\end{enumerate}
+
+\paragraph{Luồng phụ -- hủy lịch}
+
+\begin{enumerate}
+  \item HV, HLV hoặc lễ tân chọn lịch ``Đã đặt'' và yêu cầu hủy.
+  \item Hệ thống chuyển lịch sang ``Hủy'', giải phóng khung giờ và thông báo cho HV, HLV. Lịch hủy không trừ buổi (giả định).
+\end{enumerate}
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item Gói hết buổi hoặc hết hạn trước ngày tập: từ chối đặt lịch.
+  \item HLV không công tác tại CN vào ngày tập hoặc HV đã có lịch trùng giờ: từ chối và hiển thị lý do.
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R07-1: Mỗi lịch hẹn thuộc đúng một HV.
+  \item R07-2: Mỗi lịch hẹn do đúng một HLV phụ trách.
+  \item R07-3: Mỗi lịch hẹn diễn ra tại đúng một CN.
+  \item R07-4: Mỗi lịch hẹn sử dụng đúng một gói HV PT.
+  \item R07-5: Mỗi HLV có tối đa một lịch ``Đã đặt'' hoặc ``Đã hoàn thành'' cho cùng ngày và giờ bắt đầu.
+  \item R07-6: Một HV không có hai lịch ``Đã đặt'' trùng giờ.
+  \item R07-7: Mỗi buổi PT dài 60 phút và bắt đầu ở giờ tròn (giả định).
+  \item R07-8: Buổi PT phải nằm trọn trong giờ mở cửa của CN.
+  \item R07-9: Lịch phải được đặt trước ít nhất 2 giờ và tối đa 14 ngày (giả định).
+  \item R07-10: Ngày tập phải nằm trong thời hạn của gói PT.
+  \item R07-11: Số lịch ``Đã đặt'' chưa diễn ra của một gói không vượt quá số buổi còn lại.
+  \item R07-12: HLV phải công tác tại CN của lịch vào ngày tập.
+  \item R07-13: Lịch có một trong ba trạng thái: Đã đặt, Đã hoàn thành, Hủy.
+  \item R07-14: Lịch ``Đã đặt'' có thể chuyển sang ``Đã hoàn thành'' hoặc ``Hủy''.
+  \item R07-15: Hủy lịch theo QT07 không trừ buổi (giả định).
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Lịch hẹn PT; gói HV; lịch sử công tác của HLV; giờ mở cửa của CN.
+
+\FloatBarrier
+
+% ============================================================
+\subsection{QT08 -- Thực hiện buổi tập PT \& đánh giá HLV}
+% ============================================================
+
+Buổi tập hoàn thành khi HLV và HV xác nhận trên ứng dụng. Hệ thống trừ một buổi của HV, ghi nhận buổi dạy và cho phép HV đánh giá HLV.
+
+\begin{longtable}{@{}P{\dimexpr0.22\linewidth-2\tabcolsep\relax}P{\dimexpr0.78\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & HV, HLV, Hệ thống \\
+\midrule
+\textbf{Kích hoạt} & Đến giờ của lịch hẹn ``Đã đặt'' \\
+\midrule
+\textbf{Tiền điều kiện} & HV đã check-in tại CN của lịch hẹn và chưa check-out khỏi lượt đó \\
+\midrule
+\textbf{Kết quả} & Buổi tập được hoàn thành và trừ buổi sau khi HLV và HV xác nhận \\
+\bottomrule
+\end{longtable}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\small, swimact/.append style={text width=4cm}, swimhead/.append style={text width=4.6cm}]
+    % Các làn tác nhân
+    \draw[swimlane] (0,0) rectangle (5,-13.79);
+    \node[swimhead] at (2.5,-0.4) {Hội viên};
+    \draw[swimlane] (5,0) rectangle (10,-13.79);
+    \node[swimhead] at (7.5,-0.4) {HLV};
+    \draw[swimlane] (10,0) rectangle (15,-13.79);
+    \node[swimhead] at (12.5,-0.4) {Hệ thống};
+    \draw[gray] (0,-0.8) -- (15,-0.8);
+    % Các bước
+    \node[swimstart] (s) at (7.5,-1.18) {};
+    \node[swimact] (mo) at (7.5,-2.06) {Mở lịch trên ứng dụng};
+    \node[swimact] (day) at (7.5,-3.33) {Thực hiện buổi tập, xác nhận hoàn thành};
+    \node[swimact] (xn) at (2.5,-4.6) {Xác nhận hoàn thành trên ứng dụng};
+    \node[swimact] (ht) at (12.5,-6.07) {Chuyển Đã hoàn thành, trừ 1 buổi của gói PT};
+    \node[swimact] (buoi) at (12.5,-7.74) {Ghi nhận buổi dạy của HLV tại CN của lịch};
+    \node[swimdec] (dgq) at (2.5,-9.31) {HV đánh giá?};
+    \node[swimend] (e3) at (7.5,-9.31) {};
+    \node[swimact] (dg) at (2.5,-10.69) {Chấm 1--5 sao, nhận xét trong 7 ngày};
+    \node[swimact] (luu) at (12.5,-12.16) {Lưu đánh giá, cập nhật điểm trung bình HLV};
+    \node[swimend] (e1) at (12.5,-13.33) {};
+    % Mũi tên
+    \draw[swimflow] (s.south) -- (mo.north);
+    \draw[swimflow] (mo.south) -- (day.north);
+    \draw[swimflow] (day.south) |- (xn.east);
+    \draw[swimflow] (xn.south) |- (ht.west);
+    \draw[swimflow] (ht.south) -- (buoi.north);
+    \draw[swimflow] (buoi.west) -| (dgq.north);
+    \draw[swimflow] (dgq.east) -- node[swimlbl, pos=0.3, above] {Không} (e3.west);
+    \draw[swimflow] (dgq.south) -- node[swimlbl, right] {Có} (dg.north);
+    \draw[swimflow] (dg.south) |- (luu.west);
+    \draw[swimflow] (luu.south) -- (e1.north);
+  \end{tikzpicture}%
+  \caption{Sơ đồ swimlane QT08 -- Thực hiện buổi PT và đánh giá}
+  \label{fig:QT08-buoi-tap-pt}
+\end{figure}
+
+\paragraph{Luồng chính}
+
+\begin{enumerate}
+  \item HLV mở lịch trên ứng dụng và bắt đầu buổi tập.
+  \item Sau buổi tập, HLV xác nhận hoàn thành và có thể ghi chú nội dung.
+  \item HV xác nhận hoàn thành trên ứng dụng.
+  \item Hệ thống chuyển lịch sang ``Đã hoàn thành'', ghi thời điểm hoàn thành và trừ một buổi của gói PT.
+  \item Hệ thống ghi nhận buổi dạy của HLV tại CN của lịch hẹn.
+  \item Hệ thống cho phép HV đánh giá từ 1 đến 5 sao và nhận xét trong 7 ngày (giả định).
+\end{enumerate}
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item HV chưa xác nhận hoàn thành: lịch chưa chuyển sang ``Đã hoàn thành'' và chưa trừ buổi.
+  \item Gói PT về 0 buổi: hệ thống chuyển gói sang ``Đã dùng hết''.
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R08-1: Mỗi lịch PT có tối đa một đánh giá; mỗi đánh giá thuộc đúng một lịch.
+  \item R08-2: Chỉ lịch ``Đã đặt'' của ngày hiện tại mới được xác nhận hoàn thành.
+  \item R08-3: Mỗi lịch hoàn thành trừ đúng một buổi của gói PT.
+  \item R08-4: Số buổi còn lại không được âm.
+  \item R08-8: Chỉ lịch ``Đã hoàn thành'' mới được đánh giá.
+  \item R08-9: Điểm đánh giá là số nguyên từ 1 đến 5.
+  \item R08-10: HV được đánh giá trong 7 ngày sau buổi tập (giả định).
+  \item R08-11: Điểm trung bình của HLV bằng trung bình điểm các đánh giá dành cho HLV đó.
+  \item R08-12: Gói PT có số buổi còn lại bằng 0 chuyển sang ``Đã dùng hết''.
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Lịch hẹn PT; xác nhận trên ứng dụng; gói HV; đánh giá HLV; lượt check-in.
+
+\FloatBarrier
+
+% ============================================================
+\subsection{QT09 -- Quản lý nhân sự \& điều chuyển công tác}
+% ============================================================
+
+Lịch sử công tác của NV gồm các giai đoạn theo CN và chức vụ. Khi điều chuyển, hệ thống đóng giai đoạn cũ và mở giai đoạn mới để tra cứu CN công tác theo ngày.
+
+\begin{longtable}{@{}P{\dimexpr0.22\linewidth-2\tabcolsep\relax}P{\dimexpr0.78\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & Quản lý CN, NV, Lễ tân, Hệ thống \\
+\midrule
+\textbf{Kích hoạt} & Tuyển mới, điều chuyển, điều chỉnh lương hoặc NV nghỉ việc \\
+\midrule
+\textbf{Tiền điều kiện} & Người thao tác có quyền quản lý nhân sự; các CN liên quan đang hoạt động \\
+\midrule
+\textbf{Kết quả} & Hồ sơ NV, lịch sử công tác và lịch sử lương được cập nhật \\
+\bottomrule
+\end{longtable}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\small, swimact/.append style={text width=4cm}, swimhead/.append style={text width=4.6cm}]
+    % Các làn tác nhân
+    \draw[swimlane] (0,0) rectangle (5,-12.79);
+    \node[swimhead] at (2.5,-0.4) {Quản lý CN};
+    \draw[swimlane] (5,0) rectangle (10,-12.79);
+    \node[swimhead] at (7.5,-0.4) {Hệ thống};
+    \draw[swimlane] (10,0) rectangle (15,-12.79);
+    \node[swimhead] at (12.5,-0.4) {Lễ tân};
+    \draw[gray] (0,-0.8) -- (15,-0.8);
+    % Các bước
+    \node[swimstart] (s) at (2.5,-1.18) {};
+    \node[swimact] (nhap) at (2.5,-2.26) {Nhập NV, CN đích, chức vụ, ngày hiệu lực};
+    \node[swimact] (kt) at (7.5,-3.93) {Kiểm tra CN đích, ngày hiệu lực, ràng buộc công tác};
+    \node[swimdec] (hl) at (7.5,-5.4) {Hợp lệ?};
+    \node[swimact] (lai) at (2.5,-5.4) {Chọn ngày khác hoặc xử lý vị trí quản lý};
+    \node[swimact] (dong) at (7.5,-6.87) {Đóng giai đoạn cũ, mở giai đoạn mới tại CN đích};
+    \node[swimdec] (hlv) at (7.5,-8.38) {NV là HLV?};
+    \node[swimact] (liet) at (7.5,-9.89) {Liệt kê lịch Đã đặt tại CN cũ từ ngày hiệu lực};
+    \node[swimact] (xl) at (12.5,-9.89) {Đổi HLV hoặc hủy lịch theo QT07};
+    \node[swimact] (tb) at (7.5,-11.36) {Thông báo NV và quản lý các CN liên quan};
+    \node[swimend] (e) at (7.5,-12.33) {};
+    % Mũi tên
+    \draw[swimflow] (s.south) -- (nhap.north);
+    \draw[swimflow] (nhap.south) |- (kt.west);
+    \draw[swimflow] (kt.south) -- (hl.north);
+    \draw[swimflow] (hl.west) -- node[swimlbl, pos=0.3, above] {Không} (lai.east);
+    \draw[swimflow] (lai.west) -- (0.2,-5.4) -- (0.2,-2.26) -- (nhap.west);
+    \draw[swimflow] (hl.south) -- node[swimlbl, right] {Có} (dong.north);
+    \draw[swimflow] (dong.south) -- (hlv.north);
+    \draw[swimflow] (hlv.south) -- node[swimlbl, right] {Có} (liet.north);
+    \draw[swimflow] (hlv.west) -- (5.2,-8.38) node[swimlbl, below right, yshift=-0.3cm] {Không} -- (5.2,-11.36) -- (tb.west);
+    \draw[swimflow] (liet.east) -- (xl.west);
+    \draw[swimflow] (xl.south) |- (tb.east);
+    \draw[swimflow] (tb.south) -- (e.north);
+  \end{tikzpicture}%
+  \caption{Sơ đồ swimlane QT09 -- Điều chuyển công tác}
+  \label{fig:QT09-dieu-chuyen}
+\end{figure}
+
+\paragraph{Luồng chính -- điều chuyển công tác}
+
+\begin{enumerate}
+  \item Quản lý nhập NV, CN đích, chức vụ và ngày hiệu lực.
+  \item Hệ thống kiểm tra CN đích, ngày hiệu lực và các ràng buộc công tác.
+  \item Nếu hợp lệ, hệ thống đóng giai đoạn hiện tại vào ngày trước ngày hiệu lực và mở giai đoạn mới tại CN đích. Không có bước duyệt.
+  \item Với HLV, hệ thống liệt kê lịch ``Đã đặt'' tại CN cũ từ ngày hiệu lực; lễ tân đổi HLV hoặc hủy lịch theo QT07.
+  \item Hệ thống thông báo cho NV và quản lý các CN liên quan.
+\end{enumerate}
+
+\paragraph{Luồng phụ}
+
+\begin{itemize}
+  \item Tuyển mới: quản lý nhập thông tin NV; hệ thống tạo hồ sơ, giai đoạn công tác và mức lương đầu tiên.
+  \item Điều chỉnh lương: quản lý nhập mức lương và ngày hiệu lực; hệ thống thêm lịch sử lương.
+  \item Nghỉ việc: quản lý ghi nhận ngày nghỉ; hệ thống đóng giai đoạn công tác cuối và lưu hồ sơ.
+\end{itemize}
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item Ngày điều chuyển thuộc kỳ lương đã chốt: hệ thống từ chối và yêu cầu chọn ngày khác.
+  \item Điều chuyển quản lý đến CN đã có quản lý: cần xử lý vị trí quản lý hiện tại trước.
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R09-1: Mỗi NV có một hoặc nhiều giai đoạn công tác.
+  \item R09-2: Mỗi giai đoạn công tác gắn với đúng một CN.
+  \item R09-3: Mỗi NV có một hoặc nhiều mức lương theo thời gian.
+  \item R09-4: Mỗi lần điều chuyển gắn với đúng một NV, CN nguồn, CN đích và ngày hiệu lực.
+  \item R09-5: NV có mã duy nhất, họ tên, số điện thoại, chức vụ, CN hiện tại và lương cơ bản.
+  \item R09-6: Chức vụ gồm HLV, Lễ tân, Quản lý CN hoặc NV bán hàng.
+  \item R09-7: Ngày bắt đầu giai đoạn không sau ngày kết thúc.
+  \item R09-8: Các giai đoạn công tác của một NV không chồng ngày.
+  \item R09-9: Các giai đoạn công tác liên tục đến khi NV nghỉ việc.
+  \item R09-10: Chỉ giai đoạn cuối được để trống ngày kết thúc.
+  \item R09-11: CN hiện tại là CN của giai đoạn công tác đang hiệu lực.
+  \item R09-12: Mỗi CN có đúng một Quản lý CN tại một thời điểm (giả định).
+  \item R09-13: Ngày hiệu lực điều chuyển không thuộc kỳ lương đã chốt.
+  \item R09-14: Lương cơ bản lớn hơn 0.
+  \item R09-15: Hai mức lương của cùng một NV không có cùng ngày hiệu lực.
+  \item R09-16: NV đã có lịch sử công tác không được xóa.
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Nhân viên; lịch sử công tác; lịch sử lương; thông tin điều chuyển; lịch hẹn PT.
+
+\FloatBarrier
+
+% ============================================================
+\subsection{QT10 -- Tính lương \& hoa hồng HLV}
+% ============================================================
+
+Quản lý CN thực hiện nghiệp vụ tính và chốt lương. Hoa hồng của HLV được tính theo các buổi PT đã hoàn thành và CN công tác vào ngày dạy.
+
+\begin{longtable}{@{}P{\dimexpr0.22\linewidth-2\tabcolsep\relax}P{\dimexpr0.78\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & Quản lý CN, Hệ thống, NV \\
+\midrule
+\textbf{Kích hoạt} & Quản lý CN thực hiện chốt lương tháng trước \\
+\midrule
+\textbf{Tiền điều kiện} & Các lịch PT trong kỳ đã được xử lý \\
+\midrule
+\textbf{Kết quả} & Bảng lương được chốt và phiếu lương được gửi cho NV \\
+\bottomrule
+\end{longtable}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\small, swimact/.append style={text width=4cm}, swimhead/.append style={text width=4.6cm}]
+    % Các làn tác nhân
+    \draw[swimlane] (0,0) rectangle (5,-14.54);
+    \node[swimhead] at (2.5,-0.4) {Quản lý CN};
+    \draw[swimlane] (5,0) rectangle (10,-14.54);
+    \node[swimhead] at (7.5,-0.4) {Hệ thống};
+    \draw[swimlane] (10,0) rectangle (15,-14.54);
+    \node[swimhead] at (12.5,-0.4) {Nhân viên};
+    \draw[gray] (0,-0.8) -- (15,-0.8);
+    % Các bước
+    \node[swimstart] (s) at (2.5,-1.18) {};
+    \node[swimact] (chon) at (2.5,-2.06) {Chọn kỳ lương, khởi chạy tính lương};
+    \node[swimact] (cb) at (7.5,-3.53) {Tính lương cơ bản theo mức lương hiệu lực};
+    \node[swimact] (lay) at (7.5,-5.2) {Lấy lịch PT Đã hoàn thành của HLV trong kỳ};
+    \node[swimact] (tra) at (7.5,-6.87) {Tra CN công tác vào ngày dạy, đối chiếu CN của lịch};
+    \node[swimdec] (khop) at (7.5,-8.32) {Khớp CN?};
+    \node[swimact] (sl) at (2.5,-8.32) {Xử lý sai lệch};
+    \node[swimact] (hh) at (7.5,-9.57) {Tính hoa hồng theo CN, lập bảng lương};
+    \node[swimact] (chot) at (2.5,-10.84) {Kiểm tra và chốt bảng lương};
+    \node[swimact] (gui) at (7.5,-12.11) {Lưu bảng lương, gửi phiếu lương};
+    \node[swimact] (nhan) at (12.5,-13.24) {Nhận phiếu lương};
+    \node[swimend] (e) at (12.5,-14.08) {};
+    % Mũi tên
+    \draw[swimflow] (s.south) -- (chon.north);
+    \draw[swimflow] (chon.east) -| (cb.north);
+    \draw[swimflow] (cb.south) -- (lay.north);
+    \draw[swimflow] (lay.south) -- (tra.north);
+    \draw[swimflow] (tra.south) -- (khop.north);
+    \draw[swimflow] (khop.west) -- node[swimlbl, pos=0.3, above] {Không} (sl.east);
+    \draw[swimflow] (sl.west) -- (0.2,-8.32) -- (0.2,-6.87) -- (tra.west);
+    \draw[swimflow] (khop.south) -- node[swimlbl, right] {Có} (hh.north);
+    \draw[swimflow] (hh.south) |- (chot.east);
+    \draw[swimflow] (chot.south) |- (gui.west);
+    \draw[swimflow] (gui.east) -| (nhan.north);
+    \draw[swimflow] (nhan.south) -- (e.north);
+  \end{tikzpicture}%
+  \caption{Sơ đồ swimlane QT10 -- Tính lương và hoa hồng}
+  \label{fig:QT10-luong-hoa-hong}
+\end{figure}
+
+\paragraph{Luồng chính}
+
+\begin{enumerate}
+  \item Quản lý CN chọn kỳ lương và khởi chạy tính lương.
+  \item Hệ thống tính lương cơ bản theo mức lương có hiệu lực trong kỳ; nếu đổi lương giữa kỳ thì chia theo số ngày hiệu lực (giả định).
+  \item Hệ thống lấy các lịch PT ``Đã hoàn thành'' của HLV trong kỳ.
+  \item Với mỗi buổi, hệ thống tra lịch sử công tác để xác định CN của HLV vào ngày dạy và đối chiếu với CN của lịch.
+  \item Hệ thống tính hoa hồng theo số buổi và đơn giá của từng CN, sau đó lập bảng lương.
+  \item Quản lý kiểm tra, xử lý sai lệch nếu có và chốt bảng lương. Không có bước duyệt của BGĐ.
+  \item Hệ thống gửi phiếu lương cho NV.
+\end{enumerate}
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item CN của lịch không khớp CN công tác của HLV vào ngày dạy: quản lý xử lý sai lệch trước khi chốt.
+  \item Sai sót phát hiện sau khi chốt: ghi khoản điều chỉnh vào kỳ sau.
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R10-1: Mỗi NV có tối đa một bảng lương cho mỗi kỳ lương.
+  \item R10-2: Bảng lương HLV có thể có nhiều dòng hoa hồng, mỗi dòng ứng với một CN.
+  \item R10-3: Mỗi CN có đơn giá hoa hồng cho mỗi buổi PT (giả định).
+  \item R10-4: Chỉ buổi PT ``Đã hoàn thành'' được tính hoa hồng.
+  \item R10-5: Mỗi buổi hoàn thành được tính hoa hồng đúng một lần.
+  \item R10-6: CN tính hoa hồng là CN công tác của HLV vào ngày dạy.
+  \item R10-7: Hoa hồng bằng số buổi nhân đơn giá của CN tương ứng.
+  \item R10-8: Khi đổi lương giữa kỳ, lương cơ bản được chia theo số ngày hiệu lực của từng mức (giả định).
+  \item R10-9: Bảng lương đã chốt không được sửa.
+  \item R10-10: Sai sót sau khi chốt được điều chỉnh vào kỳ sau.
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Lịch hẹn PT; lịch sử công tác; lịch sử lương; đơn giá hoa hồng theo CN; bảng lương; chi tiết hoa hồng.
+
+\FloatBarrier
+
+% ============================================================
+\subsection{QT11 -- Tổng hợp dữ liệu \& báo cáo thống kê}
+% ============================================================
+
+Quản lý CN xem báo cáo của CN mình, BGĐ xem báo cáo toàn hệ thống và lễ tân xem danh sách HV cần chăm sóc. Báo cáo phải xử lý được dữ liệu check-in và lịch sử tập luyện tăng theo thời gian.
+
+\begin{longtable}{@{}P{\dimexpr0.22\linewidth-2\tabcolsep\relax}P{\dimexpr0.78\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & Quản lý CN, BGĐ, Lễ tân, Hệ thống \\
+\midrule
+\textbf{Kích hoạt} & Người dùng mở báo cáo \\
+\midrule
+\textbf{Tiền điều kiện} & Người dùng đã đăng nhập và có quyền xem báo cáo tương ứng \\
+\midrule
+\textbf{Kết quả} & Hệ thống hiển thị bảng, biểu đồ và hỗ trợ xuất báo cáo \\
+\bottomrule
+\end{longtable}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\small, swimact/.append style={text width=4cm}, swimhead/.append style={text width=4.6cm}]
+    % Các làn tác nhân
+    \draw[swimlane] (0,0) rectangle (5,-10.06);
+    \node[swimhead] at (2.5,-0.4) {Người xem báo cáo};
+    \draw[swimlane] (5,0) rectangle (10,-10.06);
+    \node[swimhead] at (7.5,-0.4) {Hệ thống};
+    \draw[gray] (0,-0.8) -- (10,-0.8);
+    % Các bước
+    \node[swimstart] (s) at (2.5,-1.18) {};
+    \node[swimact] (chon) at (2.5,-2.06) {Chọn loại báo cáo, kỳ và CN};
+    \node[swimact] (quyen) at (7.5,-3.33) {Kiểm tra quyền truy cập};
+    \node[swimdec] (co) at (7.5,-4.61) {Có quyền?};
+    \node[swimact] (tc) at (2.5,-4.61) {Nhận thông báo không có quyền};
+    \node[swimend] (e2) at (2.5,-5.59) {};
+    \node[swimact] (th) at (7.5,-6.96) {Tổng hợp dữ liệu hóa đơn, tồn kho, check-in, lịch PT, nhân sự, lương};
+    \node[swimact] (xem) at (2.5,-8.63) {Xem bảng, biểu đồ; xuất báo cáo nếu cần};
+    \node[swimend] (e1) at (2.5,-9.6) {};
+    % Mũi tên
+    \draw[swimflow] (s.south) -- (chon.north);
+    \draw[swimflow] (chon.east) -| (quyen.north);
+    \draw[swimflow] (quyen.south) -- (co.north);
+    \draw[swimflow] (co.west) -- node[swimlbl, pos=0.3, above] {Không} (tc.east);
+    \draw[swimflow] (tc.south) -- (e2.north);
+    \draw[swimflow] (co.south) -- node[swimlbl, right] {Có} (th.north);
+    \draw[swimflow] (th.south) |- (xem.east);
+    \draw[swimflow] (xem.south) -- (e1.north);
+  \end{tikzpicture}%
+  \caption{Sơ đồ swimlane QT11 -- Tổng hợp dữ liệu và báo cáo}
+  \label{fig:QT11-tong-hop-bao-cao}
+\end{figure}
+
+\paragraph{Luồng chính}
+
+\begin{enumerate}
+  \item Người dùng chọn loại báo cáo, kỳ và CN.
+  \item Hệ thống kiểm tra quyền truy cập.
+  \item Hệ thống tổng hợp dữ liệu từ hóa đơn, tồn kho, check-in, lịch PT, đánh giá, nhân sự và bảng lương.
+  \item Hệ thống hiển thị báo cáo; người dùng có thể xuất báo cáo.
+\end{enumerate}
+
+\paragraph{Danh mục báo cáo}
+
+\begin{itemize}
+  \item Cấp CN: doanh thu; số lượt check-in và tỷ lệ lấp đầy theo khung giờ; gói và sản phẩm bán chạy; tồn kho; lịch sử tập và lịch PT của HV; hiệu suất HLV; HV cần chăm sóc.
+  \item Cấp công ty: doanh thu toàn hệ thống và theo CN; gói có doanh thu cao; phân bổ hạng HV; nhân sự, lương và hoa hồng.
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R11-1: Quản lý CN chỉ xem số liệu của CN mình.
+  \item R11-2: BGĐ được xem số liệu của mọi CN.
+  \item R11-3: Doanh thu chỉ tính hóa đơn ``Đã thanh toán''.
+  \item R11-4: Doanh thu được ghi nhận theo ngày thanh toán và CN lập hóa đơn.
+  \item R11-5: Số liệu báo cáo được tính đến thời điểm xem.
+  \item R11-6: Mỗi lượt check-in được tính vào khung giờ chứa thời điểm vào.
+  \item R11-7: Tại đầu mỗi khung giờ, tỷ lệ lấp đầy của CN bằng số HV đã check-in và chưa check-out tại thời điểm đó chia cho sức chứa CN, nhân 100\%.
+  \item R11-8: HV ``sắp hết hạn'' có gói có thời hạn hết hạn trong 7 ngày tới (giả định).
+  \item R11-9: HV ``lâu chưa quay lại'' không check-in trong 30 ngày gần nhất (giả định).
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Hóa đơn và chi tiết; gói HV; hội viên; tồn kho; lượt check-in; lịch PT và đánh giá; lịch sử công tác; bảng lương và chi tiết hoa hồng; chi nhánh và sức chứa.
+
+\FloatBarrier
+
+% ============================================================
+\subsection{Giả định nghiệp vụ}
+% ============================================================
+
+\begin{longtable}{@{}P{\dimexpr0.39\linewidth-2\tabcolsep\relax}P{\dimexpr0.49\linewidth-2\tabcolsep\relax}P{\dimexpr0.12\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Nội dung} & \textbf{Giá trị đề xuất} & \textbf{Dùng ở} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Nội dung} & \textbf{Giá trị đề xuất} & \textbf{Dùng ở} \\
+\midrule
+\endhead
+\midrule
+\endfoot
+\bottomrule
+\endlastfoot
+Ngưỡng hạng theo chi tiêu năm & Gold từ 20 triệu, Platinum từ 50 triệu đồng & R04-6 \\
+Kỳ tính chi tiêu và điểm & Năm dương lịch, từ 1/1 đến hết 31/12 & R04-9, R04-10 \\
+Điểm và hạng đầu năm & Điểm bằng 0; hạng Silver & R04-11, R04-13 \\
+Dùng điểm loyalty & Chỉ tích lũy, chưa quy đổi thành tiền & R04-15 \\
+Ưu đãi theo hạng & Silver 0\%, Gold 5\%, Platinum 10\% & R03-15 \\
+Vé Spa lẻ & Một lượt, không có hạn sử dụng & R01-9 \\
+Tuổi tối thiểu khi đăng ký & 16 tuổi & R02-10 \\
+Thanh toán & Tiền mặt hoặc thanh toán mô phỏng & R03-16 \\
+Khung giờ PT & 60 phút, bắt đầu ở giờ tròn & R07-7 \\
+Thời hạn đặt lịch PT & Trước ít nhất 2 giờ, tối đa 14 ngày & R07-9 \\
+Hủy lịch PT & Không trừ buổi & R07-15 \\
+Hạn đánh giá HLV & 7 ngày sau buổi tập & R08-10 \\
+Đổi lương giữa kỳ & Chia theo số ngày hiệu lực & R10-8 \\
+Danh sách chăm sóc HV & Gói có thời hạn hết hạn trong 7 ngày; 30 ngày chưa check-in & R11-8, R11-9 \\
+\end{longtable}

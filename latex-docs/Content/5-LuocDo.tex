@@ -1,0 +1,221 @@
+% !TeX root = ../main.tex
+\section{Lược đồ quan hệ và các ràng buộc}
+\subsection{Các ràng buộc toàn vẹn dữ liệu}
+\paragraph{Chi nhánh và danh mục}
+\begin{itemize}
+\item Giờ mở cửa phải sớm hơn giờ đóng cửa; sức chứa phải lớn hơn 0. Trạng thái chi nhánh thuộc \{Mở cửa, Tạm đóng\}.
+\item Chi nhánh Mở cửa phải có ít nhất một dịch vụ, một cửa kiểm soát và đúng một quản lý. Trước khi Tạm đóng, phải xử lý các lịch PT Đã đặt tại chi nhánh và điều chuyển nhân viên; vẫn cho phép check-out.
+\item Dịch vụ và tiện ích của chi nhánh có hiệu lực khi quan hệ tương ứng tồn tại; gỡ dịch vụ đang có hội viên sử dụng phải cảnh báo.
+\item Giá gói và sản phẩm lớn hơn 0, dùng chung toàn hệ thống; trạng thái bán thuộc \{Đang bán, Ngừng bán\}. Gói có thời hạn nhận thời hạn 3, 6 hoặc 12 tháng; gói PT có thời hạn và số buổi lớn hơn 0. Vé Spa lẻ có một lượt sử dụng và không có ngày hết hạn.
+\end{itemize}
+\paragraph{Hội viên và gói sở hữu}
+\begin{itemize}
+\item Số điện thoại, email, CCCD và mã thẻ/QR của hội viên phải khác NULL và duy nhất trên toàn hệ thống. Giới tính thuộc \{Nam, Nữ, Khác\}; hội viên đủ 16 tuổi tại ngày đăng ký.
+\item Gói sở hữu tham chiếu trực tiếp hội viên và mã gói; chỉ được cấp sau khi thanh toán thành công. Không lưu tham chiếu từ gói sở hữu đến dòng hóa đơn.
+\item Ngày hết hạn của gói thời hạn và gói PT được tính từ ngày bắt đầu và thời hạn của loại gói. Hai gói thời hạn cùng dịch vụ của một hội viên không được chồng lấn hiệu lực.
+\item Số buổi còn lại là NULL đối với gói thời hạn, nằm trong khoảng từ 0 đến số buổi ban đầu đối với gói PT, và thuộc \{0,1\} đối với vé Spa.
+\end{itemize}
+\paragraph{Hóa đơn và thanh toán}
+\begin{itemize}
+\item Mỗi hóa đơn có ít nhất một dòng; mỗi dòng là dòng gói hoặc dòng sản phẩm, không đồng thời là cả hai. Số lượng và đơn giá dòng lớn hơn 0; giảm giá không âm và không vượt tổng tiền trước giảm giá. Tổng tiền phải trả bằng tổng số lượng nhân đơn giá từng dòng, sau khi trừ giảm giá.
+\item Hóa đơn ghi hạng áp dụng khi được lập. Giá bán hiện hành được chụp vào dòng hóa đơn khi thanh toán; nếu giá đổi trong lúc chờ thanh toán, phải báo giá mới. Hóa đơn đã thanh toán và các dòng của nó không được sửa hoặc xóa.
+\item Chỉ bán gói hoặc sản phẩm Đang bán; chi nhánh bán gói phải cung cấp dịch vụ tương ứng. Khi thanh toán hóa đơn sản phẩm, kiểm tra đủ tồn và trừ tồn đúng một lần, không để tồn âm.
+\item Một hóa đơn có thể có nhiều lần thử thanh toán nhưng nhiều nhất một lần Thành công. Chỉ lần thành công với số tiền đủ mới chuyển hóa đơn sang Đã thanh toán và ghi thời điểm thanh toán.
+\end{itemize}
+\paragraph{Điểm tích lũy và hạng hội viên}
+\begin{itemize}
+\item Mỗi hóa đơn Đã thanh toán được cộng điểm nhiều nhất một lần. Điểm cộng bằng phần nguyên của số tiền thực trả chia cho 100.000 đồng.
+\item Điểm và chi tiêu được tổng hợp riêng theo năm của thời điểm thanh toán; điểm không chuyển sang năm sau. Điểm và chi tiêu năm không âm.
+\item Hạng hiện tại được suy từ chi tiêu năm và các ngưỡng hạng; không lưu hạng hiện tại hoặc lịch sử đổi hạng. Ngưỡng Silver bằng 0 và nhỏ hơn ngưỡng Gold, Platinum; ngưỡng đã dùng cho giao dịch không được đổi hồi tố.
+\end{itemize}
+\paragraph{Tồn kho và check-in}
+\begin{itemize}
+\item Mỗi cặp chi nhánh--sản phẩm có đúng một dòng tồn kho. Khi thêm chi nhánh hoặc sản phẩm, khởi tạo các cặp mới bằng 0. Mỗi phiếu nhập có ít nhất một dòng; số lượng và đơn giá nhập lớn hơn 0; cộng tồn đúng một lần. Tồn kho không âm.
+\item Cửa vào chỉ chấp nhận hội viên khi chi nhánh Mở cửa, đang trong giờ hoạt động, chưa đầy và hội viên có ít nhất một gói đủ điều kiện. Không yêu cầu chi nhánh cung cấp chính dịch vụ của gói dùng để qua cổng.
+\item Mỗi hội viên có tối đa một lượt check-in chưa check-out trên toàn hệ thống. Cửa vào và cửa ra thuộc cùng chi nhánh của lượt check-in; giờ ra không trước giờ vào.
+\item Quét cổng không trừ lượt Spa. Mỗi vé Spa lẻ được ghi nhận sử dụng tối đa một lần và khi đó trừ đúng một lượt.
+\end{itemize}
+\paragraph{Lịch hẹn PT và đánh giá}
+\begin{itemize}
+\item Lịch PT dùng gói PT thuộc hội viên và còn hiệu lực vào ngày dạy. Số lịch Đã đặt chưa diễn ra không vượt số buổi còn lại của gói.
+\item Mỗi buổi kéo dài 60 phút, bắt đầu vào giờ tròn. Chi nhánh tổ chức phải Mở cửa, cung cấp dịch vụ PT và hoạt động trong toàn bộ thời gian buổi dạy.
+\item HLV phải có phân công vị trí HLV tại một chi nhánh vào ngày dạy, nhưng được dạy tại chi nhánh khác. Các lịch khác Hủy của cùng HLV hoặc cùng hội viên không được trùng ngày, giờ trên toàn hệ thống.
+\item Chỉ chuyển lịch sang Đã hoàn thành khi lượt check-in của hội viên tại chi nhánh tổ chức bao phủ đủ 60 phút buổi dạy. Khi hoàn thành, trừ đúng một buổi của gói PT; không yêu cầu xác nhận hoàn thành của HLV và hội viên.
+\item Chỉ lịch Đã hoàn thành mới được đánh giá trong vòng 7 ngày; mỗi lịch có tối đa một đánh giá, điểm nguyên từ 1 đến 5. Điểm trung bình lưu ở HLV phải được cập nhật hoặc đối soát khi thêm, sửa, xóa đánh giá.
+\end{itemize}
+\paragraph{Nhân sự, lương và hoa hồng}
+\begin{itemize}
+\item Các giai đoạn công tác của cùng nhân viên không chồng lấn; ngày bắt đầu không sau ngày kết thúc nếu có ngày kết thúc. Mức lương cơ bản lớn hơn 0; cùng nhân viên không có hai mức lương bắt đầu hiệu lực trong cùng một ngày.
+\item Mỗi tháng có một đơn giá hoa hồng áp dụng chung cho mọi chi nhánh, không âm. Mỗi lịch PT Đã hoàn thành được đếm đúng một lần theo tháng của ngày dạy; hoa hồng HLV bằng số buổi hoàn thành nhân đơn giá tháng, không phân theo chi nhánh tổ chức.
+\item Lương cơ bản được cộng theo từng ngày có phân công: mức lương tháng hiệu lực tại ngày đó chia cho số ngày của tháng. Chi nhánh công tác tại ngày có phân công muộn nhất trong tháng chịu toàn bộ lương cơ bản và hoa hồng của nhân viên, kể cả các buổi PT dạy ở chi nhánh khác.
+\item Không sửa hồi tố lịch PT đã hoàn thành, phân công hoặc mức lương của tháng đã qua; không sửa đơn giá hoa hồng của tháng đã có buổi PT hoàn thành. Lương được tính khi tra cứu; mô hình không lưu bảng lương hoặc chứng từ đã chi trả.
+\end{itemize}
+\subsection{Quản lý chi nhánh và dịch vụ}
+\begin{enumerate}[leftmargin=*,itemsep=1ex]
+
+\item {\sloppy\texttt{BRANCH(\underline{branch\_id}, name, street, ward, city, open\_time, close\_time, capacity, status)}\par}
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{BRANCH\_PHONE(\underline{branch\_id}, \underline{phone})}\par}
+Khóa ngoại:\par
+FK: BRANCH\_PHONE[branch\_id] $\subseteq$ BRANCH[branch\_id]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{BRANCH\_SERVICE(\underline{branch\_id}, \underline{service\_id})}\par}
+Khóa ngoại:\par
+FK$_{1}$: BRANCH\_SERVICE[branch\_id] $\subseteq$ BRANCH[branch\_id]\par
+FK$_{2}$: BRANCH\_SERVICE[service\_id] $\subseteq$ SERVICE[service\_id]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{AMENITY(\underline{amenity\_id}, name, description)}\par}
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{BRANCH\_AMENITY(\underline{branch\_id}, \underline{amenity\_id}, quantity)}\par}
+Khóa ngoại:\par
+FK$_{1}$: BRANCH\_AMENITY[branch\_id] $\subseteq$ BRANCH[branch\_id]\par
+FK$_{2}$: BRANCH\_AMENITY[amenity\_id] $\subseteq$ AMENITY[amenity\_id]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{ACCESS\_GATE(\underline{branch\_id}, \underline{gate\_no})}\par}
+Khóa ngoại:\par
+FK: ACCESS\_GATE[branch\_id] $\subseteq$ BRANCH[branch\_id]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{SERVICE(\underline{service\_id}, name, description)}\par}
+Phụ thuộc hàm và khóa ứng viên:\par
+name $\rightarrow$ service\_id; vế trái UNIQUE, NOT NULL.\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{SERVICE\_PLAN(\underline{plan\_code}, service\_id, name, price, status)}\par}
+Khóa ngoại:\par
+FK: SERVICE\_PLAN[service\_id] $\subseteq$ SERVICE[service\_id]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{TERM\_PLAN(\underline{plan\_code}, duration\_months)}\par}
+Khóa ngoại:\par
+FK: TERM\_PLAN[plan\_code] $\subseteq$ SERVICE\_PLAN[plan\_code]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{PT\_PLAN(\underline{plan\_code}, duration\_months, session\_count)}\par}
+Khóa ngoại:\par
+FK: PT\_PLAN[plan\_code] $\subseteq$ SERVICE\_PLAN[plan\_code]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{SPA\_TICKET(\underline{plan\_code})}\par}
+Khóa ngoại:\par
+FK: SPA\_TICKET[plan\_code] $\subseteq$ SERVICE\_PLAN[plan\_code]\par
+$\rightarrow$ BCNF\par
+\end{enumerate}
+\subsection{Quản lý hội viên và khách hàng thân thiết}
+\begin{enumerate}[leftmargin=*,itemsep=1ex]
+
+\item {\sloppy\texttt{MEMBER(\underline{member\_id}, full\_name, phone, email, national\_id, gender, dob, reg\_date, card\_code)}\par}
+Phụ thuộc hàm và khóa ứng viên:\par
+phone $\rightarrow$ member\_id; vế trái UNIQUE, NOT NULL.\par
+email $\rightarrow$ member\_id; vế trái UNIQUE, NOT NULL.\par
+national\_id $\rightarrow$ member\_id; vế trái UNIQUE, NOT NULL.\par
+card\_code $\rightarrow$ member\_id; vế trái UNIQUE, NOT NULL.\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{MEMBER\_PLAN(\underline{member\_plan\_id}, member\_id, plan\_code, start\_date, remaining\_sessions, status)}\par}
+Khóa ngoại:\par
+FK$_{1}$: MEMBER\_PLAN[member\_id] $\subseteq$ MEMBER[member\_id]\par
+FK$_{2}$: MEMBER\_PLAN[plan\_code] $\subseteq$ SERVICE\_PLAN[plan\_code]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{TIER(\underline{tier\_id}, tier\_name, min\_annual\_spend, discount\_pct)}\par}
+Phụ thuộc hàm và khóa ứng viên:\par
+tier\_name $\rightarrow$ tier\_id; vế trái UNIQUE, NOT NULL.\par
+min\_annual\_spend $\rightarrow$ tier\_id; vế trái UNIQUE, NOT NULL.\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{MEMBER\_YEAR\_STAT(\underline{member\_id}, \underline{year}, points, spending)}\par}
+Khóa ngoại:\par
+FK: MEMBER\_YEAR\_STAT[member\_id] $\subseteq$ MEMBER[member\_id]\par
+$\rightarrow$ BCNF\par
+\end{enumerate}
+\subsection{Quản lý bán hàng và tồn kho}
+\begin{enumerate}[leftmargin=*,itemsep=1ex]
+
+\item {\sloppy\texttt{INVOICE(\underline{invoice\_id}, member\_id, branch\_id, staff\_id, applied\_tier\_id, created\_at, status, payment\_method, discount, paid\_at)}\par}
+Khóa ngoại:\par
+FK$_{1}$: INVOICE[member\_id] $\subseteq$ MEMBER[member\_id]\par
+FK$_{2}$: INVOICE[branch\_id] $\subseteq$ BRANCH[branch\_id]\par
+FK$_{3}$: INVOICE[staff\_id] $\subseteq$ STAFF[staff\_id]\par
+FK$_{4}$: INVOICE[applied\_tier\_id] $\subseteq$ TIER[tier\_id]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{PAYMENT\_TXN(\underline{txn\_id}, invoice\_id, amount, result, txn\_time)}\par}
+Khóa ngoại:\par
+FK: PAYMENT\_TXN[invoice\_id] $\subseteq$ INVOICE[invoice\_id]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{INVOICE\_LINE(\underline{invoice\_id}, \underline{line\_no}, quantity, unit\_price, invoice\_line\_type)}\par}
+Khóa ngoại:\par
+FK: INVOICE\_LINE[invoice\_id] $\subseteq$ INVOICE[invoice\_id]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{PLAN\_LINE(\underline{invoice\_id}, \underline{line\_no}, plan\_code)}\par}
+Khóa ngoại:\par
+FK$_{1}$: PLAN\_LINE[invoice\_id, line\_no] $\subseteq$ INVOICE\_LINE[invoice\_id, line\_no]\par
+FK$_{2}$: PLAN\_LINE[plan\_code] $\subseteq$ SERVICE\_PLAN[plan\_code]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{PRODUCT\_LINE(\underline{invoice\_id}, \underline{line\_no}, product\_id)}\par}
+Khóa ngoại:\par
+FK$_{1}$: PRODUCT\_LINE[invoice\_id, line\_no] $\subseteq$ INVOICE\_LINE[invoice\_id, line\_no]\par
+FK$_{2}$: PRODUCT\_LINE[product\_id] $\subseteq$ PRODUCT[product\_id]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{POINT\_TRANSACTION(\underline{txn\_id}, invoice\_id, points, created\_at)}\par}
+Khóa ngoại:\par
+FK: POINT\_TRANSACTION[invoice\_id] $\subseteq$ INVOICE[invoice\_id]\par
+Phụ thuộc hàm và khóa ứng viên:\par
+invoice\_id $\rightarrow$ txn\_id; vế trái UNIQUE, NOT NULL.\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{PRODUCT(\underline{product\_id}, name, category, price, status)}\par}
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{STOCK(\underline{branch\_id}, \underline{product\_id}, quantity)}\par}
+Khóa ngoại:\par
+FK$_{1}$: STOCK[branch\_id] $\subseteq$ BRANCH[branch\_id]\par
+FK$_{2}$: STOCK[product\_id] $\subseteq$ PRODUCT[product\_id]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{STOCK\_RECEIPT(\underline{receipt\_id}, branch\_id, staff\_id, received\_at)}\par}
+Khóa ngoại:\par
+FK$_{1}$: STOCK\_RECEIPT[branch\_id] $\subseteq$ BRANCH[branch\_id]\par
+FK$_{2}$: STOCK\_RECEIPT[staff\_id] $\subseteq$ STAFF[staff\_id]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{STOCK\_RECEIPT\_LINE(\underline{receipt\_id}, \underline{line\_no}, product\_id, quantity, import\_price)}\par}
+Khóa ngoại:\par
+FK$_{1}$: STOCK\_RECEIPT\_LINE[receipt\_id] $\subseteq$ STOCK\_RECEIPT[receipt\_id]\par
+FK$_{2}$: STOCK\_RECEIPT\_LINE[product\_id] $\subseteq$ PRODUCT[product\_id]\par
+$\rightarrow$ BCNF\par
+\end{enumerate}
+\subsection{Sử dụng dịch vụ}
+\begin{enumerate}[leftmargin=*,itemsep=1ex]
+
+\item {\sloppy\texttt{CHECKIN(\underline{checkin\_id}, member\_id, branch\_id, entry\_gate\_no, check\_in\_time, exit\_gate\_no, check\_out\_time)}\par}
+Khóa ngoại:\par
+FK$_{1}$: CHECKIN[member\_id] $\subseteq$ MEMBER[member\_id]\par
+FK$_{2}$: CHECKIN[branch\_id, entry\_gate\_no] $\subseteq$ ACCESS\_GATE[branch\_id, gate\_no]\par
+FK$_{3}$: CHECKIN[branch\_id, exit\_gate\_no] $\subseteq$ ACCESS\_GATE[branch\_id, gate\_no]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{SPA\_USAGE(\underline{member\_plan\_id}, used\_at)}\par}
+Khóa ngoại:\par
+FK: SPA\_USAGE[member\_plan\_id] $\subseteq$ MEMBER\_PLAN[member\_plan\_id]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{PT\_APPOINTMENT(\underline{appointment\_id}, member\_plan\_id, trainer\_id, branch\_id, appt\_date, start\_time, status, completed\_at)}\par}
+Khóa ngoại:\par
+FK$_{1}$: PT\_APPOINTMENT[member\_plan\_id] $\subseteq$ MEMBER\_PLAN[member\_plan\_id]\par
+FK$_{2}$: PT\_APPOINTMENT[trainer\_id] $\subseteq$ TRAINER[staff\_id]\par
+FK$_{3}$: PT\_APPOINTMENT[branch\_id] $\subseteq$ BRANCH[branch\_id]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{TRAINER\_REVIEW(\underline{appointment\_id}, rating, comment, reviewed\_at)}\par}
+Khóa ngoại:\par
+FK: TRAINER\_REVIEW[appointment\_id] $\subseteq$ PT\_APPOINTMENT[appointment\_id]\par
+$\rightarrow$ BCNF\par
+\end{enumerate}
+\subsection{Quản lý nhân sự và tiền lương}
+\begin{enumerate}[leftmargin=*,itemsep=1ex]
+
+\item {\sloppy\texttt{STAFF(\underline{staff\_id}, full\_name, phone)}\par}
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{TRAINER(\underline{staff\_id}, avg\_rating)}\par}
+Khóa ngoại:\par
+FK: TRAINER[staff\_id] $\subseteq$ STAFF[staff\_id]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{WORK\_ASSIGNMENT(\underline{staff\_id}, \underline{start\_date}, branch\_id, end\_date, position)}\par}
+Khóa ngoại:\par
+FK$_{1}$: WORK\_ASSIGNMENT[staff\_id] $\subseteq$ STAFF[staff\_id]\par
+FK$_{2}$: WORK\_ASSIGNMENT[branch\_id] $\subseteq$ BRANCH[branch\_id]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{SALARY\_HISTORY(\underline{staff\_id}, \underline{effective\_date}, base\_salary)}\par}
+Khóa ngoại:\par
+FK: SALARY\_HISTORY[staff\_id] $\subseteq$ STAFF[staff\_id]\par
+$\rightarrow$ BCNF\par
+\item {\sloppy\texttt{COMMISSION\_RATE(\underline{year}, \underline{month}, rate)}\par}
+$\rightarrow$ BCNF\par
+
+\end{enumerate}

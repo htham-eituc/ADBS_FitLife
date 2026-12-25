@@ -1,0 +1,949 @@
+% !TeX root = ../main.tex
+% Cho phép sơ đồ nằm chung trang với chữ, tránh trang chỉ có nửa hình
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+% Sơ đồ của quy trình nào phải hiện ra trước khi sang quy trình kế tiếp
+\makeatletter
+\providecommand{\FloatBarrier}{\par\ifx\@deferlist\@empty\else\clearpage\fi}
+\makeatother
+
+\section{Quy trình nghiệp vụ}
+
+Phần này mô tả 11 quy trình nghiệp vụ của FitLife Hub. Mỗi quy trình gồm tác nhân, luồng xử lý, ngoại lệ, quy tắc nghiệp vụ, dữ liệu sử dụng và một sơ đồ swimlane.
+
+\subsection{Tổng quan hệ thống}
+
+FitLife Hub có 12 chi nhánh; mỗi chi nhánh cung cấp phòng tập (Gym/Yoga/GroupX), HLV cá nhân (PT 1-1), Spa/Sauna và cửa hàng thực phẩm bổ sung, phụ kiện. Hội viên đăng ký một lần và dùng gói tại bất kỳ chi nhánh nào có dịch vụ tương ứng.
+
+Viết tắt: HV -- hội viên, HLV -- huấn luyện viên cá nhân, CN -- chi nhánh, NV -- nhân viên, BGĐ -- Ban giám đốc.
+
+Hình~\ref{fig:00-lien-ket-quy-trinh} cho thấy quan hệ giữa các quy trình. QT03 tạo ra gói và hóa đơn, sau đó check-in (QT06), lịch PT (QT07), điểm (QT04) và tồn kho (QT05) dùng lại các dữ liệu này. QT09 cung cấp lịch sử công tác cho việc đặt lịch PT và tính hoa hồng.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{Assets/QuyTrinhImg/00-lien-ket-quy-trinh}
+  \caption{Liên kết giữa 11 quy trình nghiệp vụ}
+  \label{fig:00-lien-ket-quy-trinh}
+\end{figure}
+
+\begin{longtable}{@{}P{\dimexpr0.285\linewidth-2\tabcolsep\relax}P{\dimexpr0.488\linewidth-2\tabcolsep\relax}P{\dimexpr0.228\linewidth-2\tabcolsep\relax}@{}}
+\multicolumn{3}{@{}l}{\textbf{Tác nhân}} \\[1ex]
+\toprule
+\textbf{Tác nhân} & \textbf{Vai trò} & \textbf{Quy trình} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Tác nhân} & \textbf{Vai trò} & \textbf{Quy trình} \\
+\midrule
+\endhead
+\midrule
+\endfoot
+\bottomrule
+\endlastfoot
+Hội viên & Đăng ký, mua gói, check-in, đặt lịch, đánh giá HLV, nhận thông báo hạng & QT02, QT03, QT04, QT06, QT07, QT08 \\
+Khách vãng lai & Mua sản phẩm bán lẻ, không cần hồ sơ hội viên & QT03 \\
+Lễ tân & Tạo hồ sơ HV, bán gói, xử lý ngoại lệ check-in, đặt/hủy/đổi lịch PT hộ HV, xác nhận buổi tập thay HV, xem danh sách chăm sóc HV & QT02, QT03, QT06, QT07, QT08, QT09, QT11 \\
+Nhân viên bán hàng & Bán sản phẩm, thu tiền, kiểm kê kho & QT03, QT05 \\
+HLV (PT) & Nhận lịch, xác nhận buổi tập, hưởng hoa hồng & QT07, QT08, QT10 \\
+Quản lý chi nhánh & Đề xuất thay đổi danh mục, khóa/mở khóa hồ sơ HV, duyệt hủy hóa đơn, xác nhận nhập kho, duyệt kiểm kê, đề xuất điều chuyển, đối soát lương, xem báo cáo CN & QT01, QT02, QT03, QT05, QT09, QT10, QT11 \\
+BGĐ (kèm bộ phận Nhân sự -- Kế toán) & Duyệt danh mục, đặt ngưỡng hạng, duyệt điều chuyển và lương, xem báo cáo toàn hệ thống & QT01, QT04, QT09, QT10, QT11 \\
+Nhà cung cấp & Giao hàng kèm phiếu giao cho chi nhánh & QT05 \\
+Cửa kiểm soát (thiết bị) & Đọc thẻ/QR, mở hoặc giữ khóa cửa & QT06 \\
+Cổng thanh toán (VNPay, ngân hàng) & Xác nhận giao dịch VNPay và thẻ & QT03 \\
+Hệ thống (tác vụ tự động) & Xác thực check-in, tích điểm -- xét hạng, đóng lượt quên check-out & QT04, QT06 \\
+\end{longtable}
+
+\begin{longtable}{@{}P{\dimexpr0.100\linewidth-2\tabcolsep\relax}P{\dimexpr0.358\linewidth-2\tabcolsep\relax}P{\dimexpr0.428\linewidth-2\tabcolsep\relax}P{\dimexpr0.114\linewidth-2\tabcolsep\relax}@{}}
+\multicolumn{4}{@{}l}{\textbf{Danh sách quy trình}} \\[1ex]
+\toprule
+\textbf{Mã} & \textbf{Quy trình} & \textbf{Kích hoạt} & \textbf{Vấn đề của đề} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Quy trình} & \textbf{Kích hoạt} & \textbf{Vấn đề của đề} \\
+\midrule
+\endhead
+\midrule
+\endfoot
+\bottomrule
+\endlastfoot
+QT01 & Quản lý chi nhánh \& danh mục gói/sản phẩm & Mở chi nhánh, ra gói hoặc sản phẩm mới, đổi giá & --- \\
+QT02 & Đăng ký hội viên & Khách đến quầy lần đầu & --- \\
+QT03 & Bán hàng \& thanh toán hóa đơn & Khách mua gói hoặc sản phẩm & \#4 \\
+QT04 & Tích điểm \& xét hạng hội viên & Hóa đơn thanh toán xong; tác vụ ngày 1 hằng tháng & \#4 \\
+QT05 & Quản lý tồn kho & Nhận hàng, bán hàng, kiểm kê cuối tháng & --- \\
+QT06 & Check-in / Check-out & HV quét thẻ hoặc QR tại cửa & \#1, \#3 \\
+QT07 & Đặt \& hủy lịch hẹn PT & HV chọn HLV và khung giờ & \#2 \\
+QT08 & Thực hiện buổi PT \& đánh giá HLV & Đến giờ hẹn & \#5 \\
+QT09 & Nhân sự \& điều chuyển công tác & Tuyển mới, điều chuyển, đổi lương, nghỉ việc & \#5 \\
+QT10 & Tính lương \& hoa hồng HLV & Chốt kỳ lương hằng tháng & \#5 \\
+QT11 & Tổng hợp dữ liệu \& báo cáo & Quản lý CN, BGĐ hoặc lễ tân mở một báo cáo & \#3 \\
+\end{longtable}
+
+Vấn đề của đề: \#1 nghẽn check-in giờ cao điểm, \#2 trùng lịch PT, \#3 log lớn khiến báo cáo chậm, \#4 tính lại hạng khi thanh toán, \#5 sai chi nhánh khi tính hoa hồng. Phần mô tả quy trình chỉ nêu yêu cầu nghiệp vụ mà từng vấn đề đặt ra; cách giải quyết thuộc phần thiết kế cơ sở dữ liệu.
+
+\paragraph{Cách đọc sơ đồ swimlane}
+
+\begin{itemize}
+  \item Mỗi cột là một tác nhân; bước nằm trong cột của người hoặc hệ thống thực hiện nó.
+  \item Chấm tròn đặc là điểm bắt đầu; vòng tròn có chấm ở giữa là điểm kết thúc.
+  \item Hộp bo góc là một hoạt động; hình thoi là điểm rẽ nhánh, nhãn cạnh mũi tên là điều kiện đi tiếp.
+  \item Hộp tô màu là bước then chốt gắn với vấn đề của đề, được ghi chú ngay dưới sơ đồ.
+\end{itemize}
+
+\FloatBarrier
+
+\subsection{QT01 -- Quản lý chi nhánh \& danh mục gói/sản phẩm}
+
+BGĐ duyệt mọi thay đổi danh mục; chi nhánh chỉ bán gói và sản phẩm đang kinh doanh, có dịch vụ tương ứng tại chi nhánh đó.
+
+\begin{longtable}{@{}P{\dimexpr0.220\linewidth-2\tabcolsep\relax}P{\dimexpr0.780\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & Quản lý chi nhánh (đề xuất), BGĐ (duyệt), Hệ thống \\
+\midrule
+\textbf{Kích hoạt} & Mở chi nhánh mới; đổi giờ hoạt động hoặc dịch vụ; ra gói, sản phẩm mới; đổi giá; ngừng kinh doanh \\
+\midrule
+\textbf{Tiền điều kiện} & Người thao tác có quyền quản trị danh mục \\
+\midrule
+\textbf{Kết quả} & Danh mục mới có hiệu lực ngay cho bán hàng (QT03), check-in (QT06), đặt lịch PT (QT07) \\
+\bottomrule
+\end{longtable}
+
+Hình~\ref{fig:QT01-danh-muc} là sơ đồ swimlane của QT01. Yêu cầu sai dữ liệu được trả về người lập trước khi tới BGĐ; chỉ yêu cầu đã được duyệt mới được lưu và áp dụng cho các chi nhánh.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{Assets/QuyTrinhImg/QT01-danh-muc}
+  \caption{Sơ đồ swimlane QT01 -- Quản lý chi nhánh và danh mục gói, sản phẩm}
+  \label{fig:QT01-danh-muc}
+\end{figure}
+
+\paragraph{Luồng chính}
+
+\begin{enumerate}
+  \item Quản lý CN lập yêu cầu: thêm hoặc sửa chi nhánh, dịch vụ -- tiện ích, cửa kiểm soát, gói dịch vụ, sản phẩm.
+  \item Hệ thống kiểm tra dữ liệu theo R01-4 đến R01-13; dữ liệu sai thì trả về Quản lý CN sửa lại.
+  \item BGĐ xem xét; yêu cầu bị từ chối được trả lại kèm lý do.
+  \item Hệ thống lưu thay đổi kèm thời điểm hiệu lực.
+  \item Với chi nhánh mới, hệ thống ghi thêm danh sách dịch vụ -- tiện ích, các cửa kiểm soát và sức chứa; tồn kho mọi sản phẩm bắt đầu từ 0.
+  \item Quầy bán hàng, cổng check-in và màn hình đặt lịch của các chi nhánh liên quan dùng danh mục mới ngay.
+\end{enumerate}
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item Dữ liệu sai quy tắc: hệ thống từ chối lưu, chỉ ra trường lỗi để sửa lại.
+  \item Ngừng kinh doanh gói hoặc sản phẩm: chuyển trạng thái ``Ngừng bán'', không xóa; gói HV đã mua vẫn dùng đến hết hạn.
+  \item Gỡ dịch vụ khỏi chi nhánh khi còn HV dùng: hệ thống cảnh báo; HV vẫn dùng được ở chi nhánh khác có dịch vụ đó.
+  \item Tạm đóng chi nhánh: chỉ khi không còn lịch PT ``Đã đặt'' tại đây; NV đang công tác phải được điều chuyển trước (QT09).
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R01-1: Mỗi chi nhánh có thể cung cấp nhiều dịch vụ -- tiện ích. Mỗi dịch vụ -- tiện ích có thể có ở nhiều chi nhánh.
+  \item R01-2: Mỗi chi nhánh có ít nhất một cửa kiểm soát. Mỗi cửa kiểm soát thuộc đúng một chi nhánh.
+  \item R01-3: Mỗi cửa kiểm soát dẫn vào đúng một khu vực (Gym, Yoga, GroupX hoặc Spa/Sauna). Mỗi khu vực có thể có nhiều cửa kiểm soát.
+  \item R01-4: Khu vực của một cửa kiểm soát phải là dịch vụ có tại chi nhánh của cửa đó.
+  \item R01-5: Mỗi chi nhánh phải có mã duy nhất, tên, địa chỉ, số điện thoại, giờ mở cửa, giờ đóng cửa và sức chứa.
+  \item R01-6: Giờ mở cửa của chi nhánh phải sớm hơn giờ đóng cửa.
+  \item R01-7: Mỗi gói dịch vụ phải có mã duy nhất, tên, loại (Gym, Yoga, PT 1-1 hoặc Spa), thời hạn và giá.
+  \item R01-8: Gói Gym, Yoga và PT 1-1 có thời hạn 3, 6 hoặc 12 tháng.
+  \item R01-9: Vé Spa lẻ có 1 lượt sử dụng, dùng trong 30 ngày (giả định).
+  \item R01-10: Chỉ gói PT 1-1 có số buổi PT.
+  \item R01-11: Số buổi PT của gói PT 1-1 phải lớn hơn 0.
+  \item R01-12: Mỗi sản phẩm phải có mã duy nhất, tên, loại và giá bán.
+  \item R01-13: Mọi giá trong danh mục (giá gói dịch vụ, giá bán sản phẩm) phải lớn hơn 0.
+  \item R01-14: Chi nhánh, gói dịch vụ và sản phẩm đã phát sinh giao dịch không được xóa.
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Chi nhánh (mã, tên, địa chỉ, SĐT, giờ mở/đóng, sức chứa -- dùng tính tỷ lệ lấp đầy, trạng thái); Dịch vụ -- tiện ích và danh sách có tại từng CN; Cửa kiểm soát (mã, CN, khu vực, trạng thái); Gói dịch vụ (mã, tên, loại, thời hạn, số buổi PT, giá, trạng thái); Sản phẩm (mã, tên, loại, giá bán, trạng thái); Tồn kho theo CN.
+
+\FloatBarrier
+
+\subsection{QT02 -- Đăng ký hội viên}
+
+Mỗi người chỉ có một hồ sơ HV, nhận diện bằng SĐT, email và CCCD không trùng; hồ sơ mới nhận hạng Silver, 0 điểm và một mã thẻ/QR dùng được ở mọi chi nhánh.
+
+\begin{longtable}{@{}P{\dimexpr0.220\linewidth-2\tabcolsep\relax}P{\dimexpr0.780\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & Khách hàng, Lễ tân, Hệ thống, Quản lý CN (khóa/mở khóa hồ sơ) \\
+\midrule
+\textbf{Kích hoạt} & Khách đến quầy lễ tân lần đầu; HV báo mất thẻ; HV vi phạm nội quy cần khóa hồ sơ \\
+\midrule
+\textbf{Tiền điều kiện} & Khách xuất trình CCCD \\
+\midrule
+\textbf{Kết quả} & Hồ sơ HV ở trạng thái ``Hoạt động'', thẻ/QR đã kích hoạt; thường chuyển ngay sang mua gói (QT03) \\
+\bottomrule
+\end{longtable}
+
+Hình~\ref{fig:QT02-dang-ky-hoi-vien} là sơ đồ swimlane của QT02. Hệ thống tìm hồ sơ trước khi cho nhập mới, nên SĐT, email hoặc CCCD đã có sẽ không tạo ra hồ sơ thứ hai.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{Assets/QuyTrinhImg/QT02-dang-ky-hoi-vien}
+  \caption{Sơ đồ swimlane QT02 -- Đăng ký hội viên}
+  \label{fig:QT02-dang-ky-hoi-vien}
+\end{figure}
+
+\paragraph{Luồng chính}
+
+\begin{enumerate}
+  \item Lễ tân nhập SĐT hoặc số CCCD của khách để tìm hồ sơ.
+  \item Hệ thống tìm theo SĐT, CCCD, email. Đã có hồ sơ thì lễ tân cập nhật thông tin thay đổi và chuyển sang QT03.
+  \item Chưa có hồ sơ: lễ tân nhập họ tên, SĐT, email, CCCD, giới tính, ngày sinh.
+  \item Hệ thống kiểm tra trường bắt buộc, định dạng, tuổi và tính duy nhất (R02-4 đến R02-10).
+  \item Hệ thống tạo mã HV; ghi ngày đăng ký, chi nhánh đăng ký, hạng Silver, điểm 0, tổng chi tiêu 12 tháng bằng 0.
+  \item Hệ thống phát hành mã thẻ/QR duy nhất và gắn vào hồ sơ; lễ tân giao thẻ hoặc khách tải QR trên ứng dụng.
+  \item Lễ tân chuyển sang bán gói cho HV (QT03).
+\end{enumerate}
+
+\paragraph{Luồng phụ -- khóa và mở khóa hồ sơ}
+
+\begin{itemize}
+  \item Khóa: khi HV vi phạm nội quy (ví dụ cho người khác dùng thẻ), Quản lý CN khóa hồ sơ; hệ thống chuyển HV sang ``Khóa'' và lưu lý do. Từ lúc này HV không check-in, mua gói hay đặt lịch được (R02-14).
+  \item Mở khóa: khi đã xử lý xong, Quản lý CN mở khóa và HV trở lại ``Hoạt động''.
+\end{itemize}
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item Trùng SĐT, email hoặc CCCD với hồ sơ khác: hệ thống báo trùng và mở hồ sơ hiện có, không tạo hồ sơ mới.
+  \item Thiếu thông tin hoặc sai định dạng: yêu cầu nhập lại.
+  \item Khách dưới 16 tuổi: không tạo hồ sơ (giả định).
+  \item Mất thẻ: lễ tân xác minh CCCD; hệ thống khóa mã thẻ cũ ngay và cấp mã mới, mã cũ quét tại cửa sẽ bị từ chối.
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R02-1: Mỗi hội viên đăng ký tại đúng một chi nhánh. Mỗi chi nhánh có thể có nhiều hội viên đăng ký.
+  \item R02-2: Mỗi hội viên có thể được cấp nhiều thẻ theo thời gian. Mỗi thẻ thuộc đúng một hội viên.
+  \item R02-3: Tại mỗi thời điểm, một hội viên có đúng một thẻ đang hiệu lực.
+  \item R02-4: Mỗi hội viên phải có mã duy nhất, họ tên, số điện thoại, email, số CCCD, giới tính, ngày sinh và ngày đăng ký.
+  \item R02-5: Số điện thoại không trùng giữa các hội viên.
+  \item R02-6: Email không trùng giữa các hội viên.
+  \item R02-7: Số CCCD không trùng giữa các hội viên.
+  \item R02-8: Mã thẻ không trùng trong toàn hệ thống.
+  \item R02-9: Giới tính nhận một trong ba giá trị: Nam, Nữ, Khác.
+  \item R02-10: Hội viên phải đủ 16 tuổi tại ngày đăng ký (giả định).
+  \item R02-11: Ngày đăng ký không được sửa sau khi tạo hồ sơ.
+  \item R02-12: Hội viên mới bắt đầu ở hạng Silver.
+  \item R02-13: Hội viên mới có số dư điểm bằng 0.
+  \item R02-14: Hội viên ở trạng thái ``Khóa'' không được thực hiện giao dịch nào (check-in, mua gói, đặt lịch).
+  \item R02-15: Hội viên có một trong hai trạng thái: Hoạt động, Khóa.
+  \item R02-16: Chỉ Quản lý chi nhánh được khóa hoặc mở khóa hồ sơ hội viên.
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Hội viên (mã, họ tên, SĐT, email, CCCD, giới tính, ngày sinh, ngày đăng ký, CN đăng ký, trạng thái, lý do khóa, hạng hiện tại, số dư điểm, tổng chi tiêu 12 tháng); Thẻ hội viên (mã thẻ/QR, HV, ngày cấp, trạng thái).
+
+\FloatBarrier
+
+\subsection{QT03 -- Bán gói dịch vụ/sản phẩm \& thanh toán hóa đơn}
+
+Một hóa đơn gom cả gói dịch vụ và sản phẩm; chỉ khi thanh toán thành công, hệ thống mới kích hoạt gói, trừ kho và cộng điểm. Hóa đơn phải in được ngay; việc cộng điểm và xét hạng không được làm chậm bước này (vấn đề \#4).
+
+\begin{longtable}{@{}P{\dimexpr0.220\linewidth-2\tabcolsep\relax}P{\dimexpr0.780\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & HV hoặc khách vãng lai, Lễ tân / NV bán hàng (thu ngân), Hệ thống, Cổng thanh toán, Quản lý CN (duyệt hủy hóa đơn) \\
+\midrule
+\textbf{Kích hoạt} & Khách muốn mua hoặc gia hạn gói, mua sản phẩm \\
+\midrule
+\textbf{Tiền điều kiện} & Mua gói thì phải có hồ sơ HV ``Hoạt động'' (QT02); NV đã đăng nhập tại quầy của một chi nhánh \\
+\midrule
+\textbf{Kết quả} & Hóa đơn ``Đã thanh toán''; gói HV được tạo; tồn kho giảm; điểm và chi tiêu của HV được cập nhật (QT04) \\
+\bottomrule
+\end{longtable}
+
+Hình~\ref{fig:QT03-ban-hang-thanh-toan} là sơ đồ swimlane của QT03. Thanh toán thất bại thì quay lại bước chọn hình thức; chỉ khi thành công hệ thống mới ghi hóa đơn, tạo gói, trừ kho và cộng điểm.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{Assets/QuyTrinhImg/QT03-ban-hang-thanh-toan}
+  \caption{Sơ đồ swimlane QT03 -- Bán hàng và thanh toán hóa đơn}
+  \label{fig:QT03-ban-hang-thanh-toan}
+\end{figure}
+
+\paragraph{Luồng chính}
+
+\begin{enumerate}
+  \item NV tạo hóa đơn mới và xác định khách: quét thẻ hoặc nhập SĐT của HV, hoặc chọn khách vãng lai (chỉ mua sản phẩm).
+  \item NV thêm dòng hàng: gói dịch vụ (chọn từ danh mục đang bán) và/hoặc sản phẩm (quét mã, nhập số lượng).
+  \item Hệ thống kiểm tra từng dòng: gói đang bán và có dịch vụ tại chi nhánh; sản phẩm đủ tồn tại chi nhánh.
+  \item Hệ thống tính tiền: tổng tiền = $\Sigma$ số lượng $\times$ đơn giá; giảm giá = ưu đãi theo hạng HV + khuyến mãi (nếu có); thành tiền = tổng tiền $-$ giảm giá. Hóa đơn ở trạng thái ``Chờ thanh toán''.
+  \item Khách chọn hình thức thanh toán:
+  \begin{itemize}
+    \item Tiền mặt: NV nhập số tiền nhận, hệ thống tính tiền thối.
+    \item VNPay: hệ thống tạo mã QR qua cổng VNPay và chờ cổng xác nhận.
+    \item Thẻ: khách quẹt thẻ trên máy POS, ngân hàng trả kết quả.
+  \end{itemize}
+  \item Thanh toán thành công: hệ thống cùng lúc chuyển hóa đơn sang ``Đã thanh toán'', lưu mã giao dịch, tạo gói HV cho từng gói (ngày bắt đầu, ngày hết hạn, số buổi/lượt còn lại) và trừ tồn kho từng sản phẩm.
+  \item Nếu hóa đơn có HV, hệ thống chạy luồng A của QT04: cộng điểm, cập nhật tổng chi tiêu và xét nâng hạng.
+  \item NV in hóa đơn (hoặc gửi hóa đơn điện tử) và giao sản phẩm.
+\end{enumerate}
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item Sản phẩm không đủ tồn: NV giảm số lượng hoặc bỏ dòng đó.
+  \item Gia hạn khi HV còn gói cùng loại đang hiệu lực: gói mới bắt đầu ngay sau ngày hết hạn của gói hiện tại, không chồng ngày.
+  \item VNPay hoặc thẻ thất bại, hay quá 15 phút chưa có xác nhận: khách chọn hình thức khác hoặc hủy. Hóa đơn ``Đã hủy'' không trừ kho, không tạo gói.
+  \item Hủy hóa đơn đã thanh toán: chỉ Quản lý CN được duyệt; hệ thống hoàn kho, hủy gói chưa sử dụng, trừ lại điểm và chi tiêu (QT04 luồng C).
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R03-1: Mỗi hội viên có thể có nhiều hóa đơn. Mỗi hóa đơn gắn với tối đa một hội viên (hóa đơn của khách vãng lai không gắn hội viên).
+  \item R03-2: Mỗi nhân viên có thể lập nhiều hóa đơn. Mỗi hóa đơn do đúng một nhân viên lập.
+  \item R03-3: Mỗi chi nhánh có thể có nhiều hóa đơn. Mỗi hóa đơn được lập tại đúng một chi nhánh.
+  \item R03-4: Mỗi hóa đơn có ít nhất một dòng chi tiết. Mỗi dòng chi tiết thuộc đúng một hóa đơn.
+  \item R03-5: Mỗi dòng chi tiết ghi đúng một gói dịch vụ hoặc đúng một sản phẩm. Mỗi gói dịch vụ và mỗi sản phẩm có thể có trong nhiều dòng chi tiết.
+  \item R03-6: Mỗi hội viên có thể có nhiều gói hội viên. Mỗi gói hội viên thuộc đúng một hội viên.
+  \item R03-7: Mỗi gói hội viên ứng với đúng một gói dịch vụ. Mỗi gói dịch vụ có thể được bán thành nhiều gói hội viên.
+  \item R03-8: Mỗi gói hội viên được tạo từ đúng một hóa đơn. Mỗi hóa đơn có thể tạo nhiều gói hội viên.
+  \item R03-9: Hóa đơn có dòng gói dịch vụ phải gắn với một hội viên.
+  \item R03-10: Gói dịch vụ chỉ được bán tại chi nhánh có loại dịch vụ của gói.
+  \item R03-11: Số lượng trên mỗi dòng chi tiết phải lớn hơn 0.
+  \item R03-12: Đơn giá trên dòng chi tiết là giá hiện hành tại thời điểm lập hóa đơn.
+  \item R03-13: Tổng tiền của hóa đơn bằng tổng thành tiền các dòng chi tiết.
+  \item R03-14: Giảm giá của hóa đơn không âm và không vượt quá tổng tiền.
+  \item R03-15: Mức ưu đãi theo hạng là Silver 0\%, Gold 5\%, Platinum 10\% (giả định).
+  \item R03-16: Mỗi hóa đơn có đúng một hình thức thanh toán: Tiền mặt, VNPay hoặc Thẻ.
+  \item R03-17: Hóa đơn có một trong ba trạng thái: Chờ thanh toán, Đã thanh toán, Đã hủy.
+  \item R03-18: Hóa đơn chỉ chuyển từ ``Chờ thanh toán'' sang ``Đã thanh toán'' hoặc ``Đã hủy'', và từ ``Đã thanh toán'' sang ``Đã hủy''.
+  \item R03-19: Nội dung hóa đơn ``Đã thanh toán'' không được sửa.
+  \item R03-20: Chỉ Quản lý chi nhánh được duyệt hủy hóa đơn ``Đã thanh toán''.
+  \item R03-21: Ngày hết hạn của gói hội viên bằng ngày bắt đầu cộng thời hạn của gói dịch vụ.
+  \item R03-22: Số buổi còn lại ban đầu của gói hội viên PT bằng số buổi PT của gói dịch vụ.
+  \item R03-23: Hai gói hội viên cùng loại của một hội viên không được trùng thời gian hiệu lực.
+  \item R03-24: Giao dịch VNPay hoặc thẻ chưa được xác nhận sau 15 phút được xem là thất bại (giả định).
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Hóa đơn (mã, ngày lập, thời điểm thanh toán, NV lập, CN, HV, tổng tiền, giảm giá, thành tiền, hình thức thanh toán, mã giao dịch, trạng thái); Chi tiết hóa đơn (gói hoặc sản phẩm, số lượng, đơn giá, thành tiền); Gói HV (HV, gói, hóa đơn, ngày bắt đầu, ngày hết hạn, số buổi/lượt còn lại, trạng thái); Tồn kho; Gói dịch vụ, Sản phẩm, Hội viên.
+
+\FloatBarrier
+
+\subsection{QT04 -- Tích điểm \& xét hạng hội viên thân thiết}
+
+Mỗi hóa đơn có HV được thanh toán sẽ cộng điểm và chi tiêu cho HV; HV được nâng hạng ngay khi đạt ngưỡng, còn hạ hạng chỉ xét vào ngày 1 hằng tháng. Yêu cầu (vấn đề \#4): việc cộng điểm và xét hạng không được làm chậm thao tác in hóa đơn.
+
+\begin{longtable}{@{}P{\dimexpr0.220\linewidth-2\tabcolsep\relax}P{\dimexpr0.780\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & Hệ thống (tự động), HV (nhận thông báo), BGĐ (đặt ngưỡng hạng) \\
+\midrule
+\textbf{Kích hoạt} & (A) Hóa đơn có HV vừa thanh toán thành công (QT03); (B) 00:00 ngày 1 hằng tháng; (C) hóa đơn đã thanh toán bị hủy \\
+\midrule
+\textbf{Tiền điều kiện} & Ngưỡng hạng và mức ưu đãi đã được BGĐ thiết lập; hóa đơn được xét phải gắn với một HV \\
+\midrule
+\textbf{Kết quả} & Điểm, tổng chi tiêu 12 tháng và hạng của HV luôn đúng; mọi lần đổi hạng đều có lịch sử \\
+\bottomrule
+\end{longtable}
+
+Hình~\ref{fig:QT04-tich-diem-xet-hang} thể hiện luồng A và luồng B. Luồng bên trái chạy ngay khi thanh toán và chỉ có thể nâng hạng; luồng giữa chạy vào ngày 1 hằng tháng và là nơi duy nhất hạ hạng. Luồng C (hủy hóa đơn) chỉ trừ lại điểm và chi tiêu nên không vẽ riêng.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{Assets/QuyTrinhImg/QT04-tich-diem-xet-hang}
+  \caption{Sơ đồ swimlane QT04 -- Tích điểm và xét hạng hội viên}
+  \label{fig:QT04-tich-diem-xet-hang}
+\end{figure}
+
+\paragraph{Luồng A -- cộng điểm khi thanh toán (tức thời)}
+
+\begin{enumerate}
+  \item Hệ thống nhận thành tiền của hóa đơn vừa thanh toán.
+  \item Điểm cộng = phần nguyên của (thành tiền / 100.000); hệ thống ghi giao dịch điểm (HV, hóa đơn, +điểm, thời điểm) và cộng vào số dư điểm.
+  \item Hệ thống xác định tổng chi tiêu 12 tháng của HV, tính cả hóa đơn vừa thanh toán (R04-9).
+  \item Hệ thống so tổng chi tiêu 12 tháng với ngưỡng: đạt ngưỡng hạng cao hơn thì nâng hạng ngay, ghi lịch sử hạng và báo HV; ưu đãi mới áp dụng từ hóa đơn sau (R04-5).
+  \item Luồng A không bao giờ hạ hạng.
+\end{enumerate}
+
+\paragraph{Luồng B -- xét lại hạng ngày 1 hằng tháng}
+
+\begin{enumerate}
+  \item Tác vụ chạy lúc 00:00 ngày 1 hằng tháng.
+  \item Với mỗi HV, hệ thống xác định lại tổng chi tiêu 12 tháng gần nhất tính đến ngày xét; hóa đơn cũ hơn 12 tháng không còn được tính (R04-9).
+  \item Tổng mới thấp hơn ngưỡng của hạng hiện tại: hạ về hạng tương ứng, ghi lịch sử hạng, báo HV.
+\end{enumerate}
+
+\paragraph{Luồng C -- hủy hóa đơn đã thanh toán}
+
+\begin{enumerate}
+  \item Hệ thống ghi giao dịch điểm âm; hóa đơn bị hủy không còn được tính vào tổng chi tiêu 12 tháng của HV (R04-8).
+  \item Không hạ hạng ngay; luồng B tháng sau sẽ xét lại.
+\end{enumerate}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R04-1: Mỗi hội viên có đúng một hạng hiện tại. Mỗi hạng có thể có nhiều hội viên.
+  \item R04-2: Mỗi hội viên có thể có nhiều giao dịch điểm. Mỗi giao dịch điểm thuộc đúng một hội viên.
+  \item R04-3: Mỗi giao dịch điểm phát sinh từ đúng một hóa đơn. Mỗi hóa đơn phát sinh tối đa hai giao dịch điểm: cộng khi thanh toán và trừ khi hủy.
+  \item R04-4: Mỗi hội viên có thể có nhiều lần đổi hạng trong lịch sử hạng. Mỗi lần đổi hạng thuộc đúng một hội viên.
+  \item R04-5: Ưu đãi của hạng mới chỉ áp dụng cho các hóa đơn lập sau lần đổi hạng.
+  \item R04-6: Hạng xét theo tổng chi tiêu 12 tháng gần nhất: dưới 20 triệu đồng là Silver, từ 20 triệu là Gold, từ 50 triệu là Platinum (giả định).
+  \item R04-7: Mỗi 100.000 đồng thực trả được 1 điểm; phần lẻ không tính (theo đề).
+  \item R04-8: Chỉ hóa đơn ``Đã thanh toán'' có gắn hội viên mới được tính điểm và chi tiêu.
+  \item R04-9: Tổng chi tiêu 12 tháng của hội viên bằng tổng thành tiền các hóa đơn ``Đã thanh toán'' của hội viên đó trong 12 tháng gần nhất tính đến thời điểm xét.
+  \item R04-10: Số dư điểm của hội viên bằng tổng điểm các giao dịch điểm của hội viên đó.
+  \item R04-11: Số dư điểm của hội viên không âm.
+  \item R04-12: Hội viên được nâng hạng ngay khi tổng chi tiêu 12 tháng đạt ngưỡng của hạng cao hơn.
+  \item R04-13: Hội viên chỉ bị hạ hạng trong lần xét hạng ngày 1 hằng tháng.
+  \item R04-14: Mỗi lần đổi hạng đều được ghi vào lịch sử hạng.
+  \item R04-15: Điểm loyalty chỉ được tích lũy, chưa được quy đổi thành tiền khi thanh toán (giả định).
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Hội viên (hạng hiện tại, số dư điểm, tổng chi tiêu 12 tháng); Hóa đơn (HV, thời điểm thanh toán, thành tiền, trạng thái); Giao dịch điểm (HV, hóa đơn, số điểm $\pm$, thời điểm); Lịch sử hạng (HV, hạng cũ, hạng mới, ngày, lý do); Cấu hình hạng (tên hạng, ngưỡng, \% ưu đãi).
+
+\FloatBarrier
+
+\subsection{QT05 -- Quản lý tồn kho sản phẩm tại chi nhánh}
+
+Tồn kho được theo dõi riêng cho từng cặp chi nhánh -- sản phẩm và không bao giờ âm: tăng khi nhập hàng, giảm khi bán, chỉ điều chỉnh qua phiếu kiểm kê có Quản lý CN duyệt.
+
+\begin{longtable}{@{}P{\dimexpr0.220\linewidth-2\tabcolsep\relax}P{\dimexpr0.780\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & NV bán hàng, Quản lý chi nhánh, Nhà cung cấp (giao hàng), Hệ thống \\
+\midrule
+\textbf{Kích hoạt} & Hàng về chi nhánh; hóa đơn có sản phẩm được thanh toán (QT03); kiểm kê cuối tháng; tồn xuống mức tối thiểu \\
+\midrule
+\textbf{Tiền điều kiện} & Sản phẩm đã có trong danh mục (QT01); NV đã đăng nhập tại chi nhánh mình làm việc \\
+\midrule
+\textbf{Kết quả} & Số tồn trên hệ thống khớp thực tế; Quản lý CN được cảnh báo kịp để đặt hàng \\
+\bottomrule
+\end{longtable}
+
+Hình~\ref{fig:QT05-ton-kho} là sơ đồ swimlane của QT05, gồm ba luồng tách biệt: nhập hàng, kiểm kê cuối tháng và cảnh báo tồn thấp (chạy sau mỗi lần tồn giảm).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{Assets/QuyTrinhImg/QT05-ton-kho}
+  \caption{Sơ đồ swimlane QT05 -- Quản lý tồn kho tại chi nhánh}
+  \label{fig:QT05-ton-kho}
+\end{figure}
+
+\paragraph{Luồng chính -- nhập hàng}
+
+\begin{enumerate}
+  \item Nhà cung cấp giao hàng kèm phiếu giao.
+  \item NV bán hàng kiểm đếm và lập phiếu nhập: sản phẩm, số lượng thực nhận, đơn giá nhập, nhà cung cấp.
+  \item Quản lý CN xác nhận phiếu nhập.
+  \item Hệ thống cộng số lượng vào tồn kho của chi nhánh và lưu phiếu nhập.
+\end{enumerate}
+
+\paragraph{Luồng phụ}
+
+\begin{itemize}
+  \item Bán hàng: khi hóa đơn có sản phẩm được thanh toán, hệ thống trừ tồn của chi nhánh lập hóa đơn (QT03, bước 6).
+  \item Kiểm kê cuối tháng: NV đếm thực tế và nhập số đếm; hệ thống tính chênh lệch so với sổ; Quản lý CN duyệt kèm lý do (hư hỏng, hết hạn, thất thoát); hệ thống cập nhật tồn theo số đếm.
+  \item Cảnh báo tồn thấp: sau mỗi lần tồn giảm, nếu tồn $\le$ mức tối thiểu thì hệ thống báo Quản lý CN để đặt hàng.
+\end{itemize}
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item Hàng giao sai hoặc hỏng: chỉ nhập số lượng đạt; phần còn lại ghi chú trả nhà cung cấp.
+  \item Phiếu nhập đã xác nhận bị sai: không sửa phiếu, lập phiếu điều chỉnh có Quản lý CN duyệt.
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R05-1: Mỗi chi nhánh có thể tồn nhiều sản phẩm. Mỗi sản phẩm có thể tồn ở nhiều chi nhánh.
+  \item R05-2: Mỗi cặp chi nhánh -- sản phẩm có đúng một số tồn và một mức tồn tối thiểu.
+  \item R05-3: Mỗi chi nhánh có thể có nhiều phiếu nhập. Mỗi phiếu nhập thuộc đúng một chi nhánh.
+  \item R05-4: Mỗi nhà cung cấp có thể giao nhiều phiếu nhập. Mỗi phiếu nhập đến từ đúng một nhà cung cấp.
+  \item R05-5: Mỗi nhân viên có thể lập nhiều phiếu nhập. Mỗi phiếu nhập do đúng một nhân viên lập.
+  \item R05-6: Mỗi phiếu nhập có ít nhất một dòng sản phẩm. Mỗi dòng phiếu nhập ghi đúng một sản phẩm.
+  \item R05-7: Mỗi chi nhánh có thể có nhiều phiếu kiểm kê. Mỗi phiếu kiểm kê thuộc đúng một chi nhánh.
+  \item R05-8: Số tồn của một sản phẩm tại một chi nhánh không được âm.
+  \item R05-9: Số lượng trên mỗi dòng phiếu nhập phải lớn hơn 0.
+  \item R05-10: Phiếu nhập đã xác nhận không được sửa.
+  \item R05-11: Tồn kho chỉ thay đổi theo phiếu nhập đã xác nhận, hóa đơn đã thanh toán hoặc phiếu kiểm kê đã duyệt.
+  \item R05-12: Phiếu kiểm kê chỉ có hiệu lực khi được Quản lý của chính chi nhánh đó duyệt.
+  \item R05-13: Mỗi chênh lệch trên phiếu kiểm kê phải ghi lý do: hư hỏng, hết hạn hoặc thất thoát.
+  \item R05-14: Mức tồn tối thiểu của một sản phẩm tại chi nhánh do Quản lý chi nhánh đó đặt.
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Tồn kho (CN, sản phẩm, số tồn, mức tối thiểu); Phiếu nhập và chi tiết (CN, NV, nhà cung cấp, ngày, sản phẩm, số lượng, đơn giá nhập); Phiếu kiểm kê / điều chỉnh (CN, ngày, sản phẩm, số sổ, số đếm, lý do, người duyệt); Nhà cung cấp.
+
+\FloatBarrier
+
+\subsection{QT06 -- Check-in / Check-out tại cửa kiểm soát}
+
+Cửa chỉ mở khi thẻ hợp lệ và HV có gói (hoặc lịch PT) còn hiệu lực cho đúng khu vực đó; mỗi lượt vào/ra được ghi log, với yêu cầu phản hồi dưới 50 ms kể cả khung 17h--20h.
+
+\begin{longtable}{@{}P{\dimexpr0.220\linewidth-2\tabcolsep\relax}P{\dimexpr0.780\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & HV, Cửa kiểm soát (thiết bị đọc thẻ/QR), Hệ thống, Lễ tân \\
+\midrule
+\textbf{Kích hoạt} & HV quét thẻ/QR ở cửa vào (check-in) hoặc cửa ra (check-out) \\
+\midrule
+\textbf{Tiền điều kiện} & Cửa kiểm soát đã khai báo thuộc một CN và một khu vực (QT01) \\
+\midrule
+\textbf{Kết quả} & Cửa mở hoặc giữ khóa kèm lý do; lượt check-in được ghi, lượt check-out cập nhật giờ ra \\
+\midrule
+\textbf{Khối lượng (theo đề)} & Hơn 10.000 lượt quét trong khung 17h--20h mỗi ngày; dữ liệu check-in và lịch sử tập tăng hơn 300.000 dòng/tháng \\
+\bottomrule
+\end{longtable}
+
+Hình~\ref{fig:QT06-check-in-check-out} là sơ đồ swimlane của QT06. Lượt bị từ chối được chuyển sang lễ tân; lượt hợp lệ được ghi nhận rồi cửa mới mở, và giờ ra được cập nhật khi HV quét thẻ ở cửa ra.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{Assets/QuyTrinhImg/QT06-check-in-check-out}
+  \caption{Sơ đồ swimlane QT06 -- Check-in / Check-out tại cửa kiểm soát}
+  \label{fig:QT06-check-in-check-out}
+\end{figure}
+
+\paragraph{Luồng chính -- check-in}
+
+\begin{enumerate}
+  \item HV quét thẻ hoặc QR; thiết bị gửi mã thẻ, mã thiết bị và thời điểm quét lên hệ thống.
+  \item Hệ thống tìm HV theo mã thẻ; kiểm tra thẻ đang hiệu lực và HV ở trạng thái ``Hoạt động''.
+  \item Từ mã thiết bị, hệ thống xác định CN và khu vực; kiểm tra thời điểm quét nằm trong giờ mở cửa của CN.
+  \item Hệ thống kiểm tra quyền vào khu vực theo R06-5 đến R06-10: có gói HV còn hiệu lực phù hợp, hoặc có lịch PT ``Đã đặt'' tại CN trong khung giờ.
+  \item Hệ thống kiểm tra HV không có lượt check-in đang mở ở CN khác bắt đầu trong 3 giờ gần nhất (chống dùng chung thẻ).
+  \item Hợp lệ: hệ thống đóng lượt cũ còn mở (nếu có) và ghi lượt check-in mới (HV, CN, thiết bị, giờ vào, gói dùng để vào), rồi thiết bị mở cửa. Vào khu Spa bằng vé lượt thì trừ 1 lượt.
+  \item HV vào tập.
+\end{enumerate}
+
+\paragraph{Luồng phụ -- check-out}
+
+\begin{enumerate}
+  \item HV quét thẻ ở cửa ra; cửa ra luôn mở để không chặn người ra.
+  \item Hệ thống tìm lượt check-in đang mở của HV tại CN đó và ghi giờ ra.
+  \item Không tìm thấy lượt mở: vẫn cho ra, ghi nhận bất thường để lễ tân xem.
+\end{enumerate}
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item Không hợp lệ (thẻ khóa, hết hạn gói, ngoài giờ, sai khu vực, nghi dùng chung thẻ): cửa giữ khóa, màn hình hiện lý do. HV đến quầy; lễ tân tra cứu, hướng dẫn gia hạn (QT03), hoặc mở cửa thủ công kèm lý do khi thiết bị lỗi. Lượt quét bị từ chối và lần mở cửa thủ công được ghi vào nhật ký cửa.
+  \item HV quét vào lại khi còn lượt mở tại cùng CN (quên quét ra): hệ thống đóng lượt cũ, mở lượt mới.
+  \item Sau giờ đóng cửa: tác vụ tự động đóng mọi lượt chưa check-out, giờ ra = giờ đóng cửa, đánh dấu ``tự đóng''.
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R06-1: Mỗi hội viên có thể có nhiều lượt check-in. Mỗi lượt check-in thuộc đúng một hội viên.
+  \item R06-2: Mỗi cửa kiểm soát có thể ghi nhận nhiều lượt check-in. Mỗi lượt check-in đi qua đúng một cửa kiểm soát.
+  \item R06-3: Mỗi lượt check-in dựa trên đúng một gói hội viên hoặc đúng một lịch hẹn PT. Mỗi gói hội viên có thể dùng cho nhiều lượt check-in.
+  \item R06-4: Chi nhánh của lượt check-in là chi nhánh của cửa kiểm soát đã dùng.
+  \item R06-5: Hội viên chỉ được vào khu Gym hoặc GroupX khi có gói Gym còn hiệu lực (giả định gói Gym gồm lớp GroupX).
+  \item R06-6: Hội viên chỉ được vào khu Yoga khi có gói Yoga còn hiệu lực.
+  \item R06-7: Hội viên chỉ được vào khu Spa/Sauna khi có gói hoặc vé Spa còn lượt.
+  \item R06-8: Hội viên có lịch PT ``Đã đặt'' tại chi nhánh được vào khu Gym từ 15 phút trước giờ hẹn đến hết buổi (giả định).
+  \item R06-9: Gói hội viên còn hiệu lực khi ngày hiện tại nằm trong khoảng từ ngày bắt đầu đến ngày hết hạn.
+  \item R06-10: Gói tính theo lượt chỉ còn hiệu lực khi số lượt còn lại lớn hơn 0.
+  \item R06-11: Hội viên chỉ được check-in trong giờ mở cửa của chi nhánh.
+  \item R06-12: Thời điểm ra của một lượt check-in không sớm hơn thời điểm vào.
+  \item R06-13: Mỗi hội viên có tối đa một lượt check-in chưa check-out tại một thời điểm.
+  \item R06-14: Hội viên không được check-in tại chi nhánh khác khi còn lượt chưa check-out bắt đầu trong 3 giờ gần nhất (giả định).
+  \item R06-15: Lượt quét bị từ chối không được tính là lượt check-in.
+  \item R06-16: Mỗi lần vào khu Spa/Sauna bằng vé lượt trừ đúng 1 lượt.
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Thẻ HV, Hội viên (trạng thái); Gói HV (loại, ngày bắt đầu, ngày hết hạn, số lượt còn lại); Lịch hẹn PT; Cửa kiểm soát (CN, khu vực); Chi nhánh (giờ mở/đóng); Lượt check-in (mã, HV, CN, thiết bị, giờ vào, giờ ra, gói dùng, cách đóng); Nhật ký cửa (cửa, thời điểm, mã thẻ, kết quả: bị từ chối hoặc mở thủ công, lý do, lễ tân thao tác).
+
+\FloatBarrier
+
+\subsection{QT07 -- Đặt \& hủy lịch hẹn PT 1-1}
+
+Mỗi HLV chỉ có tối đa một lịch hẹn hiệu lực cho mỗi khung giờ (R07-5). Yêu cầu (vấn đề \#2): kể cả khi hai HV cùng lúc đặt cùng một HLV vào cùng khung giờ, chỉ một người nhận được lịch; người còn lại được báo khung giờ đã có người đặt.
+
+\begin{longtable}{@{}P{\dimexpr0.220\linewidth-2\tabcolsep\relax}P{\dimexpr0.780\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & HV (ứng dụng/web), Lễ tân (đặt hoặc hủy hộ), Hệ thống, HLV (nhận thông báo, có thể hủy) \\
+\midrule
+\textbf{Kích hoạt} & HV muốn đặt buổi tập PT, hoặc một bên muốn hủy lịch ``Đã đặt'' \\
+\midrule
+\textbf{Tiền điều kiện} & HV có gói PT 1-1 còn hiệu lực và còn buổi \\
+\midrule
+\textbf{Kết quả} & Lịch hẹn ``Đã đặt'' không trùng HLV, hoặc lịch chuyển ``Hủy'' và khung giờ được giải phóng \\
+\bottomrule
+\end{longtable}
+
+Hình~\ref{fig:QT07-dat-lich-pt} chỉ vẽ luồng đặt lịch trong tình huống hai hội viên đặt cùng lúc (vấn đề \#2): cả hai yêu cầu đều qua bước kiểm tra khung giờ còn trống, yêu cầu đến sau nhận thông báo và chọn khung giờ khác. Luồng hủy lịch được mô tả bằng chữ ở phần dưới.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{Assets/QuyTrinhImg/QT07-dat-lich-pt}
+  \caption{Sơ đồ swimlane QT07 -- Đặt lịch PT khi hai hội viên đặt cùng lúc}
+  \label{fig:QT07-dat-lich-pt}
+\end{figure}
+
+\paragraph{Luồng chính -- đặt lịch}
+
+\begin{enumerate}
+  \item HV chọn chi nhánh và ngày tập.
+  \item Hệ thống hiện khung giờ trống của từng HLV đang công tác tại CN vào ngày đó (tra lịch sử công tác, QT09).
+  \item HV chọn HLV và một khung giờ 60 phút, rồi gửi yêu cầu.
+  \item Hệ thống kiểm tra điều kiện theo R07-6 đến R07-12.
+  \item Hệ thống kiểm tra khung (HLV, ngày, giờ bắt đầu) còn trống, tức chưa có lịch ``Đã đặt'' hoặc ``Đã hoàn thành'' (R07-5). Nhiều yêu cầu cùng nhắm một khung giờ thì chỉ yêu cầu đến trước nhận được lịch.
+  \item Khung còn trống: hệ thống lưu lịch ở trạng thái ``Đã đặt'' và báo cho HV và HLV.
+\end{enumerate}
+
+\paragraph{Luồng phụ -- hủy lịch}
+
+\begin{enumerate}
+  \item HV, HLV hoặc lễ tân yêu cầu hủy một lịch ``Đã đặt''.
+  \item Hệ thống xác định có trừ buổi hay không: HV hủy trước giờ tập từ 12 giờ trở lên, hoặc HLV hủy, thì không trừ; HV hủy muộn hơn thì trừ 1 buổi (giả định).
+  \item Hệ thống chuyển lịch sang ``Hủy'', lưu người hủy, lý do, có trừ buổi hay không; khung giờ trống lại cho người khác.
+  \item HLV hủy: lễ tân liên hệ HV để xếp lịch bù.
+\end{enumerate}
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item Khung giờ không còn trống ở bước 5 (người khác vừa đặt trước): báo HV ``khung giờ đã có người đặt'', gợi ý khung khác và quay lại bước 3.
+  \item Hết buổi, gói hết hạn trước ngày tập, HLV không công tác tại CN ngày đó, hoặc trùng lịch khác của chính HV: từ chối kèm lý do.
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R07-1: Mỗi hội viên có thể đặt nhiều lịch hẹn PT. Mỗi lịch hẹn PT thuộc đúng một hội viên.
+  \item R07-2: Mỗi HLV có thể phụ trách nhiều lịch hẹn PT. Mỗi lịch hẹn PT do đúng một HLV phụ trách.
+  \item R07-3: Mỗi chi nhánh có thể có nhiều lịch hẹn PT. Mỗi lịch hẹn PT diễn ra tại đúng một chi nhánh.
+  \item R07-4: Mỗi gói hội viên PT có thể dùng cho nhiều lịch hẹn. Mỗi lịch hẹn PT dùng đúng một gói hội viên PT.
+  \item R07-5: Mỗi HLV có tối đa một lịch hẹn ``Đã đặt'' hoặc ``Đã hoàn thành'' cho cùng một ngày và giờ bắt đầu (không overbooking).
+  \item R07-6: Một hội viên không có hai lịch hẹn PT ``Đã đặt'' trùng giờ.
+  \item R07-7: Mỗi buổi PT dài 60 phút và bắt đầu ở giờ tròn (giả định).
+  \item R07-8: Buổi PT phải nằm trọn trong giờ mở cửa của chi nhánh.
+  \item R07-9: Lịch hẹn PT phải được đặt trước giờ tập ít nhất 2 giờ và không quá 14 ngày (giả định).
+  \item R07-10: Ngày tập không được sau ngày hết hạn của gói PT dùng cho lịch.
+  \item R07-11: Số lịch ``Đã đặt'' chưa diễn ra của một gói PT không vượt quá số buổi còn lại của gói.
+  \item R07-12: HLV phụ trách phải đang công tác tại chi nhánh của lịch hẹn vào ngày tập.
+  \item R07-13: Lịch hẹn PT có một trong ba trạng thái: Đã đặt, Đã hoàn thành, Hủy.
+  \item R07-14: Lịch hẹn chỉ chuyển từ ``Đã đặt'' sang ``Đã hoàn thành'' hoặc sang ``Hủy''; không chuyển ngược lại.
+  \item R07-15: Hội viên hủy trước giờ tập từ 12 giờ trở lên thì không bị trừ buổi (giả định).
+  \item R07-16: Hội viên hủy khi còn dưới 12 giờ trước giờ tập thì bị trừ 1 buổi (giả định).
+  \item R07-17: Lịch do HLV hủy không trừ buổi của hội viên.
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Lịch hẹn PT (mã, HV, gói HV dùng, HLV, CN, ngày, giờ bắt đầu, trạng thái, thời điểm đặt, kênh đặt, người hủy, lý do hủy, có trừ buổi); Gói HV (số buổi còn lại, ngày hết hạn); Lịch sử công tác của HLV; Chi nhánh (giờ mở/đóng).
+
+\FloatBarrier
+
+\subsection{QT08 -- Thực hiện buổi tập PT \& đánh giá HLV}
+
+Buổi tập chỉ được tính khi cả HLV và HV xác nhận hoàn thành: lúc đó hệ thống trừ đúng 1 buổi của HV, ghi buổi dạy cho HLV tại chi nhánh nơi dạy và mở phiếu đánh giá.
+
+\begin{longtable}{@{}P{\dimexpr0.220\linewidth-2\tabcolsep\relax}P{\dimexpr0.780\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & HV, HLV, Hệ thống, Lễ tân \\
+\midrule
+\textbf{Kích hoạt} & Đến giờ của một lịch hẹn ``Đã đặt'' \\
+\midrule
+\textbf{Tiền điều kiện} & HV đã check-in vào CN (QT06) \\
+\midrule
+\textbf{Kết quả} & Lịch ``Đã hoàn thành'', gói PT giảm 1 buổi, buổi dạy gắn đúng CN để tính hoa hồng (QT10), có đánh giá của HV \\
+\bottomrule
+\end{longtable}
+
+Hình~\ref{fig:QT08-buoi-tap-pt} là sơ đồ swimlane của QT08. Buổi tập chỉ chuyển sang ``Đã hoàn thành'' sau khi HV xác nhận; buổi vắng mặt bị hủy và vẫn trừ 1 buổi.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{Assets/QuyTrinhImg/QT08-buoi-tap-pt}
+  \caption{Sơ đồ swimlane QT08 -- Thực hiện buổi tập PT và đánh giá HLV}
+  \label{fig:QT08-buoi-tap-pt}
+\end{figure}
+
+\paragraph{Luồng chính}
+
+\begin{enumerate}
+  \item HLV mở lịch hẹn trên ứng dụng, xác nhận HV có mặt và bắt đầu buổi tập.
+  \item Kết thúc buổi, HLV xác nhận hoàn thành (kèm ghi chú nội dung buổi tập nếu có).
+  \item HV xác nhận trên ứng dụng (hoặc mã OTP tại quầy).
+  \item Hệ thống chuyển lịch sang ``Đã hoàn thành'', ghi thời điểm hoàn thành và trừ 1 buổi trong gói PT của HV.
+  \item Hệ thống ghi nhận buổi dạy cho HLV gắn với CN của lịch hẹn; CN này trùng CN mà HLV đang công tác lúc đó (R07-12).
+  \item Hệ thống gửi phiếu đánh giá; HV chấm 1--5 sao kèm nhận xét trong 7 ngày (giả định).
+  \item Hệ thống lưu đánh giá và cập nhật điểm trung bình của HLV.
+\end{enumerate}
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item HV đến muộn quá 15 phút hoặc không đến: HLV đánh dấu vắng mặt; lịch chuyển ``Hủy'', lý do ``vắng mặt'', trừ 1 buổi (giả định).
+  \item HV không xác nhận ở bước 3: lễ tân đối chiếu lượt check-in của HV trong khung giờ rồi xác nhận thay.
+  \item Cuối ngày còn lịch ``Đã đặt'' đã qua giờ: hệ thống nhắc HLV và Quản lý CN xử lý, không tự chuyển trạng thái.
+  \item Gói PT về 0 buổi: gói chuyển ``Đã dùng hết'', hệ thống nhắc HV gia hạn (QT03).
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R08-1: Mỗi lịch hẹn PT có tối đa một đánh giá. Mỗi đánh giá thuộc đúng một lịch hẹn PT.
+  \item R08-2: Chỉ lịch ``Đã đặt'' của ngày hiện tại mới được xác nhận hoàn thành.
+  \item R08-3: Mỗi lịch ``Đã hoàn thành'' trừ đúng 1 buổi của gói PT.
+  \item R08-4: Số buổi còn lại của gói PT không được âm.
+  \item R08-5: Hội viên đến trễ quá 15 phút được tính là vắng mặt (giả định).
+  \item R08-6: Lịch có hội viên vắng mặt được ghi trạng thái ``Hủy'' với lý do ``vắng mặt''.
+  \item R08-7: Lịch ``Hủy'' vì vắng mặt vẫn trừ 1 buổi của gói PT (giả định).
+  \item R08-8: Chỉ lịch ``Đã hoàn thành'' mới được đánh giá.
+  \item R08-9: Điểm đánh giá là số nguyên từ 1 đến 5.
+  \item R08-10: Hội viên chỉ được đánh giá trong 7 ngày sau buổi tập (giả định).
+  \item R08-11: Điểm trung bình của HLV bằng trung bình điểm các đánh giá dành cho HLV đó.
+  \item R08-12: Gói PT có số buổi còn lại bằng 0 chuyển sang trạng thái ``Đã dùng hết''.
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Lịch hẹn PT (trạng thái, thời điểm hoàn thành, ghi chú); Gói HV (số buổi còn lại, trạng thái); Đánh giá HLV (lịch hẹn, điểm, nhận xét, thời điểm); Nhân viên -- HLV (điểm trung bình); Lượt check-in (đối chiếu).
+
+\FloatBarrier
+
+\subsection{QT09 -- Quản lý nhân sự \& điều chuyển công tác}
+
+Mỗi NV có một chuỗi giai đoạn công tác liên tục, không chồng nhau (chi nhánh, chức vụ, từ ngày, đến ngày); điều chuyển đóng giai đoạn cũ và mở giai đoạn mới thay vì ghi đè ``chi nhánh hiện tại'', nên luôn tra được NV thuộc chi nhánh nào vào bất kỳ ngày nào.
+
+\begin{longtable}{@{}P{\dimexpr0.220\linewidth-2\tabcolsep\relax}P{\dimexpr0.780\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & BGĐ (bộ phận Nhân sự), Quản lý chi nhánh, Nhân viên, Hệ thống, Lễ tân (xử lý lịch PT bị ảnh hưởng) \\
+\midrule
+\textbf{Kích hoạt} & Tuyển NV mới; đề xuất điều chuyển; điều chỉnh lương cơ bản; NV nghỉ việc \\
+\midrule
+\textbf{Tiền điều kiện} & NV đang có giai đoạn công tác hiệu lực (trừ khi tuyển mới); các chi nhánh liên quan đang hoạt động \\
+\midrule
+\textbf{Kết quả} & Hồ sơ NV, lịch sử công tác và lịch sử lương được cập nhật; lịch PT bị ảnh hưởng được xử lý \\
+\bottomrule
+\end{longtable}
+
+Hình~\ref{fig:QT09-dieu-chuyen} là sơ đồ swimlane của luồng điều chuyển. Giai đoạn cũ được đóng và giai đoạn mới được mở cùng lúc; sau đó lịch PT tương lai ở chi nhánh cũ được xử lý.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{Assets/QuyTrinhImg/QT09-dieu-chuyen}
+  \caption{Sơ đồ swimlane QT09 -- Điều chuyển công tác}
+  \label{fig:QT09-dieu-chuyen}
+\end{figure}
+
+\paragraph{Luồng chính -- điều chuyển công tác}
+
+\begin{enumerate}
+  \item Quản lý CN nguồn (hoặc BGĐ) lập đề xuất: NV, CN đích, chức vụ mới (nếu đổi), ngày hiệu lực.
+  \item Hệ thống kiểm tra: ngày hiệu lực không rơi vào kỳ lương đã chốt; CN đích đang hoạt động; không hợp lệ thì người lập chọn lại ngày hiệu lực.
+  \item BGĐ duyệt; đề xuất bị từ chối được trả lại kèm lý do.
+  \item Hệ thống cùng lúc đóng giai đoạn công tác hiện tại (đến ngày = ngày hiệu lực $-$ 1) và mở giai đoạn mới tại CN đích từ ngày hiệu lực.
+  \item Từ ngày hiệu lực, ``chi nhánh hiện tại'' của NV hiển thị CN đích.
+  \item Với HLV: hệ thống liệt kê lịch PT ``Đã đặt'' tại CN nguồn từ ngày hiệu lực trở đi; lễ tân đổi sang HLV khác hoặc hủy không trừ buổi (QT07).
+  \item Hệ thống báo cho NV và quản lý hai chi nhánh.
+\end{enumerate}
+
+\paragraph{Luồng phụ}
+
+\begin{itemize}
+  \item Tuyển mới: Nhân sự nhập họ tên, SĐT, chức vụ, CN, lương cơ bản, ngày vào làm; hệ thống tạo mã NV, giai đoạn công tác đầu tiên và mức lương đầu tiên.
+  \item Điều chỉnh lương: BGĐ duyệt mức lương mới và ngày hiệu lực; hệ thống thêm một dòng lịch sử lương, không ghi đè mức cũ.
+  \item Nghỉ việc: hệ thống đóng giai đoạn công tác cuối, chuyển NV sang ``Nghỉ việc''; hồ sơ được giữ lại.
+\end{itemize}
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item Ngày hiệu lực thuộc kỳ lương đã chốt: từ chối; chỉ được chọn ngày thuộc kỳ chưa chốt.
+  \item Điều một Quản lý CN đến CN đang có Quản lý: yêu cầu điều chuyển người cũ trước (R09-12).
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R09-1: Mỗi nhân viên có một hoặc nhiều giai đoạn công tác. Mỗi giai đoạn công tác thuộc đúng một nhân viên.
+  \item R09-2: Mỗi chi nhánh có thể có nhiều giai đoạn công tác. Mỗi giai đoạn công tác gắn với đúng một chi nhánh.
+  \item R09-3: Mỗi nhân viên có một hoặc nhiều mức lương theo thời gian. Mỗi mức lương thuộc đúng một nhân viên.
+  \item R09-4: Mỗi nhân viên có thể có nhiều đề xuất điều chuyển. Mỗi đề xuất điều chuyển dành cho đúng một nhân viên.
+  \item R09-5: Mỗi nhân viên phải có mã duy nhất, họ tên, số điện thoại, chức vụ, chi nhánh hiện tại và lương cơ bản.
+  \item R09-6: Mỗi giai đoạn công tác có đúng một chức vụ: HLV, Lễ tân, Quản lý chi nhánh hoặc Nhân viên bán hàng.
+  \item R09-7: Ngày bắt đầu của giai đoạn công tác không sau ngày kết thúc.
+  \item R09-8: Các giai đoạn công tác của một nhân viên không chồng ngày nhau.
+  \item R09-9: Các giai đoạn công tác của một nhân viên liên tục, không hở ngày, cho đến khi nhân viên nghỉ việc.
+  \item R09-10: Chỉ giai đoạn công tác cuối cùng được để trống ngày kết thúc.
+  \item R09-11: Chi nhánh hiện tại của nhân viên là chi nhánh của giai đoạn công tác đang hiệu lực.
+  \item R09-12: Mỗi chi nhánh có đúng một Quản lý chi nhánh tại một thời điểm (đề xuất).
+  \item R09-13: Ngày hiệu lực của điều chuyển không được thuộc kỳ lương đã chốt.
+  \item R09-14: Lương cơ bản phải lớn hơn 0.
+  \item R09-15: Hai mức lương của cùng một nhân viên không có cùng ngày hiệu lực.
+  \item R09-16: Nhân viên đã có lịch sử công tác không được xóa.
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Nhân viên (mã, họ tên, SĐT, chức vụ hiện tại, CN hiện tại, lương cơ bản hiện hành, ngày vào làm, trạng thái); Lịch sử công tác, mỗi dòng là một giai đoạn công tác (NV, CN, chức vụ, từ ngày, đến ngày, số quyết định); Lịch sử lương, mỗi dòng là một mức lương (NV, mức lương, ngày hiệu lực); Đề xuất điều chuyển (NV, CN nguồn, CN đích, ngày hiệu lực, người duyệt, trạng thái); Lịch hẹn PT.
+
+\FloatBarrier
+
+\subsection{QT10 -- Tính lương \& hoa hồng HLV}
+
+Hoa hồng của HLV tính theo từng buổi ``Đã hoàn thành'' và quy về chi nhánh HLV đang công tác vào đúng ngày dạy (tra lịch sử công tác), không theo ``chi nhánh hiện tại'', nên HLV chuyển chi nhánh giữa tháng vẫn được chia đúng.
+
+\begin{longtable}{@{}P{\dimexpr0.220\linewidth-2\tabcolsep\relax}P{\dimexpr0.780\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & Bộ phận Kế toán, Quản lý chi nhánh (đối soát), BGĐ (duyệt), Hệ thống, NV (nhận phiếu lương) \\
+\midrule
+\textbf{Kích hoạt} & Ngày 1 hằng tháng, chốt lương cho tháng trước \\
+\midrule
+\textbf{Tiền điều kiện} & Các lịch PT của kỳ đã xử lý xong (không còn ``Đã đặt'' quá giờ) \\
+\midrule
+\textbf{Kết quả} & Bảng lương kỳ đã chốt: lương cơ bản + hoa hồng chia theo từng CN; phiếu lương gửi NV \\
+\bottomrule
+\end{longtable}
+
+Hình~\ref{fig:QT10-luong-hoa-hong} là sơ đồ swimlane của QT10. Buổi không khớp chi nhánh được giữ lại để xử lý trước khi chốt; bảng lương còn phải qua đối soát của Quản lý CN và được BGĐ duyệt.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{Assets/QuyTrinhImg/QT10-luong-hoa-hong}
+  \caption{Sơ đồ swimlane QT10 -- Tính lương và hoa hồng HLV}
+  \label{fig:QT10-luong-hoa-hong}
+\end{figure}
+
+\paragraph{Luồng chính}
+
+\begin{enumerate}
+  \item Kế toán chọn kỳ lương (tháng/năm) và khởi chạy.
+  \item Hệ thống tính lương cơ bản theo mức lương hiệu lực trong kỳ; đổi lương giữa kỳ thì chia theo số ngày hiệu lực (giả định).
+  \item Hệ thống lấy các lịch PT ``Đã hoàn thành'' của từng HLV trong kỳ.
+  \item Với mỗi buổi, hệ thống tìm giai đoạn công tác có từ ngày $\le$ ngày dạy $\le$ đến ngày để biết HLV thuộc CN nào, rồi đối chiếu với CN của lịch hẹn.
+  \item Hệ thống gom số buổi theo (HLV, CN); hoa hồng = số buổi $\times$ đơn giá hoa hồng mỗi buổi của CN đó.
+  \item Hệ thống lập bảng lương nháp: lương cơ bản + tổng hoa hồng.
+  \item Quản lý từng CN đối soát số buổi của HLV tại CN mình; có sai lệch thì báo Kế toán điều chỉnh.
+  \item BGĐ duyệt; hệ thống chốt kỳ (khóa dữ liệu kỳ) và gửi phiếu lương cho NV.
+\end{enumerate}
+
+\paragraph{Ngoại lệ}
+
+\begin{itemize}
+  \item Buổi có CN của lịch hẹn khác CN công tác của HLV ngày đó: đưa vào danh sách sai lệch để Quản lý CN xử lý trước khi chốt.
+  \item Phát hiện sai sót sau khi chốt: không sửa kỳ cũ; ghi khoản điều chỉnh vào kỳ sau.
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R10-1: Mỗi nhân viên có thể có nhiều bảng lương, tối đa một bảng cho mỗi kỳ lương. Mỗi bảng lương thuộc đúng một nhân viên.
+  \item R10-2: Mỗi bảng lương của HLV có thể có nhiều dòng hoa hồng, mỗi dòng ứng với một chi nhánh. Mỗi dòng hoa hồng thuộc đúng một bảng lương.
+  \item R10-3: Mỗi chi nhánh có một đơn giá hoa hồng cho mỗi buổi PT, do BGĐ quy định (giả định).
+  \item R10-4: Chỉ buổi PT ``Đã hoàn thành'' mới được tính hoa hồng.
+  \item R10-5: Mỗi buổi ``Đã hoàn thành'' được tính hoa hồng đúng một lần.
+  \item R10-6: Chi nhánh tính hoa hồng của một buổi là chi nhánh của giai đoạn công tác chứa ngày dạy.
+  \item R10-7: Hoa hồng của một dòng bằng số buổi nhân đơn giá hoa hồng của chi nhánh.
+  \item R10-8: Lương cơ bản của kỳ có đổi lương được chia theo số ngày hiệu lực của từng mức (giả định).
+  \item R10-9: Bảng lương của kỳ đã chốt không được sửa.
+  \item R10-10: Sai sót phát hiện sau khi chốt được điều chỉnh vào kỳ sau.
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Lịch hẹn PT (HLV, CN, ngày, trạng thái); Lịch sử công tác; Lịch sử lương; Đơn giá hoa hồng theo CN; Bảng lương (kỳ, NV, lương cơ bản, tổng hoa hồng, tổng thu nhập, trạng thái); Chi tiết hoa hồng (bảng lương, CN, số buổi, đơn giá, thành tiền).
+
+\FloatBarrier
+
+\subsection{QT11 -- Tổng hợp dữ liệu \& báo cáo thống kê}
+
+Quản lý CN xem báo cáo của chi nhánh mình, BGĐ xem toàn hệ thống, lễ tân xem danh sách HV cần chăm sóc. Yêu cầu (vấn đề \#3): báo cáo tỷ lệ lấp đầy theo khung giờ, chi nhánh và báo cáo doanh thu theo tháng phải có kết quả nhanh (hiện mất hơn 1 phút), dù dữ liệu lượt check-in và lịch sử tập luyện tăng hơn 300.000 dòng mỗi tháng.
+
+\begin{longtable}{@{}P{\dimexpr0.220\linewidth-2\tabcolsep\relax}P{\dimexpr0.780\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Tác nhân} & Quản lý chi nhánh, BGĐ, Lễ tân (danh sách chăm sóc HV), Hệ thống \\
+\midrule
+\textbf{Kích hoạt} & Người dùng mở một báo cáo \\
+\midrule
+\textbf{Tiền điều kiện} & Người dùng đã đăng nhập với vai trò Quản lý CN, BGĐ hoặc Lễ tân \\
+\midrule
+\textbf{Kết quả} & Bảng và biểu đồ báo cáo, xuất được Excel/PDF \\
+\bottomrule
+\end{longtable}
+
+Hình~\ref{fig:QT11-tong-hop-bao-cao} là sơ đồ swimlane của QT11. Quản lý CN chỉ xem được chi nhánh của mình; báo cáo lấy dữ liệu từ các quy trình khác và tính đến thời điểm xem.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{Assets/QuyTrinhImg/QT11-tong-hop-bao-cao}
+  \caption{Sơ đồ swimlane QT11 -- Tổng hợp dữ liệu và báo cáo}
+  \label{fig:QT11-tong-hop-bao-cao}
+\end{figure}
+
+\paragraph{Luồng chính -- xem báo cáo}
+
+\begin{enumerate}
+  \item Người dùng chọn loại báo cáo, kỳ (ngày/tháng/quý/năm) và CN.
+  \item Hệ thống kiểm tra quyền: Quản lý CN chỉ chọn được CN của mình (R11-1, R11-2).
+  \item Hệ thống lập báo cáo từ dữ liệu do các quy trình khác ghi nhận: hóa đơn (QT03), tồn kho (QT05), lượt check-in (QT06), lịch hẹn PT và đánh giá HLV (QT07, QT08), lịch sử công tác và bảng lương (QT09, QT10); số liệu được tính đến thời điểm xem (R11-5).
+  \item Hệ thống hiển thị bảng và biểu đồ; người dùng xuất Excel/PDF nếu cần.
+\end{enumerate}
+
+\paragraph{Danh mục báo cáo (theo đề)}
+
+\begin{itemize}
+  \item Cấp chi nhánh:
+  \begin{itemize}
+    \item Doanh thu theo ngày/tháng/quý/năm.
+    \item HV check-in trong ngày theo khung giờ; tỷ lệ lấp đầy theo khung giờ.
+    \item Gói tập, sản phẩm bán chạy.
+    \item Tồn kho thực phẩm bổ sung, phụ kiện.
+    \item Lịch sử tập luyện và lịch hẹn PT của một HV.
+    \item Hiệu suất HLV: số buổi dạy, điểm đánh giá.
+    \item HV sắp hết hạn gói (trong 7 ngày) hoặc 30 ngày chưa quay lại (giả định).
+  \end{itemize}
+  \item Cấp công ty:
+  \begin{itemize}
+    \item Doanh thu toàn hệ thống, so sánh giữa các CN.
+    \item Gói dịch vụ có doanh thu cao nhất 6 tháng gần nhất.
+    \item Tỷ lệ phân bổ hạng Silver / Gold / Platinum.
+    \item Nhân sự toàn hệ thống: điều chuyển, lương, hoa hồng.
+  \end{itemize}
+\end{itemize}
+
+\paragraph{Quy tắc nghiệp vụ}
+
+\begin{itemize}
+  \item R11-1: Quản lý chi nhánh chỉ được xem số liệu của chi nhánh mình.
+  \item R11-2: Ban giám đốc được xem số liệu của mọi chi nhánh.
+  \item R11-3: Doanh thu chỉ tính các hóa đơn ``Đã thanh toán''.
+  \item R11-4: Doanh thu được ghi nhận theo ngày thanh toán và chi nhánh lập hóa đơn.
+  \item R11-5: Số liệu trên báo cáo được tính đến thời điểm xem, kể cả dữ liệu phát sinh trong ngày hôm nay.
+  \item R11-6: Mỗi lượt check-in được tính vào khung giờ chứa thời điểm vào.
+  \item R11-7: Tỷ lệ lấp đầy của một khung giờ bằng số hội viên có mặt trong khung chia cho sức chứa của chi nhánh.
+  \item R11-8: Hội viên ``sắp hết hạn'' là hội viên có gói hết hạn trong 7 ngày tới (giả định).
+  \item R11-9: Hội viên ``lâu chưa quay lại'' là hội viên không check-in trong 30 ngày gần nhất (giả định).
+\end{itemize}
+
+\textbf{Dữ liệu sử dụng:} Hóa đơn, Chi tiết hóa đơn (QT03); Gói HV, Hội viên (hạng hiện tại); Tồn kho (QT05); Lượt check-in (QT06); Lịch hẹn PT, Đánh giá HLV (QT07, QT08); Lịch sử công tác, Bảng lương, Chi tiết hoa hồng (QT09, QT10); Chi nhánh (sức chứa).
+
+\FloatBarrier
+
+\subsection{Giả định nghiệp vụ}
+
+Đề bài không quy định rõ các điểm dưới đây; nhóm đề xuất cách hiểu và giá trị sau để quy trình vận hành được và dùng thống nhất ở các phần thiết kế tiếp theo.
+
+\begin{longtable}{@{}P{\dimexpr0.398\linewidth-2\tabcolsep\relax}P{\dimexpr0.480\linewidth-2\tabcolsep\relax}P{\dimexpr0.122\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Nội dung} & \textbf{Giá trị đề xuất} & \textbf{Dùng ở} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Nội dung} & \textbf{Giá trị đề xuất} & \textbf{Dùng ở} \\
+\midrule
+\endhead
+\midrule
+\endfoot
+\bottomrule
+\endlastfoot
+Ngưỡng hạng theo tổng chi tiêu 12 tháng & Gold từ 20 triệu, Platinum từ 50 triệu đồng & R04-6 \\
+Cách hiểu ``tổng chi tiêu trong năm'' của đề & 12 tháng gần nhất tính đến lúc xét, khớp với vấn đề \#4 & R04-9 \\
+Dùng điểm loyalty & Chỉ tích lũy, chưa quy đổi thành tiền & R04-15 \\
+Ưu đãi theo hạng & Silver 0\%, Gold 5\%, Platinum 10\% & R03-15 \\
+Lịch xét hạ hạng & 00:00 ngày 1 hằng tháng & R04-13 \\
+Vé Spa lẻ & 1 lượt, dùng trong 30 ngày & R01-9 \\
+Tuổi tối thiểu khi đăng ký & 16 tuổi & R02-10 \\
+Thời gian chờ VNPay/thẻ xác nhận & 15 phút & R03-24 \\
+Khung giờ PT & 60 phút, bắt đầu ở giờ tròn & R07-7 \\
+Thời hạn đặt lịch PT & Trước ít nhất 2 giờ, tối đa 14 ngày & R07-9 \\
+Hủy lịch PT không mất buổi & Trước giờ tập từ 12 giờ trở lên & R07-15 \\
+Vắng mặt buổi PT & Trễ quá 15 phút, trừ 1 buổi & R08-5, R08-7 \\
+Chống dùng chung thẻ & Từ chối nếu còn lượt mở ở CN khác trong 3 giờ & R06-14 \\
+Vào khu Gym theo lịch PT & Từ 15 phút trước giờ hẹn đến hết buổi & R06-8 \\
+Gói Gym và lớp GroupX & Gói Gym gồm quyền vào lớp GroupX & R06-5 \\
+Hạn đánh giá HLV & 7 ngày sau buổi tập & R08-10 \\
+Đổi lương giữa kỳ & Chia theo số ngày hiệu lực & R10-8 \\
+Danh sách chăm sóc HV & Gói hết hạn trong 7 ngày; 30 ngày chưa check-in & R11-8, R11-9 \\
+\end{longtable}

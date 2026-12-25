@@ -40,6 +40,7 @@ fitlife-hub/
 ├── server/         # Express REST API
 ├── database/       # SQL scripts, migrations, seeds, benchmarks
 ├── docs/           # Project documentation and reports
+├── latex-docs/     # LaTeX source for the FitLife report
 ├── scripts/        # Development utilities
 └── README.md
 ```
@@ -155,3 +156,4 @@ These commands assume the npm workspace scripts and API health endpoint have bee
 - [Backend Setup Guide](server/README.md)
 - [Database Scripts](database/)
 - [Project Documentation](docs/)
+- [LaTeX report source](latex-docs/)

@@ -1,0 +1,244 @@
+% !TeX root = ../main.tex
+\section{Danh sách chức năng và phân tích tần suất giao dịch}
+
+Các số liệu dưới đây là ước lượng phục vụ phân tích, không phải dữ liệu lịch sử được lưu. Số liệu từng CN là mức trung bình trên 12 CN cho nghiệp vụ có CN hoặc ước lượng tải tại quầy; “Không phân bổ” nghĩa là không thể thống kê theo CN từ dữ liệu hiện có hoặc truy vấn không có tần suất cố định theo CN. Mỗi tháng quy ước có 30 ngày hoặc 4 tuần khi ước lượng lượt giao dịch; phép tính lương thực tế dùng đúng số ngày của từng tháng. Giả định 85\% lượt quét vào hợp lệ: 360.000 lượt quét vào tạo khoảng 306.000 dòng CHECKIN/tháng; các hàng “tối đa” vẫn thể hiện cận trên nếu mọi lượt vào đều hợp lệ.
+
+\newcolumntype{Z}[1]{>{\RaggedRight\arraybackslash\hspace{0pt}}p{#1}}
+
+\newenvironment{bangnamcot}[1]{%
+  \begingroup
+  \small
+  \renewcommand{\arraystretch}{1.2}%
+  \setlength{\tabcolsep}{4pt}%
+  \begin{longtable}{@{}Z{0.25\linewidth}Z{0.14\linewidth}Z{0.15\linewidth}Z{0.12\linewidth}Z{0.26\linewidth}@{}}
+  \toprule
+  \textbf{#1} &
+  \textbf{Từng chi nhánh} &
+  \textbf{Toàn hệ thống} &
+  \textbf{Đơn vị tính} &
+  \textbf{Ghi chú} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{#1} &
+  \textbf{Từng chi nhánh} &
+  \textbf{Toàn hệ thống} &
+  \textbf{Đơn vị tính} &
+  \textbf{Ghi chú} \\
+  \midrule
+  \endhead
+  \midrule
+  \multicolumn{5}{r}{\footnotesize (Tiếp trang sau)} \\
+  \endfoot
+  \bottomrule
+  \endlastfoot
+}{%
+  \end{longtable}
+  \endgroup
+}
+
+
+
+\subsection{Thông số tổng quát}
+
+\begin{bangnamcot}{Đối tượng}
+
+Chi nhánh & 1 & 12 & Chi nhánh & Quy mô của hệ thống. \\
+
+Hội viên hiện có & Không phân bổ & 60.000 & Hội viên & Hội viên không có chi nhánh chủ quản trong hồ sơ; không chia số hội viên theo CN. \\
+
+Hội viên phát sinh hóa đơn tại CN & 1.000 & 12.000 & HV-- CN/tháng & Đếm riêng tại từng CN; một HV mua ở hai CN có thể được tính hai lần trong tổng cộng các CN. \\
+
+Hội viên đăng ký mới & Không phân bổ & 1.500 & Hội viên/tháng & Hồ sơ MEMBER không ghi CN đăng ký; số 125/CN chỉ là ước lượng công việc, không suy được từ dữ liệu lưu. \\
+
+Hóa đơn bán hàng & 1.250 & 15.000 & Hóa đơn/tháng & Hóa đơn có CN bán và HV; tương ứng khoảng 1,25 hóa đơn trên mỗi HV--CN có giao dịch (ước lượng). \\
+
+Lượt quét thẻ/QR vào cửa & 30.000 & 360.000 & Lượt/tháng & Tương đương 1.000 lượt/ngày/chi nhánh với 30 ngày hoạt động; chi tiết tại QT06. \\
+
+Yêu cầu đặt lịch PT & 250 & 3.000 & Yêu cầu/tháng & Chỉ số nhu cầu đặt lịch; chi tiết tại QT07. \\
+
+Buổi PT hoàn thành & 200 & 2.400 & Buổi/tháng & Tương đương 80\% mức 3.000 lịch/tháng; chi tiết tại QT08. \\
+
+Lượt quét thẻ/QR trong giờ cao điểm & 875 & 10.500 & Lượt/ngày & Ước tính trong khung giờ 17:00-- 20:00. \\
+
+Dòng CHECKIN tạo mới & Ước tính 25.500; tối đa 30.000 & Ước tính 306.000; tối đa 360.000 & Dòng/tháng & Giả định 85\% trong 360.000 lượt quét vào hợp lệ; 306.000 vượt ngưỡng 300.000 dòng/tháng. \\
+
+\end{bangnamcot}
+
+\subsection{Chi tiết tần suất từng chức năng}
+
+Các tần suất trong bảng được ước lượng theo tháng. Số thập phân tại từng CN là mức trung bình; “Cấp hệ thống” và “Không phân bổ” không phải số lần tại CN. “Tối đa” là giới hạn ước tính; số lần thử thanh toán và lượt truy vấn báo cáo có thể thay đổi theo thực tế.
+
+\subsubsection{QT01 -- Quản lý chi nhánh và danh mục}
+
+\begin{bangnamcot}{Chức năng}
+
+Thêm hoặc cập nhật chi nhánh, dịch vụ, tiện ích và cửa kiểm soát & 0,7--1,7 & 8--20 & Lần & Cập nhật BRANCH.status và các cặp dịch vụ/tiện ích hiện có; hiệu lực ngay khi lưu. CN Mở cửa phải đủ dịch vụ, cửa và quản lý. \\
+
+Thêm, cập nhật hoặc ngừng bán gói và sản phẩm & Cấp hệ thống & 20--40 & Lần & Giá và trạng thái bán dùng chung toàn hệ thống, lưu trực tiếp trên gói/sản phẩm; không xóa lịch sử giao dịch. \\
+
+Áp dụng và tra cứu danh mục hiện hành & 32.125 & 385.500 & Lượt & Đọc danh mục hiện có; không lưu phiên bản giá hoặc khoảng thời gian hiệu lực của cặp CN-- dịch vụ/tiện ích. \\
+
+\end{bangnamcot}
+
+\subsubsection{QT02 -- Quản lý hội viên}
+
+\begin{bangnamcot}{Chức năng}
+
+Tra cứu hồ sơ hội viên theo SĐT, CCCD hoặc email & 1.375 & 16.500 & Lượt & Tra cứu bằng định danh hợp lệ; không hiển thị hồ sơ cho người không có quyền. \\
+
+Đăng ký hội viên và cấp thẻ/QR & Không phân bổ & 1.500 & Hội viên & Không tạo hồ sơ trùng; mã thẻ/QR duy nhất. MEMBER không ghi CN đăng ký nên không thống kê đăng ký theo CN. \\
+
+Cập nhật thông tin hồ sơ hội viên & 50 & 600 & Hồ sơ & Chỉ sửa trường được phép; lược đồ không lưu lịch sử chỉnh sửa hồ sơ. \\
+
+\end{bangnamcot}
+
+\subsubsection{QT03 -- Bán hàng và thanh toán}
+
+\begin{bangnamcot}{Chức năng}
+
+Lập hóa đơn và thêm hoặc sửa chi tiết gói, sản phẩm & 1.250 & 15.000 & Hóa đơn & Mỗi hóa đơn có ít nhất một dòng; ghi CN/NV bán và chụp hạng áp dụng vào hóa đơn khi lập. \\
+
+Kiểm tra điều kiện bán gói và tồn kho sản phẩm & 1.875 & 22.500 & Dòng hàng & Gói/sản phẩm Đang bán, CN bán gói có dịch vụ tương ứng và đủ tồn sản phẩm. \\
+
+Tính tiền, giảm giá và tổng tiền hóa đơn & 1.250 & 15.000 & Hóa đơn & Dùng hạng chụp khi lập; ghi giá tạm tính vào dòng lúc tạo, kiểm tra lại trước mỗi lần thanh toán và chốt giá khi trả thành công. Nếu giá đổi, báo tổng tiền mới để HV chấp nhận. \\
+
+Tiếp nhận và ghi nhận thanh toán tiền mặt hoặc mô phỏng & 1.250 & 15.000 & Lần thử & Giả định trung bình một lần thử/hóa đơn; hóa đơn còn chờ có thể chưa thử, còn thử lại làm số lần tăng. Ghi PAYMENT\_TXN cho cả hai kết quả. \\
+
+Cấp hoặc gia hạn gói hội viên sau thanh toán & 750 & 9.000 & Hóa đơn & Gói sở hữu tham chiếu trực tiếp HV và mã gói; chỉ cấp sau thanh toán, không lưu khóa dòng hóa đơn nguồn. \\
+
+Trừ tồn kho khi bán sản phẩm & 500 & 6.000 & Hóa đơn & Tồn kho không âm; không trừ hàng hai lần cho cùng một dòng hóa đơn. \\
+
+In hoặc gửi hóa đơn điện tử & 1.250 & 15.000 & Hóa đơn & Chỉ in hoặc gửi hóa đơn đã thanh toán; việc xét hạng được thực hiện sau thanh toán. \\
+
+\end{bangnamcot}
+
+\subsubsection{QT04 -- Tích điểm và xét hạng}
+
+\begin{bangnamcot}{Chức năng}
+
+Ghi điểm theo năm dương lịch sau thanh toán & 1.250 & 15.000 & Lần & Mỗi hóa đơn chỉ được cộng điểm một lần; điểm của năm mới bắt đầu từ 0. \\
+
+Cập nhật chi tiêu trong năm dương lịch & 1.250 & 15.000 & Lần & Chỉ tính hóa đơn Đã thanh toán trong khoảng từ ngày 1/1 đến 31/12; lưu dữ liệu riêng cho từng năm. \\
+
+Suy hạng và thông báo nâng hạng sau thanh toán & 1.250 & 15.000 & Lần & Suy hạng từ chi tiêu năm và ngưỡng cố định; không lưu hạng hiện tại hoặc lịch sử đổi hạng. \\
+
+\end{bangnamcot}
+
+\subsubsection{QT05 -- Quản lý tồn kho}
+
+\begin{bangnamcot}{Chức năng}
+
+Lập và gửi phiếu nhập hàng & 25 & 300 & Phiếu & Nhân viên nhập chi nhánh, sản phẩm, số lượng dương và đơn giá nhập; không ghi nhận nhà cung cấp. \\
+
+Kiểm tra phiếu nhập và cập nhật tồn kho & 25 & 300 & Phiếu & Phiếu có ít nhất một dòng; lưu và cộng tồn đúng một lần, không yêu cầu quản lý duyệt. Khi thêm CN/sản phẩm, tạo mọi cặp STOCK mới bằng 0. \\
+
+Tra cứu số lượng tồn theo chi nhánh và sản phẩm & 1.925 & 23.100 & Lượt & Tồn kho được quản lý theo từng cặp chi nhánh--sản phẩm. \\
+
+\end{bangnamcot}
+
+\subsubsection{QT06 -- Check-in/check-out và sử dụng dịch vụ}
+
+\begin{bangnamcot}{Chức năng}
+
+Nhận diện thẻ/QR hội viên & Tối đa 60.000 & Tối đa 720.000 & Lượt quét & Gồm quét vào và ra; mức tối đa giả định mọi lượt vào đều hợp lệ và có lượt ra, CHECKIN tham chiếu HV. \\
+
+Kiểm tra quyền vào chi nhánh và giờ hoạt động & 30.000 & 360.000 & Lượt vào & CN Mở cửa, đúng giờ, chưa đầy; HV có gói đủ điều kiện và chưa có lượt mở. Không đòi CN cung cấp dịch vụ của gói khi qua cổng. \\
+
+Ghi lượt check-in và điều khiển mở cửa & Tối đa 30.000 & Tối đa 360.000 & Lượt & Chỉ ghi CHECKIN theo HV, CN, cửa/giờ vào và mở cửa khi hợp lệ; không có thao tác mở cửa thủ công trong lược đồ. \\
+
+Ghi cửa và giờ ra khi check-out & Tối đa 30.000 & Tối đa 360.000 & Lượt & Cửa ra thuộc cùng CN với lượt mở; ghi cửa và giờ ra không trước giờ vào, kể cả khi CN vừa Tạm đóng. \\
+
+Ghi nhận hội viên sử dụng vé Spa & 300 & 3.600 & Lượt & Ghi sử dụng tối đa một lần trên vé Spa lẻ và trừ đúng một lượt; quét cổng không trừ vé. \\
+
+\end{bangnamcot}
+
+\subsubsection{QT07 -- Đặt và hủy lịch PT}
+
+\begin{bangnamcot}{Chức năng}
+
+Tra cứu HLV và khung giờ PT còn trống & 375 & 4.500 & Lượt & CN tổ chức Mở cửa và có PT; HLV có phân công vị trí HLV tại một CN bất kỳ, không trùng lịch trên toàn hệ thống. \\
+
+Kiểm tra gói PT, lịch trùng và điều kiện đặt lịch & 250 & 3.000 & Yêu cầu & Gói PT còn hạn/lượt, số lịch Đã đặt chưa diễn ra không vượt buổi còn lại; lịch khác Hủy của cùng HV/HLV không trùng. \\
+
+Tạo lịch hẹn PT không trùng khung giờ của HLV & Tối đa 250 & Tối đa 3.000 & Lịch & PT có thể dạy ở CN khác CN công tác; CN của lịch là nơi dạy. Khóa khi đặt đồng thời để chỉ một yêu cầu chiếm khung giờ. \\
+
+Hủy lịch PT đã đặt & 25 & 300 & Yêu cầu & Chỉ hủy lịch ở trạng thái Đã đặt; giải phóng khung giờ và không trừ buổi PT. \\
+
+Thông báo kết quả đặt hoặc hủy lịch cho hội viên và HLV & Tối đa 275 & Tối đa 3.300 & Sự kiện & Chỉ gửi thông báo khi lịch được tạo hoặc hủy thành công. \\
+
+\end{bangnamcot}
+
+\subsubsection{QT08 -- Thực hiện buổi PT và đánh giá}
+
+\begin{bangnamcot}{Chức năng}
+
+Tra cứu lịch PT đến giờ thực hiện & 200 & 2.400 & Lượt & Chỉ tra cứu lịch thuộc phạm vi được phân quyền. \\
+
+Kiểm tra check-in để hoàn thành buổi PT & 200 & 2.400 & Buổi & Chỉ hoàn thành nếu CHECKIN của HV tại CN tổ chức bao phủ đủ 60 phút; không dùng hai xác nhận HLV/HV. \\
+
+Trừ số buổi của lịch PT đã hoàn thành & 200 & 2.400 & Lượt & Mỗi lịch hoàn thành chỉ được trừ một buổi. \\
+
+Ghi nhận đánh giá HLV từ hội viên & 100 & 1.200 & Lượt & Mỗi buổi đã hoàn thành được đánh giá tối đa một lần trong 7 ngày; cập nhật TRAINER.avg\_rating khi thêm/sửa/xóa đánh giá. \\
+
+\end{bangnamcot}
+
+\subsubsection{QT09 -- Nhân sự và điều chuyển}
+
+\begin{bangnamcot}{Chức năng}
+
+Tạo hoặc cập nhật hồ sơ nhân viên & 1,7 & 20 & Lần & Mã nhân viên là duy nhất; cập nhật đúng vai trò và quyền hạn. \\
+
+Ghi nhận điều chuyển chi nhánh & 0,7 & 8 & Lượt & Đóng giai đoạn cũ, mở phân công mới khi hợp lệ; nếu vẫn là HLV, lịch tại CN khác không tự hủy. \\
+
+Cập nhật lịch sử công tác theo ngày hiệu lực & 0,7 & 8 & Lượt & Các khoảng thời gian công tác của cùng nhân viên không được chồng lấn. \\
+
+Tra cứu phân công HLV theo ngày dạy & 450 & 5.400 & Lượt & Kiểm tra vị trí HLV tại một CN bất kỳ; không bắt buộc trùng với CN tổ chức và không dùng CN dạy để chọn đơn giá. \\
+
+Ghi nhận và tra cứu lịch sử thay đổi lương & Cấp hệ thống & 10 & Lần & Mức lương hiệu lực từng ngày phục vụ tính lương cơ bản theo yêu cầu; không sửa hồi tố tháng đã qua. \\
+
+\end{bangnamcot}
+
+\subsubsection{QT10 -- Tính lương và hoa hồng}
+
+\begin{bangnamcot}{Chức năng}
+
+Tra cứu và tính lương tháng theo yêu cầu & Không phân bổ & 90 & Lượt xem & Ước lượng bằng lượt báo cáo nhân sự/lương QT11; không tạo kỳ, bảng/phiếu lương hay bước chốt. \\
+
+Tính lương cơ bản theo ngày công tác & Không phân bổ & 90 & Lượt tính & Mỗi ngày có phân công lấy mức lương tháng hiệu lực chia cho số ngày của tháng, rồi cộng lại. \\
+
+Tính hoa hồng PT theo đơn giá chung của tháng & Không phân bổ & 90 & Lượt tính & Đếm mọi lịch PT Đã hoàn thành của HLV trong tháng, nhân COMMISSION\_RATE.rate; không nhóm theo CN dạy. \\
+
+Xác định CN chịu toàn bộ lương tháng & Không phân bổ & 90 & Lượt tính & CN phân công tại ngày công tác muộn nhất trong tháng chịu cả lương cơ bản và hoa hồng, kể cả buổi dạy ở CN khác. \\
+
+\end{bangnamcot}
+
+\subsubsection{QT11 -- Tổng hợp dữ liệu và báo cáo}
+
+\begin{bangnamcot}{Chức năng}
+
+Báo cáo doanh thu theo ngày, tháng, quý, năm và chi nhánh & 30 & 360 & Lượt & Chỉ xem dữ liệu chi nhánh và khoảng thời gian thuộc quyền; chỉ tính hóa đơn hợp lệ. \\
+
+Báo cáo lượt check-in theo khung giờ & 30 & 360 & Lượt & Phân loại check-in theo khung giờ chứa thời điểm vào. \\
+
+Báo cáo tỷ lệ lấp đầy theo khung giờ & 30 & 360 & Lượt & Lấy số hội viên có mặt ở đầu khung giờ chia cho sức chứa chi nhánh. \\
+
+Báo cáo gói dịch vụ và sản phẩm bán chạy & 15 & 180 & Lượt & Chỉ tính hóa đơn Đã thanh toán; không đếm trùng các dòng chi tiết hóa đơn. \\
+
+Báo cáo tồn kho theo chi nhánh & 30 & 360 & Lượt & Thể hiện tồn kho của đúng chi nhánh tại thời điểm lập báo cáo. \\
+
+Tra cứu lịch sử tập luyện và lịch hẹn PT của hội viên & 50 & 600 & Lượt & Dựa trên CHECKIN theo HV và lịch PT của gói sở hữu; chỉ tra cứu trong phạm vi được phân quyền. \\
+
+Báo cáo hiệu suất HLV và điểm đánh giá & 15 & 180 & Lượt & Đếm buổi PT Đã hoàn thành theo CN tổ chức; điểm trung bình HLV được lưu và đối soát từ đánh giá. \\
+
+Danh sách hội viên sắp hết hạn hoặc lâu chưa quay lại & 30 & 360 & Lượt & Cần quy định rõ ngưỡng sắp hết hạn và thời gian không quay lại. \\
+
+Báo cáo doanh thu toàn hệ thống và so sánh giữa các chi nhánh & Cấp hệ thống & 90 & Lượt & Chỉ vai trò được cấp quyền mới được xem dữ liệu toàn hệ thống. \\
+
+Báo cáo gói có doanh thu cao nhất trong 6 tháng gần nhất & Cấp hệ thống & 60 & Lượt & Lọc hóa đơn Đã thanh toán theo ngày thanh toán và khoảng 6 tháng tính đến ngày xem báo cáo. \\
+
+Báo cáo phân bổ hạng hội viên & Cấp hệ thống & 60 & Lượt & Suy hạng theo chi tiêu năm và ngưỡng cố định tại ngày báo cáo; không dùng lịch sử hạng lưu sẵn. \\
+
+Báo cáo nhân sự, điều chuyển, lương và hoa hồng & Cấp hệ thống & 90 & Lượt & Tính lương từ lịch sử lương, phân công, lịch PT và đơn giá chung; phân biệt CN dạy với CN chịu chi phí, giới hạn quyền xem. \\
+
+\end{bangnamcot}

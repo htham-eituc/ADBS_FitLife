@@ -12,8 +12,18 @@ coverage/
 
 .vscode/*
 !.vscode/extensions.json
+!.vscode/settings.json
 
 *.log
+/latex-docs/build/
+/latex-docs/phase-2-reconstructed.pdf
+/latex-docs/*.aux
+/latex-docs/*.bcf
+/latex-docs/*.out
+/latex-docs/*.run.xml
+/latex-docs/*.synctex.gz
+/latex-docs/*.toc
+/latex-docs/Content/*.aux
 .DS_Store
 !server/.env.product-test.example
 

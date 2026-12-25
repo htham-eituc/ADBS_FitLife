@@ -1,0 +1,186 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{pdflscape}
+\usepackage{fancyhdr}
+\usepackage{etoolbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage[table]{xcolor}
+\usepackage{tcolorbox}
+\usepackage{titlesec}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{caption}
+\usepackage{dirtree}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{ragged2e}
+\tcbuselibrary{listings}
+\usepackage{listings}
+\usepackage[a4paper, left=2.5cm, right=2.5cm, top=3cm, bottom=3cm]{geometry}
+\usetikzlibrary{arrows.meta,calc,positioning,shapes}
+\usepackage[
+  backend=biber,
+  style=ieee
+]{biblatex}
+\DeclareFieldFormat[article,periodical]{volume}
+    {tập\addnbspace#1}
+
+\DeclareFieldFormat{pages}
+    {trang\addnbspace#1}
+
+\addbibresource{references.bib}
+% Compatibility fix for multi-page longtables in the bundled tools release.
+\makeatletter
+\patchcmd{\LT@output}
+{\copy\LT@foot\vss}
+{\copy\LT@foot\vskip\z@\@plus1fil\@minus\normalbaselineskip}
+{}{}
+\patchcmd{\LT@output}
+{\copy\LT@foot\vss}
+{\copy\LT@foot\vskip\z@\@plus1fil\@minus\normalbaselineskip}
+{}{}
+\makeatother
+
+\usepackage{indentfirst}
+
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.2}
+\newcommand{\projectname}{Smart Shrimp Pond}
+\graphicspath{{img/}}
+\setlength{\emergencystretch}{2em}
+
+\lstdefinestyle{myCodeStyle}{
+  backgroundcolor=\color{lightgray},
+  basicstyle=\ttfamily\small,
+  frame=none,
+  breaklines=true,
+  showstringspaces=false
+}
+
+\lstset{style=myCodeStyle}
+
+\newtcblisting{mycodebox}{
+  colback=lightgray,
+  boxrule=0pt,
+  arc=6pt,
+  outer arc=6pt,
+  boxsep=5pt,
+  left=5pt,
+  right=5pt,
+  top=5pt,
+  bottom=5pt,
+  listing only,
+  listing options={style=myCodeStyle}
+}
+
+\definecolor{myblue}{RGB}{0, 0, 139}
+\definecolor{commentcolor}{rgb}{0.3,0.6,0.3}
+\definecolor{keywordcolor}{rgb}{0.8,0.1,0.1}
+\definecolor{background}{rgb}{0.95,0.95,0.95}
+\definecolor{mediumgreen}{rgb}{0.0, 0.6, 0.2}
+\definecolor{grey}{RGB}{145,145,145}
+\definecolor{lightblue}{RGB}{220,235,250}
+\definecolor{lightgreen}{RGB}{220,245,225}
+\definecolor{lightyellow}{RGB}{255,245,200}
+\definecolor{lightred}{RGB}{250,220,220}
+
+\titleformat{\section}
+{\normalfont\LARGE\bfseries\color{myblue}}
+{\thesection\hspace{5pt}\textcolor{black}{\textbar}\hspace{5pt}}
+{0pt}
+{}
+
+\titleformat{\subsection}
+{\normalfont\Large\bfseries\color{myblue}}
+{\thesubsection\hspace{5pt}\textcolor{black}{\textbar}\hspace{5pt}}
+{0pt}
+{}
+
+\titleformat{\subsubsection}
+{\normalfont\large\bfseries\color{myblue}}
+{\thesubsubsection\hspace{5pt}\textcolor{black}{\textbar}\hspace{5pt}}
+{0pt}
+{}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textbf{\textcolor{blue}{\href{mailto:fit@hcmus}{\textbf{fit@hcmus}}}}}
+\rhead{\textit{Cơ sở Dữ liệu Nâng cao}}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\fancyfoot[C]{\thepage}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\titlespacing*{\paragraph}{0pt}{1ex plus 1ex minus .2ex}{1em}
+\titleformat{\paragraph}
+{\normalfont\normalsize\bfseries}
+{\theparagraph}
+{1em}
+{}
+
+\begin{document}
+\raggedbottom
+\setcounter{tocdepth}{3}
+
+\hypersetup{pageanchor=false}
+\input{CoverPage.tex}
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\input{Content/1-Chung.tex}
+% The phase-II workflow pages are preserved from the reference PDF until their
+% editable source and swimlane diagrams have been reconstructed.
+\clearpage
+\refstepcounter{section}
+\makeatletter
+\immediate\write\@auxout{\string\@writefile{toc}{\string\contentsline{section}{\string\numberline{2}Quy trình nghiệp vụ}{\thepage}{section.2}}}
+\newcommand{\workflowtoc}[3]{\immediate\write\@auxout{\string\@writefile{toc}{\string\contentsline{subsection}{\string\numberline{2.#1}#2}{#3}{section.2}}}}
+\workflowtoc{1}{Tổng quan hệ thống}{2}
+\workflowtoc{2}{QT01 -- Quản lý chi nhánh \string\& danh mục gói/sản phẩm}{3}
+\workflowtoc{3}{QT02 -- Đăng ký hội viên}{5}
+\workflowtoc{4}{QT03 -- Bán gói dịch vụ/sản phẩm \string\& thanh toán hóa đơn}{6}
+\workflowtoc{5}{QT04 -- Tích điểm \string\& xét hạng hội viên thân thiết}{8}
+\workflowtoc{6}{QT05 -- Quản lý tồn kho sản phẩm tại chi nhánh}{9}
+\workflowtoc{7}{QT06 -- Check-in / check-out tại chi nhánh}{10}
+\workflowtoc{8}{QT07 -- Đặt \string\& hủy lịch hẹn PT 1-1}{12}
+\workflowtoc{9}{QT08 -- Thực hiện buổi tập PT \string\& đánh giá HLV}{13}
+\workflowtoc{10}{QT09 -- Quản lý nhân sự \string\& điều chuyển công tác}{15}
+\workflowtoc{11}{QT10 -- Tính lương \string\& hoa hồng HLV}{17}
+\workflowtoc{12}{QT11 -- Tổng hợp dữ liệu \string\& báo cáo thống kê}{18}
+\makeatother
+\foreach \referencepage in {4,...,21}{%
+  \shipout\vbox{\kern-1in\hbox{\kern-1in%
+    \includegraphics[page=\referencepage,width=\paperwidth,height=\paperheight]{Assets/phase-2-reference.pdf}}}%
+  \stepcounter{page}%
+}
+\input{Content/3-DSChucNang.tex}
+\clearpage
+\input{Content/4-ERD.tex}
+\clearpage
+\input{Content/5-LuocDo.tex}
+\clearpage
+\input{Content/6-DanhGia.tex}
+
+
+% \nocite{*}
+
+% \printbibliography
+
+\end{document}
