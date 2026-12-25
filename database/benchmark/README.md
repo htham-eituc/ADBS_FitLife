@@ -1,5 +1,9 @@
 # FitLife report dataset
 
+For TV3's package, staff history and inventory measurements, see the
+[TV3 handoff](TV3/README.md). Its scripts and captured evidence are separate
+from the dataset seed scripts below.
+
 This is fictional, set-based SQL Server data for the ten scenarios in
 `docs/db-advanced-plan.md`. It is a seed and validation suite; it does not
 apply proposed benchmark indexes or execute the before/after measurements.

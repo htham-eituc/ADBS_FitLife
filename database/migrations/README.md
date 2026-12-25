@@ -19,6 +19,7 @@ development data and are separate from schema migrations.
 | 012 | `012_future_member_plans.sql` | Report future member plans as not started |
 | 013 | `013_checkin_fixes.sql` | Spa ticket check-in and suspended-gate exit fixes |
 | 014 | `014_report_cross_branch_rules.sql` | Cross-branch gate and PT booking rules |
+| 015 | `015_staff_assignment_integrity.sql` | Package lookup index, assignment overlap and transfer safeguards |
 
 For a fresh database, run the scripts below in order. Replace the server and
 database names as needed. Optionally load the fictional sample data after 001,
@@ -40,6 +41,7 @@ sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrat
 sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/012_future_member_plans.sql
 sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/013_checkin_fixes.sql
 sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/014_report_cross_branch_rules.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/015_staff_assignment_integrity.sql
 ```
 
 ## 001: Initial schema
@@ -204,7 +206,37 @@ not consume a spa ticket. PT booking requires an effective trainer assignment
 at any branch and PT service at the hosting branch. The application still needs
 a separate spa usage operation to record and consume a spa visit.
 
-Reapply 014 after rerunning 004 or 013, which replace these procedures. On a
+Reapply 014 and then 015 after rerunning 004; reapply 014 and then 015 after
+rerunning 013. These older migrations replace procedure definitions. On a
 disposable test database, verify cross-branch entry, a spa-only member whose
 ticket remains unused, a trainer assigned to a different branch, rejection at
 a branch without PT, and rejection when the trainer has no effective assignment.
+
+## 015: Assignment integrity and transfers
+
+Apply `015_staff_assignment_integrity.sql` after 014. Its trigger rejects
+overlapping assignment intervals for affected staff, including multi-row writes.
+It also creates `IX_MEMBER_PLAN_member_start` for package lookups, or accepts
+an existing same-named index only if its definition matches.
+The transfer procedure rejects dates in past months and transfers that would
+change the assignment of an already completed PT appointment. A trainer may
+transfer while keeping future bookings; changing away from HLV requires those
+bookings to be resolved. Booking locks the effective assignment until its
+transaction completes. Direct changes to historical non-overlapping rows are
+not prevented by the transfer procedure; restrict direct writes if the complete
+no-retroactive-edit policy is required. Salary-history writes are unchanged.
+
+The trigger does not repair or scan existing data at installation. Review and
+resolve existing overlapping intervals before applying it:
+
+```sql
+SELECT a.staff_id, a.start_date AS first_start, a.end_date AS first_end,
+       b.start_date AS second_start, b.end_date AS second_end
+FROM dbo.WORK_ASSIGNMENT a
+JOIN dbo.WORK_ASSIGNMENT b ON b.staff_id = a.staff_id
+ AND b.start_date > a.start_date
+ AND (a.end_date IS NULL OR b.start_date <= a.end_date);
+```
+
+Rerunning 004 replaces the transfer and booking procedures; rerunning 014
+replaces booking. Reapply 015 afterwards. Apply only to the intended database.
