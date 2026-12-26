@@ -1,0 +1,10 @@
+﻿Table 'Worktable'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Workfile'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'INVOICE_LINE'. Scan count 1, logical reads 990, physical reads 3, page server reads 0, read-ahead reads 160, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'PLAN_LINE'. Scan count 1, logical reads 619, physical reads 3, page server reads 0, read-ahead reads 615, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'INVOICE'. Scan count 1, logical reads 632, physical reads 0, page server reads 0, read-ahead reads 487, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 219 ms,  elapsed time = 258 ms.
+
+Completion time: 2026-12-26T13:50:31.0720934+07:00

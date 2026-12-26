@@ -1,0 +1,11 @@
+﻿Table 'Worktable'. Scan count 1, logical reads 11, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Workfile'. Scan count 3, logical reads 96, physical reads 6, page server reads 0, read-ahead reads 90, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'TIER'. Scan count 60001, logical reads 120002, physical reads 2, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'MEMBER'. Scan count 1, logical reads 181, physical reads 1, page server reads 0, read-ahead reads 179, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'INVOICE'. Scan count 1, logical reads 1145, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'INVOICE_LINE'. Scan count 1, logical reads 990, physical reads 3, page server reads 0, read-ahead reads 986, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 328 ms,  elapsed time = 460 ms.
+
+Completion time: 2026-12-26T12:49:30.6547640+07:00

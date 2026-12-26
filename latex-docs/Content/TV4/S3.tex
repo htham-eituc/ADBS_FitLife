@@ -1,0 +1,90 @@
+% !TeX root = ../../main.tex
+\subsection{S3 -- Báo cáo doanh thu theo kỳ và chi nhánh}
+\label{sec:tvfour-s3}
+\begingroup
+\input{Content/TV4/DinhDang.tex}
+Phần này xét doanh thu của S3. Khi quản lý thay đổi kỳ báo cáo, hệ thống phải tính lại tiền từng hóa đơn từ các dòng hàng. Nhóm thử hai cách giảm số trang cần đọc, gồm bổ sung chỉ mục và lưu sẵn doanh thu theo ngày tại từng chi nhánh.
+
+\textbf{Tần suất dự kiến.} Theo QT11, mỗi chi nhánh xem doanh thu theo kỳ khoảng một lần mỗi ngày. Ban giám đốc còn cần so sánh kết quả giữa 12 chi nhánh.
+
+\begin{tabularx}{\linewidth}{@{}lYrl@{}}
+\toprule
+\textbf{Mã} & \textbf{Nghiệp vụ} & \textbf{Lượt/tháng} & \textbf{Phạm vi}\\
+\midrule
+S3 & Xem doanh thu theo kỳ tại chi nhánh & 360 & 30 lượt/chi nhánh\\
+   & So sánh doanh thu các chi nhánh & 90 & Toàn hệ thống\\
+\bottomrule
+\end{tabularx}
+
+\textbf{Quy mô dữ liệu.} Trong 90.000 hóa đơn, có 85.500 hóa đơn đã thanh toán. Bảng tổng hợp có 2.016 dòng cho sáu tháng theo dõi.
+
+\begin{tabularx}{\linewidth}{@{}YrYr@{}}
+\toprule
+\textbf{Bảng} & \textbf{Số dòng} & \textbf{Bảng} & \textbf{Số dòng}\\
+\midrule
+\tvfourid{INVOICE} & 90.000 & \tvfourid{INVOICE_LINE} & 180.000\\
+\tvfourid{BRANCH} & 12 & \tvfourid{BRANCH_DAILY_REVENUE} & 2.016\\
+\bottomrule
+\end{tabularx}
+
+\textbf{Thiết kế chỉ mục (A4).} Khóa chính giúp tìm hóa đơn theo mã. Báo cáo lại lọc theo trạng thái và ngày thanh toán. Phương án \emph{Trước tối ưu} giữ các khóa và chỉ mục ban đầu. Phương án \emph{Bổ sung chỉ mục} dùng tập lệnh thứ tám (008), \tvfourid{008_billing_reports.sql}, trong thư mục \tvfourid{database/migrations}. Trong ba chỉ mục của tập lệnh này, S3 sử dụng \tvfourid{IX_INVOICE_report_paid}.
+
+\begin{tabularx}{\linewidth}{@{}p{.23\linewidth}Yp{.29\linewidth}@{}}
+\toprule
+\textbf{Bảng và mục đích} & \textbf{Cột khóa theo thứ tự} & \textbf{Cột lưu kèm}\\
+\midrule
+Hóa đơn theo kỳ & \tvfourid{status}, \tvfourid{paid_at}, \tvfourid{branch_id} & \tvfourid{invoice_id}, \tvfourid{discount}\\
+\bottomrule
+\end{tabularx}
+
+\textbf{Bảng tổng hợp theo ngày.} Với mỗi hóa đơn đã thanh toán, nhóm cộng tiền các dòng hàng trước khi trừ giảm giá một lần. Nếu trừ ngay trên từng dòng, hóa đơn có hai mặt hàng sẽ bị trừ giảm giá hai lần. Bảng \tvfourid{BRANCH_DAILY_REVENUE} lưu một dòng cho mỗi ngày và chi nhánh có phát sinh doanh thu.
+
+\begin{tabularx}{\linewidth}{@{}llY@{}}
+\toprule
+\textbf{Thuộc tính} & \textbf{Kiểu dữ liệu} & \textbf{Ý nghĩa}\\
+\midrule
+\tvfourid{paid_day} & \tvfourid{date} & Ngày thanh toán, đứng đầu khóa chính cụm.\\
+\tvfourid{branch_id} & \tvfourid{int} & Chi nhánh, thành phần thứ hai của khóa.\\
+\tvfourid{invoices} & \tvfourid{bigint} & Số hóa đơn đã thanh toán.\\
+\tvfourid{net_revenue} & \tvfourid{decimal(38,4)} & Doanh thu sau giảm giá.\\
+\bottomrule
+\end{tabularx}
+
+Script \tvfourid{00_refresh_daily.sql} làm mới toàn bộ bảng trong một giao dịch. Nhiều báo cáo có thể dùng lại cùng một lần tổng hợp. Khi hóa đơn thay đổi, cần làm mới bảng trước khi báo cáo số liệu mới. Thời gian đo dưới đây chỉ tính phần đọc.
+
+\clearpage
+\subsubsection{S3.1 -- Doanh thu theo ngày, tháng, quý và năm}
+Quản lý xem doanh thu từ 01/06 đến hết 30/11/2026. Truy vấn dùng \tvfourid{ROLLUP} để trả về 178 dòng gồm các mức ngày, tháng, quý và năm. Dòng tổng năm chỉ bao gồm sáu tháng đã lọc. Cả ba phương án trả về 85.500 hóa đơn với doanh thu 704.562.020.000 đồng.
+
+\begin{tvfourmetrics}
+Trước tối ưu & 2.135 & 0 & 219 & 294 \\
+Bổ sung chỉ mục & 1.726 & 9 & 282 & 507 \\
+Sử dụng bảng tổng hợp & 13 & 1 & 0 & 160 \\
+\end{tvfourmetrics}
+
+Có tới 95\% hóa đơn thỏa điều kiện. Chỉ mục \tvfourid{IX_INVOICE_report_paid} giảm lượt đọc hóa đơn từ 1.145 xuống 632 nhưng vẫn cần 990 lượt đọc chi tiết. Cả hai kế hoạch đầu đều có phép sắp xếp ghi dữ liệu tạm xuống \tvfourid{tempdb}. Sau khi thêm chỉ mục, phép nối băm cũng phải ghi tạm và phát sinh 104 lượt đọc \tvfourid{Workfile}.
+
+Khi chuyển sang bảng tổng hợp, truy vấn chỉ cần cộng các số liệu của 2.016 dòng ngày và chi nhánh. Thời gian giảm 134 ms (45,58\%) so với ban đầu và 347 ms (68,44\%) so với khi chỉ thêm chỉ mục.
+
+\tvfourplan{3.25cm}{revenue}{S3-01-time-before}{S3.1 -- Quét hóa đơn và dòng hàng trước khi tạo chỉ mục.}
+\tvfourplan{3.25cm}{revenue}{S3-01-time-after}{S3.1 -- Tìm hóa đơn theo chỉ mục, vẫn phải xử lý từng dòng hàng.}
+\tvfourplan{3.25cm}{revenue}{S3-01-time-after2}{S3.1 -- Tổng hợp theo kỳ từ số liệu từng ngày.}
+
+\clearpage
+\subsubsection{S3.2 -- So sánh doanh thu giữa các chi nhánh}
+Ban giám đốc cần so sánh doanh thu tháng 11/2026 của 12 chi nhánh. Truy vấn lọc từ đầu ngày 01/11 đến trước ngày 01/12 và nhóm theo mã chi nhánh. Cả ba lần chạy đều trả về 12 dòng. Chẳng hạn, chi nhánh 25 có 1.250 hóa đơn với doanh thu 15.206.460.000 đồng.
+
+\begin{tvfourmetrics}
+Trước tối ưu & 2.135 & 0 & 94 & 103 \\
+Bổ sung chỉ mục & 1.099 & 6 & 110 & 137 \\
+Sử dụng bảng tổng hợp & 5 & 0 & 0 & 52 \\
+\end{tvfourmetrics}
+
+Sau khi tạo chỉ mục, lượt đọc trên \tvfourid{INVOICE} giảm từ 1.145 xuống 109. Tuy nhiên, 990 lượt đọc còn lại đều thuộc \tvfourid{INVOICE_LINE}. Thời gian tăng 34 ms trong lần đo này.
+
+Với khóa cụm bắt đầu bằng ngày, SQL Server tìm được 336 dòng thuộc tháng 11 rồi nhóm theo chi nhánh. Số lượt đọc giảm còn 5 và thời gian giảm 49,51\% so với ban đầu.
+
+\tvfourplan{3.65cm}{revenue}{S3-02-branch-before}{S3.2 -- Quét cả hai bảng để tính doanh thu tháng 11.}
+\tvfourplan{3.65cm}{revenue}{S3-02-branch-after}{S3.2 -- Tìm theo kỳ thanh toán và quét chi tiết hóa đơn.}
+\tvfourplan{3.65cm}{revenue}{S3-02-branch-after2}{S3.2 -- Tìm 336 dòng theo ngày, trả về 12 chi nhánh.}
+\endgroup
