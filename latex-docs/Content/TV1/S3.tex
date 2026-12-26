@@ -1,0 +1,43 @@
+% !TeX root = ../../main.tex
+\subsubsection{S3 (T07): Báo cáo tỷ lệ lấp đầy theo khung giờ}
+\label{sec:tvone-s3}
+\begingroup
+\input{Content/TV1/DinhDang.tex}
+Quản lý xem số lượt vào và số người có mặt đầu mỗi giờ trong một ngày rồi so với sức chứa của chi nhánh. Truy vấn thử lấy ngày 16/11/2026, trả về 24 dòng cho một chi nhánh hoặc 288 dòng cho cả 12 chi nhánh.
+
+Cách lưu và cập nhật bảng tổng hợp được trình bày tại Mục~\ref{sec:tvone-hourly}.
+
+\paragraph{S3.3: Lấp đầy tại một chi nhánh}
+Quản lý chi nhánh 1 xem 24 khung giờ của ngày 16/11/2026.
+
+\begin{tvonemetrics}
+Trước tối ưu & 12.997.028 & 8.943 & 8.982 \\
+Bổ sung chỉ mục & 21.568 & 443 & 450 \\
+Viết lại truy vấn, tính từ \tvoneid{CHECKIN} & 883 & 26 & 28 \\
+Sử dụng bảng tổng hợp & 9 & 0 & 0,6 \\
+\end{tvonemetrics}
+
+Truy vấn ban đầu đếm lại từ đầu cho từng giờ, một lần cho lượt vào và một lần cho người có mặt. Bảng tạm vì vậy bị đọc đi đọc lại, tốn gần 13 triệu lượt đọc.
+
+Có chỉ mục theo chi nhánh và giờ vào thì không cần bảng tạm nữa, còn 450 ms. Nhóm viết lại truy vấn để chỉ lấy dữ liệu của ngày một lần rồi mới chia ra 24 giờ, còn 28 ms. Ngày đã có trong bảng tổng hợp thì chỉ cần đọc 9 trang.
+
+\paragraph{S3.4: Lấp đầy của cả 12 chi nhánh}
+Ban giám đốc xem cùng ngày cho toàn hệ thống, gồm 288 dòng.
+
+\begin{tvonemetrics}
+Trước tối ưu & 13.253.666 & 15.620 & 15.732 \\
+Bổ sung chỉ mục & 259.601 & 5.406 & 5.436 \\
+Viết lại truy vấn, tính từ \tvoneid{CHECKIN} & 11.099 & 281 & 135 \\
+Sử dụng bảng tổng hợp & 9 & 0 & 0,7 \\
+\end{tvonemetrics}
+
+Số lần đếm tăng gấp 12 nên có chỉ mục vẫn mất hơn 5 giây. Cách viết mới còn 135 ms, bảng tổng hợp vẫn chỉ đọc 9 trang.
+
+\tvoneplan{0 76 1600 583}{5.1cm}{occupancy}{S3-before-plan}{Quét \texttt{CHECKIN} và dựng chỉ mục tạm (Index Spool) để đếm theo từng giờ.}
+\tvoneplan{0 135 1270 644}{5.6cm}{occupancy}{S3-after-plan}{Tìm 288 dòng của ngày 16/11 trên bảng tổng hợp.}
+
+\textbf{Kiểm tra trên ứng dụng.} Hai ảnh dưới chụp trang báo cáo 3 giây sau khi chọn ngày 16/11. Bản cũ vẫn đang tải và cần 16,6 giây. Bản mới trả kết quả sau 0,03 giây.
+
+\tvoneplan{90 328 2025 923}{3.75cm}{occupancy}{S3-before-web}{Trang báo cáo trước tối ưu, sau 3 giây vẫn đang tải.}
+\tvoneplan{90 0 2025 1998}{12.6cm}{occupancy}{S3-after-web}{Trang báo cáo sau tối ưu, sau 3 giây. Chi nhánh 1 có nhiều lượt vào nhất lúc 17 giờ, 243 lượt.}
+\endgroup

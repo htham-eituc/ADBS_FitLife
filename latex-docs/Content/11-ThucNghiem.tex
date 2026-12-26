@@ -7,6 +7,12 @@ Bằng chứng TV3 được lưu tại \texttt{database/benchmark/TV3}, trên c�
 \texttt{FitLifeTest}, với ảnh SSMS ngày 25/12/2026. Các thông số phần cứng và
 phiên bản đầy đủ cần được xác nhận trước khi so sánh giữa các thành viên.
 
+Các kịch bản S1, S6, S10 và phần tỷ lệ lấp đầy của S3 được đo ngày 26/12/2026 trên
+SQL Server 2022, với hai cơ sở dữ liệu có dữ liệu giống nhau.
+\texttt{FitLifeShort\_Before} cài migration 001 đến 014, còn \texttt{FitLifeShort\_After}
+cài thêm 017. Phương án ``Bổ sung chỉ mục'' là truy vấn cũ chạy trên
+\texttt{FitLifeShort\_After}. Script và ảnh nằm tại \texttt{database/benchmark/TV1}.
+
 \subsection{Phương pháp phát sinh, quy mô và kiểm tra dữ liệu}
 Các script \texttt{01\_seed\_parent\_tables.sql},
 \texttt{02\_seed\_large\_tables.sql} và \texttt{03\_validate\_data.sql}
@@ -23,8 +29,12 @@ và elapsed time. Kết quả TV3 hiện là các lần chạy riêng lẻ, khô
 vị; 0 ms là giá trị hiển thị làm tròn. Không suy thời gian toàn giao dịch từ
 phép đo một truy vấn thành phần.
 
+\textbf{Cách đo S1, S6, S10 và tỷ lệ lấp đầy của S3.} Mỗi truy vấn chạy một lần để làm nóng bộ nhớ đệm rồi mới đo. Thời gian là trung vị của 21 lần chạy. Riêng truy vấn cũ của S3 và S10 chạy lâu nên chỉ đo 3 lần. Logical Reads được cộng trên tất cả các bảng, kể cả bảng tạm. Kế hoạch thực thi chụp riêng trong SSMS nên thời gian trên ảnh có thể lệch với bảng.
+
+\textbf{Kiểm tra kết quả.} Nhóm so từng dòng giữa truy vấn cũ và thủ tục mới trong 14 trường hợp, gồm cả lượt qua đêm, lượt vào ra đúng 0 giờ và lượt quên quét ra. Không có dòng nào khác nhau.
+
 \subsection{Thực nghiệm chỉ mục}
-\draftpending{Bổ sung thực nghiệm của TV1, TV2 và TV4.}
+\draftpending{Bổ sung thực nghiệm của TV2 và TV4.}
 \begin{longtable}{P{0.25\linewidth}P{0.27\linewidth}P{0.33\linewidth}}
 \toprule\textbf{Phép đo TV3} & \textbf{Trước} & \textbf{Sau/hiện có} \\
 \midrule\endhead
@@ -37,10 +47,30 @@ bộ lọc 7 ngày của giao diện. S8 chỉ đánh giá khóa hiện có, kh�
 cải thiện trước/sau. Hình minh chứng gốc nằm trong các thư mục
 \texttt{evidence/packages/screenshots} và \texttt{evidence/inventory/screenshots}.
 
+\input{Content/TV1/S1.tex}
+\input{Content/TV1/S6.tex}
+\input{Content/TV1/S10.tex}
+
 \subsection{Thực nghiệm phân vùng và dữ liệu tổng hợp}
-\draftpending{Chưa có bằng chứng thực nghiệm phân vùng hoặc bảng tổng hợp bổ sung.}
-Cần ghi truy vấn theo tháng, partition được đọc, IO/time và đối soát kết quả;
-đối với dữ liệu tổng hợp, ghi thêm chi phí cập nhật và độ trễ dữ liệu.
+\draftpending{Chờ TV4 bổ sung thực nghiệm bảng tổng hợp doanh thu.}
+
+\subsubsection{Phân vùng bảng \texttt{CHECKIN}}
+\label{sec:tvone-partition-test}
+Sáu tháng có dữ liệu chia đều, mỗi tháng khoảng 360.000 dòng. Tháng 12 có 120 dòng là các lượt chưa ra. Khi lọc một ngày trong tháng 11, SQL Server chỉ đọc phân vùng số 7 của tháng đó.
+
+\medskip\noindent\begin{minipage}[t]{.42\linewidth}
+\centering
+\includegraphics[viewport=0 288 290 492,clip,height=3.6cm]{../database/benchmark/TV1/evidence/partition/screenshots/TV1-partition-rows.png}
+\captionof{figure}{Số dòng \texttt{CHECKIN} trong từng phân vùng.}
+\end{minipage}\hfill
+\begin{minipage}[t]{.54\linewidth}
+\centering
+\includegraphics[viewport=1804 787 2290 1007,clip,height=3.6cm]{../database/benchmark/TV1/evidence/history/screenshots/TV1-S6-list-after-partition.png}
+\captionof{figure}{Truy vấn S6 chỉ đọc phân vùng số 7.}
+\end{minipage}\par\medskip
+
+Nhóm thử cùng bộ chỉ mục nhưng không chia phân vùng thì thời gian đọc gần như nhau. Phân vùng có ích khi bảo trì: nén riêng tháng 6 mất 0,2 giây, nén cả bảng mất 1,2 giây.
+\input{Content/TV1/S3.tex}
 
 \subsection{Kiểm chứng ràng buộc toàn vẹn}
 TV3 có ảnh 10 trường hợp PASS sau thay đổi nhân sự, gồm ranh giới phân công và
@@ -58,12 +88,14 @@ khóa trong mã hoặc kiểm thử chức năng tuần tự chưa đủ kết l
 \subsection{Đánh giá năm vấn đề bắt buộc}
 \draftpending{Chưa đủ bằng chứng để kết luận cả năm vấn đề đã được giải quyết.}
 TV3 có căn cứ cho bước tra gói và lịch sử nhân sự; S8 hỗ trợ đánh giá chỉ mục
-tồn kho sẵn có. Cần bổ sung thời gian check-in toàn luồng, đặt lịch đồng thời,
-báo cáo log/doanh thu, đối soát điểm/hạng và tính lương/hoa hồng đúng quy tắc.
+tồn kho sẵn có. Đã có số đo trọn một lượt check-in (S1) và báo cáo lấp đầy từ log
+check-in (S3). Cần bổ sung đặt lịch đồng thời, báo cáo doanh thu, đối soát điểm/hạng và tính lương/hoa hồng đúng quy tắc.
 
 \subsection{Tổng hợp kết quả, hạn chế và đánh đổi}
 Chỉ mục tra gói giảm reads trong phép đo TV3; lợi ích này đi kèm dung lượng và
 chi phí bảo trì khi ghi chưa được đo. Kết quả thời gian biến động giữa lần
 chạy, chưa đại diện tải vận hành. Quy thuộc hoa hồng, bảo vệ sửa hồi tố trực
 tiếp và các kiểm thử đồng thời còn cần hoàn thiện.
+
+\input{Content/TV1/TongKet.tex}
 \endgroup

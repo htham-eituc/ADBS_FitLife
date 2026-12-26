@@ -1,0 +1,18 @@
+% !TeX root = ../../main.tex
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{4pt}
+\newcommand{\tvoneid}[1]{{\small\texttt{\detokenize{#1}}}}
+% #1: vùng ảnh cần lấy (viewport), #2: chiều cao tối đa, #3: thư mục, #4: tên ảnh, #5: chú thích
+\newcommand{\tvoneplan}[5]{%
+  \begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[viewport=#1,clip,width=\linewidth,height=#2,keepaspectratio]{../database/benchmark/TV1/evidence/#3/screenshots/TV1-#4.png}
+  \captionof{figure}{#5}
+  \end{minipage}\par}
+\newenvironment{tvonemetrics}{%
+  \par\smallskip\tabularx{\linewidth}{@{}Yrrr@{}}
+  \toprule
+  \textbf{Phương án} & \textbf{Logical Reads} & \textbf{CPU (ms)} & \textbf{Thời gian (ms)}\\
+  \midrule
+}{\bottomrule\endtabularx\par\smallskip}
