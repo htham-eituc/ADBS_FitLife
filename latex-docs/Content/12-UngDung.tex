@@ -1,0 +1,61 @@
+% !TeX root = ../main.tex
+\section{Cài đặt ứng dụng minh họa}
+\begingroup\small\sloppy
+\subsection{Công nghệ và kiến trúc ứng dụng}
+Ứng dụng gồm giao diện React/TypeScript trong \texttt{client}, API Node.js với
+Express trong \texttt{server} và SQL Server qua thư viện \texttt{mssql}.
+Các route gọi repository hoặc câu SQL/thủ tục tương ứng; giao diện sử dụng API
+để hiển thị dữ liệu. Một số tệp dữ liệu mẫu vẫn tồn tại trong client; mỗi hình
+minh họa phải xác nhận đang dùng luồng dữ liệu thực.
+
+\subsection{Quản lý chi nhánh và danh mục}
+\draftpending{Bổ sung hình giao diện và kết quả thao tác.}
+Các trang quản lý chi nhánh, dịch vụ, tiện ích, gói và sản phẩm đã có trong
+\texttt{pages/manager/catalog}; API tương ứng nằm trong các route quản lý
+chi nhánh và danh mục. Minh họa nên gồm xem danh sách, sửa thông tin và kết quả
+lưu xuống cơ sở dữ liệu.
+
+\subsection{Quản lý hội viên}
+\draftpending{Bổ sung hình tạo hồ sơ, xem gói và kết quả.}
+Giao diện lễ tân quản lý hội viên qua \texttt{memberRepository}; tạo/sửa/xóa
+gọi thủ tục, danh sách và chi tiết đọc \texttt{vw\_MemberSummary}. Danh sách
+gói đọc \texttt{vw\_MemberPlanStatus} sau bước làm mới trạng thái.
+
+\subsection{Bán hàng và thanh toán}
+\draftpending{Bổ sung hình hóa đơn, thanh toán và đối soát dữ liệu.}
+\texttt{PointOfSale} hỗ trợ chọn mặt hàng và xử lý hóa đơn. API bán hàng thực
+hiện kiểm tra giá, thanh toán và cập nhật tồn/gói, điểm và chi tiêu. Minh họa
+cần có một lần thành công và kết quả kiểm tra giá hoặc thanh toán thất bại.
+
+\subsection{Quản lý tồn kho}
+\draftpending{Bổ sung hình giao diện tồn kho và phiếu nhập.}
+Trang tồn kho và phiếu nhập thuộc \texttt{pages/sales}. Danh sách tồn theo
+chi nhánh dùng truy vấn S8; khi nhập hàng, API ghi phiếu/dòng phiếu và cộng tồn
+trong giao dịch. Bằng chứng SQL TV3 xác nhận truy vấn tồn chi nhánh 71 trả
+500 dòng; cần bổ sung hình giao diện để hoàn tất phần minh họa.
+
+\subsection{Check-in và check-out}
+\draftpending{Bổ sung hình quét thẻ, lượt đang mở và check-out.}
+Giao diện cổng và lễ tân gọi \texttt{usp\_GateCheckIn}/
+\texttt{usp\_GateCheckOut}; danh sách lượt sử dụng view lịch sử. Cần ghi kết
+quả chấp nhận và một tình huống từ chối theo điều kiện cửa/gói.
+
+\subsection{Quản lý lịch hẹn PT}
+\draftpending{Thống nhất HLV liên chi nhánh và bổ sung hình, kết quả đặt lịch.}
+Các trang lịch PT gọi API tìm khung giờ, đặt, hủy, hoàn thành và đánh giá.
+Truy vấn tìm HLV hiện lọc chi nhánh công tác, trong khi thủ tục đặt lịch cho
+phép HLV công tác nơi khác; cần xử lý khác biệt này trước khi chốt minh họa.
+
+\subsection{Quản lý nhân sự, lương và hoa hồng}
+\draftpending{Hoàn thiện tính lương/quy thuộc hoa hồng; bổ sung hình giao diện.}
+Trang nhân sự gọi API hồ sơ, lịch sử và điều chuyển. Trang bảng lương hiện gọi
+API hoa hồng theo tháng; truy vấn này nhóm theo chi nhánh tổ chức và tháng
+hoàn thành. Chưa trình bày đây là tổng lương theo quy tắc báo cáo khi chưa có
+phép tính lương cơ bản theo ngày và quy thuộc chi phí phù hợp.
+
+\subsection{Báo cáo và thống kê}
+\draftpending{Bổ sung hình và đối soát số liệu của các báo cáo.}
+Các trang báo cáo chi nhánh/công ty dùng API tài chính và vận hành cho doanh
+thu, mặt hàng, occupancy, tồn kho, hiệu suất HLV và hạng hội viên. Cần ghi rõ
+tham số kỳ/chi nhánh và đối chiếu kết quả với các truy vấn Chương 8.
+\endgroup

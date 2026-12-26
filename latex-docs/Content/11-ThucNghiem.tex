@@ -1,0 +1,69 @@
+% !TeX root = ../main.tex
+\section{Thực nghiệm và đánh giá}
+\begingroup\small\sloppy
+\subsection{Môi trường thực nghiệm}
+\draftpending{Bổ sung cấu hình máy, phiên bản SQL Server và thiết lập thực nghiệm.}
+Bằng chứng TV3 được lưu tại \texttt{database/benchmark/TV3}, trên cơ sở dữ liệu
+\texttt{FitLifeTest}, với ảnh SSMS ngày 25/12/2026. Các thông số phần cứng và
+phiên bản đầy đủ cần được xác nhận trước khi so sánh giữa các thành viên.
+
+\subsection{Phương pháp phát sinh, quy mô và kiểm tra dữ liệu}
+Các script \texttt{01\_seed\_parent\_tables.sql},
+\texttt{02\_seed\_large\_tables.sql} và \texttt{03\_validate\_data.sql}
+trong thư mục benchmark tạo và kiểm tra dữ liệu tổng hợp. Quy mô mục tiêu gồm
+60.000 hội viên, 120.000 gói sở hữu, 90.000 hóa đơn, 180.000 dòng hóa đơn,
+2,16 triệu check-in và 18.000 lịch PT. Đây là mục tiêu script, cần lưu kết quả
+validator của lần chạy sử dụng trong thực nghiệm. Ảnh TV3 xác nhận 120.000 gói
+và 6.000 dòng tồn ở các phép đo tương ứng.
+
+\subsection{Phương pháp đo lường}
+Dùng cùng câu SQL, tham số và dữ liệu khi so sánh; bật actual execution plan và
+\texttt{SET STATISTICS IO, TIME ON}. Ghi kết quả nghiệp vụ, logical reads, CPU
+và elapsed time. Kết quả TV3 hiện là các lần chạy riêng lẻ, không phải trung
+vị; 0 ms là giá trị hiển thị làm tròn. Không suy thời gian toàn giao dịch từ
+phép đo một truy vấn thành phần.
+
+\subsection{Thực nghiệm chỉ mục}
+\draftpending{Bổ sung thực nghiệm của TV1, TV2 và TV4.}
+\begin{longtable}{P{0.25\linewidth}P{0.27\linewidth}P{0.33\linewidth}}
+\toprule\textbf{Phép đo TV3} & \textbf{Trước} & \textbf{Sau/hiện có} \\
+\midrule\endhead
+Tra gói S1 & 386 reads trên MEMBER\_PLAN; 3 ms elapsed & 3 reads; 2 ms elapsed; scan chuyển thành seek. \\
+Gói sắp hết hạn S10 & 726 ms elapsed; 1.688 ms CPU & 548 ms elapsed; 1.310 ms CPU; hai lần trả 467 dòng. \\
+Tồn kho S8 & Không thay chỉ mục & 4 reads STOCK, 9 reads PRODUCT; 2 ms elapsed; 500 dòng kết quả. \\
+\bottomrule\end{longtable}
+Các số liệu lấy từ bộ ảnh TV3 đã cung cấp. S10 phụ thuộc ngày máy chủ và khác
+bộ lọc 7 ngày của giao diện. S8 chỉ đánh giá khóa hiện có, không biểu thị mức
+cải thiện trước/sau. Hình minh chứng gốc nằm trong các thư mục
+\texttt{evidence/packages/screenshots} và \texttt{evidence/inventory/screenshots}.
+
+\subsection{Thực nghiệm phân vùng và dữ liệu tổng hợp}
+\draftpending{Chưa có bằng chứng thực nghiệm phân vùng hoặc bảng tổng hợp bổ sung.}
+Cần ghi truy vấn theo tháng, partition được đọc, IO/time và đối soát kết quả;
+đối với dữ liệu tổng hợp, ghi thêm chi phí cập nhật và độ trễ dữ liệu.
+
+\subsection{Kiểm chứng ràng buộc toàn vẹn}
+TV3 có ảnh 10 trường hợp PASS sau thay đổi nhân sự, gồm ranh giới phân công và
+lương, đặt PT liên chi nhánh, từ chối HLV không có phân công hiệu lực, chi nhánh
+không có PT, ghi chồng lấn và quy tắc điều chuyển. Script và ảnh nằm tại
+\texttt{scripts/staff} và \texttt{evidence/staff/screenshots} của bộ TV3.
+\draftpending{Cần bổ sung bằng chứng cho các nhóm ràng buộc khác trong Chương 7.}
+
+\subsection{Kiểm thử giao dịch đồng thời}
+\draftpending{Chưa có bằng chứng hai phiên đã commit cho các giao dịch cạnh tranh.}
+Cần kiểm tra tối thiểu hai phiên đặt cùng slot và đối soát số lịch sau commit;
+các thử nghiệm bổ sung có thể gồm check-in và thanh toán cạnh tranh. Việc có
+khóa trong mã hoặc kiểm thử chức năng tuần tự chưa đủ kết luận kết quả đồng thời.
+
+\subsection{Đánh giá năm vấn đề bắt buộc}
+\draftpending{Chưa đủ bằng chứng để kết luận cả năm vấn đề đã được giải quyết.}
+TV3 có căn cứ cho bước tra gói và lịch sử nhân sự; S8 hỗ trợ đánh giá chỉ mục
+tồn kho sẵn có. Cần bổ sung thời gian check-in toàn luồng, đặt lịch đồng thời,
+báo cáo log/doanh thu, đối soát điểm/hạng và tính lương/hoa hồng đúng quy tắc.
+
+\subsection{Tổng hợp kết quả, hạn chế và đánh đổi}
+Chỉ mục tra gói giảm reads trong phép đo TV3; lợi ích này đi kèm dung lượng và
+chi phí bảo trì khi ghi chưa được đo. Kết quả thời gian biến động giữa lần
+chạy, chưa đại diện tải vận hành. Quy thuộc hoa hồng, bảo vệ sửa hồi tố trực
+tiếp và các kiểm thử đồng thời còn cần hoàn thiện.
+\endgroup

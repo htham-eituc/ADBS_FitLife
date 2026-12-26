@@ -1,0 +1,48 @@
+% !TeX root = ../main.tex
+\section{Cài đặt cơ sở dữ liệu}
+\begingroup\small\sloppy
+\subsection{Cài đặt lược đồ và thứ tự migration}
+Các script nằm trong \texttt{database/migrations}, áp dụng theo thứ tự
+001--015. Migration 001 tạo 34 bảng; các migration tiếp theo bổ sung thuộc tính,
+giá trị mặc định, chỉ mục, view và thủ tục. Khi một đối tượng được định nghĩa
+lại, báo cáo sử dụng định nghĩa có hiệu lực sau migration cuối cùng.
+
+\subsection{Cài đặt chỉ mục}
+Chỉ mục duy nhất thanh toán thành công, lượt check-in mở và slot HLV được tạo
+trong 001; chỉ mục phân công đang mở và slot theo gói nằm trong 004. Migration
+008 bổ sung chỉ mục hóa đơn/điểm. Migration 015 thêm chỉ mục tra gói và kiểm tra
+định nghĩa nếu chỉ mục cùng tên đã tồn tại. Các lựa chọn được giải thích tại
+Chương 9, kết quả đo trình bày tại Chương 11.
+
+\subsection{Cài đặt phân vùng}
+\draftpending{Chưa có đối tượng phân vùng được cài đặt trong migration hiện có.}
+Phần này sẽ ghi partition function, partition scheme, bảng/chỉ mục áp dụng và
+script tương ứng sau khi có cài đặt.
+
+\subsection{Cài đặt view và dữ liệu tổng hợp}
+\texttt{vw\_MemberPlanStatus} trong 012 suy loại, hạn và trạng thái gói;
+\texttt{vw\_MemberSummary} trong 013 tổng hợp hồ sơ, gói, điểm/hạng và lần
+check-in gần nhất. Migration 009 tạo các view lịch sử, cửa và occupancy.
+\texttt{MEMBER\_YEAR\_STAT} là bảng thống kê lưu sẵn, được cập nhật trong
+giao dịch thanh toán của ứng dụng.
+
+\subsection{Cài đặt stored procedure và function}
+Các thủ tục quản lý hội viên thuộc 003; nhân sự và PT bắt đầu từ 004; chi nhánh
+thuộc 005, 010, 011; cổng thuộc 009, 013, 014. Định nghĩa cuối của
+\texttt{usp\_GateCheckIn} ở 014; \texttt{usp\_TransferStaff} và
+\texttt{usp\_CreatePtAppointment} ở 015. Chưa xác định function tự định nghĩa
+trong các migration hiện có; không liệt kê hàm SQL Server có sẵn như đối tượng
+do nhóm cài đặt.
+
+\subsection{Cài đặt trigger}
+\texttt{trg\_WorkAssignment\_NoOverlap} trong 015 chạy sau INSERT/UPDATE,
+khóa theo nhân viên và kiểm tra chồng lấn, kể cả ghi nhiều dòng. Trigger bảo vệ
+ghi mới/cập nhật; dữ liệu chồng lấn đã tồn tại cần được kiểm tra riêng.
+
+\subsection{Cài đặt giao dịch và kiểm soát đồng thời}
+Các thủ tục dùng giao dịch và khóa để giữ điều kiện kiểm tra đến khi ghi dữ
+liệu. Check-in dùng application lock theo chi nhánh; PT dùng application lock
+theo hội viên/slot. Thanh toán trong \texttt{invoiceRepository} dùng giao dịch
+SQL Server để cập nhật dữ liệu liên quan. Phần này mô tả cơ chế hiện có; kiểm
+thử đồng thời được ghi riêng tại Mục 11.7.
+\endgroup

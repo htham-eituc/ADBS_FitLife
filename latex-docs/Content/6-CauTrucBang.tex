@@ -1,0 +1,199 @@
+% !TeX root = ../main.tex
+\section{Đặc tả cấu trúc các bảng dữ liệu}
+Các bảng thuộc lược đồ \texttt{dbo}. PK, FK, UQ và NN lần lượt chỉ khóa chính, khóa ngoại, duy nhất và không NULL; DEFAULT chỉ có giá trị mặc định. Các thuộc tính cùng đánh dấu PK hoặc FK có thể tạo thành khóa ghép. CHECK chỉ ràng buộc kiểm tra; điều kiện liên bảng được trình bày tại Chương 7.
+\begingroup
+\small\sloppy
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{p{0.21\textwidth}p{0.25\textwidth}p{0.17\textwidth}p{0.28\textwidth}}
+\toprule
+\textbf{Thuộc tính} & \textbf{Mô tả} & \textbf{Kiểu dữ liệu} & \textbf{Ràng buộc} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Thuộc tính} & \textbf{Mô tả} & \textbf{Kiểu dữ liệu} & \textbf{Ràng buộc} \\
+\midrule
+\endhead
+\midrule\multicolumn{4}{l}{\textbf{\texttt{BRANCH}}} \\
+\texttt{branch\_id} & Mã chi nhánh & \texttt{INT} & PK, NN, DEFAULT \\
+\texttt{name} & Tên & \texttt{NVARCHAR(150)} & NN \\
+\texttt{street} & Đường & \texttt{NVARCHAR(200)} & NN \\
+\texttt{ward} & Phường & \texttt{NVARCHAR(100)} & NN \\
+\texttt{city} & Thành phố & \texttt{NVARCHAR(100)} & NN \\
+\texttt{open\_time} & Giờ mở cửa & \texttt{TIME(0)} & NN, CHECK \\
+\texttt{close\_time} & Giờ đóng cửa & \texttt{TIME(0)} & NN, CHECK \\
+\texttt{capacity} & Sức chứa & \texttt{INT} & NN, CHECK: $>0$ \\
+\texttt{status} & Trạng thái & \texttt{NVARCHAR(20)} & NN, CHECK: thuộc \{Mở cửa, Tạm đóng\} \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{BRANCH\_PHONE}}} \\
+\texttt{branch\_id} & Mã chi nhánh & \texttt{INT} & PK, FK, NN \\
+\texttt{phone} & Số điện thoại & \texttt{VARCHAR(20)} & PK, NN \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{BRANCH\_SERVICE}}} \\
+\texttt{branch\_id} & Mã chi nhánh & \texttt{INT} & PK, FK, NN \\
+\texttt{service\_id} & Mã dịch vụ & \texttt{INT} & PK, FK, NN \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{AMENITY}}} \\
+\texttt{amenity\_id} & Mã tiện ích & \texttt{INT} & PK, NN, DEFAULT \\
+\texttt{name} & Tên & \texttt{NVARCHAR(150)} & NN, CHECK \\
+\texttt{description} & Mô tả & \texttt{NVARCHAR(300)} & --- \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{BRANCH\_AMENITY}}} \\
+\texttt{branch\_id} & Mã chi nhánh & \texttt{INT} & PK, FK, NN \\
+\texttt{amenity\_id} & Mã tiện ích & \texttt{INT} & PK, FK, NN \\
+\texttt{quantity} & Số lượng & \texttt{INT} & NN \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{ACCESS\_GATE}}} \\
+\texttt{branch\_id} & Mã chi nhánh & \texttt{INT} & PK, FK, NN \\
+\texttt{gate\_no} & Số cửa kiểm soát & \texttt{INT} & PK, NN \\
+\texttt{status} & Trạng thái & \texttt{NVARCHAR(20)} & NN, DEFAULT, CHECK: thuộc \{Hoạt động, Tạm ngưng\} \\
+\texttt{description} & Mô tả & \texttt{NVARCHAR(100)} & --- \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{SERVICE}}} \\
+\texttt{service\_id} & Mã dịch vụ & \texttt{INT} & PK, NN, DEFAULT \\
+\texttt{name} & Tên & \texttt{NVARCHAR(30)} & UQ, NN, CHECK: thuộc \{Gym, Yoga, GroupX, PT, Spa\} \\
+\texttt{image\_url} & Đường dẫn hình ảnh & \texttt{NVARCHAR(2048)} & CHECK \\
+\texttt{description} & Mô tả & \texttt{NVARCHAR(300)} & --- \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{SERVICE\_PLAN}}} \\
+\texttt{plan\_code} & Mã gói dịch vụ & \texttt{VARCHAR(30)} & PK, NN, DEFAULT \\
+\texttt{service\_id} & Mã dịch vụ & \texttt{INT} & FK, NN \\
+\texttt{name} & Tên & \texttt{NVARCHAR(150)} & NN, CHECK \\
+\texttt{price} & Giá & \texttt{DECIMAL(19,2)} & NN, CHECK: $>0$ \\
+\texttt{status} & Trạng thái & \texttt{NVARCHAR(20)} & NN, CHECK: thuộc \{Đang bán, Ngừng bán\} \\
+\texttt{image\_url} & Đường dẫn hình ảnh & \texttt{NVARCHAR(2048)} & CHECK \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{TERM\_PLAN}}} \\
+\texttt{plan\_code} & Mã gói dịch vụ & \texttt{VARCHAR(30)} & PK, FK, NN \\
+\texttt{duration\_months} & Thời hạn (tháng) & \texttt{INT} & NN, CHECK: $\in\{3,6,12\}$ \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{PT\_PLAN}}} \\
+\texttt{plan\_code} & Mã gói dịch vụ & \texttt{VARCHAR(30)} & PK, FK, NN \\
+\texttt{duration\_months} & Thời hạn (tháng) & \texttt{INT} & NN, CHECK: $>0$ \\
+\texttt{session\_count} & Số buổi & \texttt{INT} & NN, CHECK: $>0$ \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{SPA\_TICKET}}} \\
+\texttt{plan\_code} & Mã gói dịch vụ & \texttt{VARCHAR(30)} & PK, FK, NN \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{MEMBER}}} \\
+\texttt{member\_id} & Mã hội viên & \texttt{INT} & PK, NN, DEFAULT \\
+\texttt{full\_name} & Họ và tên & \texttt{NVARCHAR(150)} & NN \\
+\texttt{phone} & Số điện thoại & \texttt{VARCHAR(20)} & UQ, NN \\
+\texttt{email} & Địa chỉ email & \texttt{VARCHAR(254)} & UQ, NN \\
+\texttt{national\_id} & Số CCCD & \texttt{VARCHAR(30)} & UQ, NN \\
+\texttt{gender} & Giới tính & \texttt{NVARCHAR(10)} & NN, CHECK: thuộc \{Nam, Nữ, Khác\} \\
+\texttt{dob} & Ngày sinh & \texttt{DATE} & NN, CHECK: $\leq$ ngày đăng ký trừ 16 năm \\
+\texttt{reg\_date} & Ngày đăng ký & \texttt{DATE} & NN, CHECK \\
+\texttt{card\_code} & Mã thẻ hoặc QR & \texttt{VARCHAR(50)} & UQ, NN \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{MEMBER\_PLAN}}} \\
+\texttt{member\_plan\_id} & Mã gói sở hữu & \texttt{INT} & PK, NN, DEFAULT \\
+\texttt{member\_id} & Mã hội viên & \texttt{INT} & FK, NN \\
+\texttt{plan\_code} & Mã gói dịch vụ & \texttt{VARCHAR(30)} & FK, NN \\
+\texttt{start\_date} & Ngày bắt đầu & \texttt{DATE} & NN \\
+\texttt{remaining\_sessions} & Số lượt còn lại & \texttt{INT} & CHECK: NULL hoặc $\geq0$ \\
+\texttt{status} & Trạng thái & \texttt{NVARCHAR(20)} & NN, CHECK: thuộc \{Còn hiệu lực, Đã dùng hết, Hết hạn\} \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{TIER}}} \\
+\texttt{tier\_id} & Mã hạng & \texttt{INT} & PK, NN \\
+\texttt{tier\_name} & Tên hạng & \texttt{NVARCHAR(20)} & UQ, NN, CHECK: thuộc \{Silver, Gold, Platinum\} \\
+\texttt{min\_annual\_spend} & Ngưỡng chi tiêu năm & \texttt{DECIMAL(19,2)} & UQ, NN, CHECK \\
+\texttt{discount\_pct} & Tỷ lệ giảm giá & \texttt{DECIMAL(5,2)} & NN, CHECK: $0\leq x\leq100$ \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{MEMBER\_YEAR\_STAT}}} \\
+\texttt{member\_id} & Mã hội viên & \texttt{INT} & PK, FK, NN \\
+\texttt{year} & Năm & \texttt{SMALLINT} & PK, NN, CHECK: $1\leq x\leq9999$ \\
+\texttt{points} & Số điểm & \texttt{BIGINT} & NN, CHECK: $\geq0$ \\
+\texttt{spending} & Chi tiêu & \texttt{DECIMAL(19,2)} & NN, CHECK: $\geq0$ \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{INVOICE}}} \\
+\texttt{invoice\_id} & Mã hóa đơn & \texttt{INT} & PK, NN, DEFAULT \\
+\texttt{member\_id} & Mã hội viên & \texttt{INT} & FK, NN \\
+\texttt{branch\_id} & Mã chi nhánh & \texttt{INT} & FK, NN \\
+\texttt{staff\_id} & Mã nhân viên & \texttt{INT} & FK, NN \\
+\texttt{applied\_tier\_id} & Mã hạng áp dụng & \texttt{INT} & FK, NN \\
+\texttt{created\_at} & Thời điểm tạo & \texttt{DATETIME2(0)} & NN, CHECK \\
+\texttt{status} & Trạng thái & \texttt{NVARCHAR(20)} & NN, CHECK \\
+\texttt{payment\_method} & Hình thức thanh toán & \texttt{NVARCHAR(20)} & CHECK \\
+\texttt{discount} & Số tiền giảm giá & \texttt{DECIMAL(19,2)} & NN, CHECK: $\geq0$ \\
+\texttt{paid\_at} & Thời điểm thanh toán & \texttt{DATETIME2(0)} & CHECK \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{PAYMENT\_TXN}}} \\
+\texttt{txn\_id} & Mã giao dịch & \texttt{INT} & PK, NN, DEFAULT \\
+\texttt{invoice\_id} & Mã hóa đơn & \texttt{INT} & FK, NN \\
+\texttt{amount} & Số tiền & \texttt{DECIMAL(19,2)} & NN, CHECK: $\geq0$ \\
+\texttt{result} & Kết quả giao dịch & \texttt{NVARCHAR(20)} & NN, CHECK: thuộc \{Thành công, Thất bại\} \\
+\texttt{txn\_time} & Thời điểm giao dịch & \texttt{DATETIME2(0)} & NN \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{INVOICE\_LINE}}} \\
+\texttt{invoice\_id} & Mã hóa đơn & \texttt{INT} & PK, FK, NN \\
+\texttt{line\_no} & Số thứ tự dòng & \texttt{INT} & PK, NN \\
+\texttt{quantity} & Số lượng & \texttt{INT} & NN, CHECK: $>0$ \\
+\texttt{unit\_price} & Đơn giá & \texttt{DECIMAL(19,2)} & NN, CHECK: $>0$ \\
+\texttt{invoice\_line\_type} & Loại dòng hóa đơn & \texttt{VARCHAR(20)} & NN, CHECK: thuộc \{PLAN\_LINE, PRODUCT\_LINE\} \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{PLAN\_LINE}}} \\
+\texttt{invoice\_id} & Mã hóa đơn & \texttt{INT} & PK, FK, NN \\
+\texttt{line\_no} & Số thứ tự dòng & \texttt{INT} & PK, FK, NN \\
+\texttt{plan\_code} & Mã gói dịch vụ & \texttt{VARCHAR(30)} & FK, NN \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{PRODUCT\_LINE}}} \\
+\texttt{invoice\_id} & Mã hóa đơn & \texttt{INT} & PK, FK, NN \\
+\texttt{line\_no} & Số thứ tự dòng & \texttt{INT} & PK, FK, NN \\
+\texttt{product\_id} & Mã sản phẩm & \texttt{INT} & FK, NN \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{POINT\_TRANSACTION}}} \\
+\texttt{txn\_id} & Mã giao dịch & \texttt{INT} & PK, NN, DEFAULT \\
+\texttt{invoice\_id} & Mã hóa đơn & \texttt{INT} & FK, UQ, NN \\
+\texttt{points} & Số điểm & \texttt{BIGINT} & NN, CHECK: $\geq0$ \\
+\texttt{created\_at} & Thời điểm tạo & \texttt{DATETIME2(0)} & NN \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{PRODUCT}}} \\
+\texttt{product\_id} & Mã sản phẩm & \texttt{INT} & PK, NN, DEFAULT \\
+\texttt{name} & Tên & \texttt{NVARCHAR(150)} & NN, CHECK \\
+\texttt{category} & Loại sản phẩm & \texttt{NVARCHAR(100)} & NN, CHECK \\
+\texttt{price} & Giá & \texttt{DECIMAL(19,2)} & NN, CHECK: $>0$ \\
+\texttt{status} & Trạng thái & \texttt{NVARCHAR(20)} & NN, CHECK: thuộc \{Đang bán, Ngừng bán\} \\
+\texttt{image\_url} & Đường dẫn hình ảnh & \texttt{NVARCHAR(2048)} & CHECK \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{STOCK}}} \\
+\texttt{branch\_id} & Mã chi nhánh & \texttt{INT} & PK, FK, NN \\
+\texttt{product\_id} & Mã sản phẩm & \texttt{INT} & PK, FK, NN \\
+\texttt{quantity} & Số lượng & \texttt{INT} & NN, CHECK: $\geq0$ \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{STOCK\_RECEIPT}}} \\
+\texttt{receipt\_id} & Mã phiếu nhập & \texttt{INT} & PK, NN, DEFAULT \\
+\texttt{branch\_id} & Mã chi nhánh & \texttt{INT} & FK, NN \\
+\texttt{staff\_id} & Mã nhân viên & \texttt{INT} & FK, NN \\
+\texttt{received\_at} & Thời điểm nhập & \texttt{DATETIME2(0)} & NN \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{STOCK\_RECEIPT\_LINE}}} \\
+\texttt{receipt\_id} & Mã phiếu nhập & \texttt{INT} & PK, FK, NN \\
+\texttt{line\_no} & Số thứ tự dòng & \texttt{INT} & PK, NN \\
+\texttt{product\_id} & Mã sản phẩm & \texttt{INT} & FK, NN \\
+\texttt{quantity} & Số lượng & \texttt{INT} & NN, CHECK: $>0$ \\
+\texttt{import\_price} & Giá nhập & \texttt{DECIMAL(19,2)} & NN, CHECK: $>0$ \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{CHECKIN}}} \\
+\texttt{checkin\_id} & Mã lượt check-in & \texttt{INT} & PK, NN, DEFAULT \\
+\texttt{member\_id} & Mã hội viên & \texttt{INT} & FK, NN \\
+\texttt{branch\_id} & Mã chi nhánh & \texttt{INT} & FK, NN \\
+\texttt{entry\_gate\_no} & Số cửa vào & \texttt{INT} & FK, NN \\
+\texttt{check\_in\_time} & Thời gian vào & \texttt{DATETIME2(0)} & NN, CHECK \\
+\texttt{exit\_gate\_no} & Số cửa ra & \texttt{INT} & FK, CHECK \\
+\texttt{check\_out\_time} & Thời gian ra & \texttt{DATETIME2(0)} & CHECK \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{SPA\_USAGE}}} \\
+\texttt{member\_plan\_id} & Mã gói sở hữu & \texttt{INT} & PK, FK, NN \\
+\texttt{used\_at} & Thời điểm sử dụng & \texttt{DATETIME2(0)} & NN \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{PT\_APPOINTMENT}}} \\
+\texttt{appointment\_id} & Mã lịch hẹn & \texttt{INT} & PK, NN, DEFAULT \\
+\texttt{member\_plan\_id} & Mã gói sở hữu & \texttt{INT} & FK, NN \\
+\texttt{trainer\_id} & Mã huấn luyện viên & \texttt{INT} & FK, NN \\
+\texttt{branch\_id} & Mã chi nhánh & \texttt{INT} & FK, NN \\
+\texttt{appt\_date} & Ngày hẹn & \texttt{DATE} & NN \\
+\texttt{start\_time} & Giờ bắt đầu & \texttt{TIME(0)} & NN, CHECK \\
+\texttt{status} & Trạng thái & \texttt{NVARCHAR(20)} & NN, CHECK \\
+\texttt{completed\_at} & Thời điểm hoàn thành & \texttt{DATETIME2(0)} & CHECK \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{TRAINER\_REVIEW}}} \\
+\texttt{appointment\_id} & Mã lịch hẹn & \texttt{INT} & PK, FK, NN \\
+\texttt{rating} & Điểm đánh giá & \texttt{TINYINT} & NN, CHECK: $1\leq x\leq5$ \\
+\texttt{comment} & Nội dung đánh giá & \texttt{NVARCHAR(2000)} & --- \\
+\texttt{reviewed\_at} & Thời điểm đánh giá & \texttt{DATETIME2(0)} & NN \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{STAFF}}} \\
+\texttt{staff\_id} & Mã nhân viên & \texttt{INT} & PK, NN, DEFAULT \\
+\texttt{full\_name} & Họ và tên & \texttt{NVARCHAR(150)} & NN \\
+\texttt{phone} & Số điện thoại & \texttt{VARCHAR(20)} & NN \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{TRAINER}}} \\
+\texttt{staff\_id} & Mã nhân viên & \texttt{INT} & PK, FK, NN \\
+\texttt{avg\_rating} & Điểm đánh giá trung bình & \texttt{DECIMAL(4,2)} & CHECK: NULL hoặc $1\leq x\leq5$ \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{WORK\_ASSIGNMENT}}} \\
+\texttt{staff\_id} & Mã nhân viên & \texttt{INT} & PK, FK, NN \\
+\texttt{start\_date} & Ngày bắt đầu & \texttt{DATE} & PK, NN, CHECK \\
+\texttt{branch\_id} & Mã chi nhánh & \texttt{INT} & FK, NN \\
+\texttt{end\_date} & Ngày kết thúc & \texttt{DATE} & CHECK: NULL hoặc không trước ngày bắt đầu \\
+\texttt{position} & Chức vụ & \texttt{NVARCHAR(30)} & NN, CHECK: thuộc \{Quản lý chi nhánh, Lễ tân, Nhân viên bán hàng, HLV\} \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{SALARY\_HISTORY}}} \\
+\texttt{staff\_id} & Mã nhân viên & \texttt{INT} & PK, FK, NN \\
+\texttt{effective\_date} & Ngày hiệu lực & \texttt{DATE} & PK, NN \\
+\texttt{base\_salary} & Lương cơ bản & \texttt{DECIMAL(19,2)} & NN, CHECK: $>0$ \\
+\midrule\multicolumn{4}{l}{\textbf{\texttt{COMMISSION\_RATE}}} \\
+\texttt{year} & Năm & \texttt{SMALLINT} & PK, NN, CHECK: $1\leq x\leq9999$ \\
+\texttt{month} & Tháng & \texttt{TINYINT} & PK, NN, CHECK: $1\leq x\leq12$ \\
+\texttt{rate} & Đơn giá hoa hồng & \texttt{DECIMAL(19,2)} & NN, CHECK: $\geq0$ \\
+\bottomrule
+\end{longtable}
+\endgroup

@@ -1,0 +1,56 @@
+% !TeX root = ../main.tex
+\section{Thiết kế cơ sở dữ liệu mức vật lý}
+\begingroup\small\sloppy
+\subsection{Tổng hợp workload và nguyên tắc lựa chọn giải pháp}
+Thiết kế phục vụ các kịch bản S1--S10 tại Chương 8. Các đường giao dịch cần
+tra cứu theo hội viên, HLV và ngày hiệu lực; báo cáo cần lọc khoảng thời gian
+và tổng hợp theo chi nhánh. Ưu tiên sử dụng khóa và chỉ mục sẵn có, chỉ bổ sung
+khi kế hoạch thực thi và số liệu đo cho thấy lợi ích. Cần cân nhắc dung lượng
+lưu trữ, chi phí ghi và kiểm soát đồng thời cùng với tốc độ đọc.
+
+\subsection{Thiết kế chỉ mục}
+\draftpending{Cần bổ sung kết quả đo và phương án cuối cùng của TV1, TV2, TV4.}
+\begin{longtable}{P{0.32\linewidth}P{0.53\linewidth}}
+\toprule\textbf{Đối tượng} & \textbf{Lựa chọn và đánh đổi} \\
+\midrule\endhead
+\texttt{MEMBER\_PLAN} & Migration 015 thêm \texttt{IX\_MEMBER\_PLAN\_member\_start}, khóa \texttt{(member\_id, start\_date)}, INCLUDE mã gói, trạng thái, lượt còn lại. Phục vụ tra gói S1/S10; tăng chi phí ghi và lưu trữ. \\
+\texttt{STOCK} & Giữ PK \texttt{(branch\_id, product\_id)} cho S8. Với quy mô TV3 đo, không đề xuất chỉ mục phụ. \\
+\texttt{WORK\_ASSIGNMENT}, \texttt{SALARY\_HISTORY} & Giữ PK theo nhân viên/ngày để tra lịch sử S5; chỉ mục phân công đang mở hỗ trợ đường hiện tại. \\
+\texttt{PT\_APPOINTMENT} & Giữ chỉ mục duy nhất có điều kiện theo HLV/slot và gói/slot; phần hội viên có nhiều gói còn cần kiểm tra trong thủ tục. \\
+\texttt{INVOICE}, \texttt{POINT\_TRANSACTION} & Migration 008 có chỉ mục báo cáo hóa đơn, lịch sử mua và lịch sử điểm; cần đánh giá theo truy vấn thực tế trước khi bổ sung. \\
+\bottomrule\end{longtable}
+
+\subsection{Thiết kế phân vùng dữ liệu}
+\draftpending{Chưa có cài đặt phân vùng trong migration 001--015.}
+Đề xuất khảo sát phân vùng \texttt{CHECKIN} theo tháng cho truy vấn lịch sử và
+occupancy có lọc thời gian. Cần xác định cột phân vùng, ranh giới tháng, khóa
+và cách bảo toàn chỉ mục duy nhất trước khi cài đặt. Lợi ích phải được kiểm tra
+bằng partition elimination; không quy lợi ích này cho toàn bộ check-in S1.
+
+\subsection{Thiết kế dữ liệu tổng hợp và phi chuẩn hóa}
+\draftpending{Bảng tổng hợp occupancy/doanh thu còn là phương án cần khảo sát.}
+\texttt{MEMBER\_YEAR\_STAT} lưu điểm và chi tiêu theo năm, được cập nhật khi
+thanh toán để phục vụ tra hạng S4. Đây là dữ liệu tổng hợp hiện có; cần đối soát
+với nguồn hóa đơn. Các view thông thường không được xem là bảng tổng hợp lưu
+sẵn. Nếu bổ sung tổng hợp theo giờ hoặc tháng, phải xác định cách cập nhật và
+xử lý dữ liệu đến muộn.
+
+\subsection{Thiết kế giao dịch và kiểm soát đồng thời}
+Check-in khóa theo chi nhánh và dùng chỉ mục duy nhất cho lượt đang mở.
+Đặt lịch PT khóa hội viên/slot và kiểm tra lịch HLV; điều chuyển khóa các dòng
+phân công và kiểm tra lịch bị ảnh hưởng. Thanh toán cập nhật hóa đơn, tồn/gói
+và điểm trong giao dịch. Các cơ chế đã có trong mã; hiệu quả trong tình huống
+đồng thời cần bằng chứng tại Chương 11.
+
+\subsection{Tổng hợp giải pháp cho năm vấn đề bắt buộc}
+\draftpending{Bổ sung mã thực nghiệm của các thành viên khi hoàn tất Chương 11.}
+\begin{longtable}{P{0.27\linewidth}P{0.58\linewidth}}
+\toprule\textbf{Vấn đề/kịch bản} & \textbf{Giải pháp và căn cứ hiện có} \\
+\midrule\endhead
+Check-in -- S1 & Chỉ mục tra gói 015, thủ tục 014; TV3 có phép đo tra gói, còn thiếu thời gian toàn luồng. \\
+Trùng lịch -- S2 & Chỉ mục duy nhất 001/004, thủ tục 015; cần kiểm thử hai phiên. \\
+Log/báo cáo -- S3 & Chỉ mục hóa đơn 008; phân vùng và tổng hợp log chưa cài đặt. \\
+Điểm/hạng -- S4 & Thống kê năm và giao dịch thanh toán; cần đối soát với hóa đơn. \\
+Nhân sự/lương -- S5 & Lịch sử phân công/lương, trigger và điều chuyển 015; TV3 có kiểm thử, tổng lương và quy thuộc hoa hồng còn cần hoàn thiện. \\
+\bottomrule\end{longtable}
+\endgroup
