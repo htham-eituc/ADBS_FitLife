@@ -17,6 +17,7 @@ router.param('memberId', (req, res, next, value) => {
 });
 
 router.get('/members', memberController.getMembers);
+router.get('/members/inactive', memberController.getInactiveMembers);
 router.get('/members/:memberId', memberController.getMember);
 router.post('/members', validateBody(validateMember), memberController.createMember);
 router.put('/members/:memberId', validateBody(validateMember), memberController.updateMember);

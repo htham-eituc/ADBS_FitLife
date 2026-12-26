@@ -58,6 +58,14 @@ async function getMembers() {
   }
 }
 
+async function getInactiveMembers(days) {
+  try {
+    return await memberRepository.getInactiveMembers(days);
+  } catch (error) {
+    throw memberError(error, 'Không thể lấy danh sách hội viên lâu chưa quay lại.');
+  }
+}
+
 async function getMember(memberId) {
   try {
     return requireMember(await memberRepository.getMember(memberId));
@@ -101,6 +109,7 @@ async function getMemberPlans(memberId) {
 
 module.exports = {
   getMembers,
+  getInactiveMembers,
   getMember,
   createMember,
   updateMember,
