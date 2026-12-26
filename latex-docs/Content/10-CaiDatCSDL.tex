@@ -3,7 +3,7 @@
 \begingroup\small\sloppy
 \subsection{Cài đặt lược đồ và thứ tự migration}
 Các script nằm trong \texttt{database/migrations}, áp dụng theo thứ tự
-001--015. Migration 001 tạo 34 bảng; các migration tiếp theo bổ sung thuộc tính,
+001 đến 017. Migration 001 tạo 34 bảng; các migration tiếp theo bổ sung thuộc tính,
 giá trị mặc định, chỉ mục, view và thủ tục. Khi một đối tượng được định nghĩa
 lại, báo cáo sử dụng định nghĩa có hiệu lực sau migration cuối cùng.
 
@@ -11,13 +11,17 @@ lại, báo cáo sử dụng định nghĩa có hiệu lực sau migration cuố
 Chỉ mục duy nhất thanh toán thành công, lượt check-in mở và slot HLV được tạo
 trong 001; chỉ mục phân công đang mở và slot theo gói nằm trong 004. Migration
 008 bổ sung chỉ mục hóa đơn/điểm. Migration 015 thêm chỉ mục tra gói và kiểm tra
-định nghĩa nếu chỉ mục cùng tên đã tồn tại. Các lựa chọn được giải thích tại
+định nghĩa nếu chỉ mục cùng tên đã tồn tại. Migration 017 chuyển khóa chính của
+\texttt{CHECKIN} sang không cụm, tạo chỉ mục cụm \texttt{IX\_CHECKIN\_branch\_time}
+và hai chỉ mục phụ \texttt{IX\_CHECKIN\_open\_branch}, \texttt{IX\_CHECKIN\_member\_time}. Các lựa chọn được giải thích tại
 Chương 9, kết quả đo trình bày tại Chương 11.
 
 \subsection{Cài đặt phân vùng}
-\draftpending{Chưa có đối tượng phân vùng được cài đặt trong migration hiện có.}
-Phần này sẽ ghi partition function, partition scheme, bảng/chỉ mục áp dụng và
-script tương ứng sau khi có cài đặt.
+Migration 017 tạo hàm phân vùng \texttt{pf\_CheckinMonth}, lược đồ phân vùng
+\texttt{ps\_CheckinMonth} và đặt chỉ mục cụm của \texttt{CHECKIN} lên lược đồ này.
+Các chỉ mục còn lại nằm trên nhóm tệp \texttt{PRIMARY}. Script kiểm tra đối tượng
+đã tồn tại trước khi tạo nên có thể chạy lại. Việc sắp xếp lại 2.160.000 dòng mất
+khoảng 33 giây, vì vậy nên cài đặt khi ứng dụng không hoạt động.
 
 \subsection{Cài đặt view và dữ liệu tổng hợp}
 \texttt{vw\_MemberPlanStatus} trong 012 suy loại, hạn và trạng thái gói;
@@ -26,11 +30,19 @@ check-in gần nhất. Migration 009 tạo các view lịch sử, cửa và occu
 \texttt{MEMBER\_YEAR\_STAT} là bảng thống kê lưu sẵn, được cập nhật trong
 giao dịch thanh toán của ứng dụng.
 
+\texttt{CHECKIN\_HOURLY\_STAT} trong 017 lưu số lượt vào và số người có mặt đầu giờ
+của từng chi nhánh. Bảng được cập nhật bằng \texttt{usp\_RefreshCheckinHourlyStat};
+ứng dụng chưa có tác vụ hẹn giờ nên cần lập lịch chạy mỗi đêm bằng SQL Server Agent.
+Migration này cũng định nghĩa lại \texttt{vw\_AccessGateSummary} với gợi ý
+\texttt{FORCESEEK} để tìm theo chi nhánh thay vì quét bảng.
+
 \subsection{Cài đặt stored procedure và function}
 Các thủ tục quản lý hội viên thuộc 003; nhân sự và PT bắt đầu từ 004; chi nhánh
 thuộc 005, 010, 011; cổng thuộc 009, 013, 014. Định nghĩa cuối của
 \texttt{usp\_GateCheckIn} ở 014; \texttt{usp\_TransferStaff} và
-\texttt{usp\_CreatePtAppointment} ở 015. Chưa xác định function tự định nghĩa
+\texttt{usp\_CreatePtAppointment} ở 015. Migration 017 thêm \texttt{usp\_GetOccupancyByHour},
+\texttt{usp\_GetCheckins}, \texttt{usp\_GetInactiveMembers} và
+\texttt{usp\_RefreshCheckinHourlyStat}. Chưa xác định function tự định nghĩa
 trong các migration hiện có; không liệt kê hàm SQL Server có sẵn như đối tượng
 do nhóm cài đặt.
 

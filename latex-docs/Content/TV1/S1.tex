@@ -1,0 +1,23 @@
+% !TeX root = ../../main.tex
+\subsubsection{S1 (T03, T04): Quét thẻ vào cửa}
+\label{sec:tvone-s1}
+\begingroup
+\input{Content/TV1/DinhDang.tex}
+Mỗi lượt quét thẻ gọi thủ tục \tvoneid{usp_GateCheckIn}. Thủ tục kiểm tra cửa, hội viên, gói tập, đếm số người đang ở trong để so với sức chứa rồi ghi một dòng vào \tvoneid{CHECKIN}. Đề bài yêu cầu tra cứu quyền vào cổng dưới 50 ms. Giờ cao điểm 17-20 giờ có khoảng 3.500 lượt mỗi giờ trên toàn hệ thống.
+
+Phép đo tính toàn bộ một lượt quét. Nhóm giữ nguyên thủ tục, chỉ thay đổi chỉ mục trên \tvoneid{CHECKIN}. Chỉ mục cho bước tra gói trên \tvoneid{MEMBER_PLAN} được khảo sát riêng nên không có trong phép đo này.
+
+\begin{tvonemetrics}
+Trước tối ưu & 11.296 & 100,3 & 17,0 \\
+Bổ sung chỉ mục & 153 & 0 & 1,1 \\
+\end{tvonemetrics}
+
+Tốn nhất là bước đếm người đang ở trong. Chi nhánh 1 đang có 12 lượt chưa ra, SQL Server quét hết 2.160.000 dòng để đếm và mất 11.165 lượt đọc. Chỉ mục \tvoneid{IX_CHECKIN_open_branch} chỉ chứa các lượt chưa ra nên bước này còn 3 lượt đọc.
+
+Trước tối ưu, thời gian CPU cao hơn thời gian thực thi vì SQL Server quét bảng bằng nhiều luồng song song.
+
+\tvoneplan{0 421 1040 583}{3.4cm}{checkin}{S1-before-plan}{Quét toàn bộ \texttt{CHECKIN} để đếm 12 người đang ở trong.}
+\tvoneplan{0 421 1040 583}{3.4cm}{checkin}{S1-after-plan}{Tìm trực tiếp 12 dòng trên chỉ mục có điều kiện.}
+
+Nhóm cũng thử để chi nhánh 2 ghi dở một lượt rồi quét thẻ ở chi nhánh 1. Trước tối ưu, chi nhánh 1 phải chờ. Sau tối ưu, chi nhánh 1 xong trong 3 ms vì chỉ đọc các dòng của mình.
+\endgroup

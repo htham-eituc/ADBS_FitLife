@@ -16,10 +16,36 @@ chi nhánh và danh mục. Minh họa nên gồm xem danh sách, sửa thông ti
 lưu xuống cơ sở dữ liệu.
 
 \subsection{Quản lý hội viên}
-\draftpending{Bổ sung hình tạo hồ sơ, xem gói và kết quả.}
-Giao diện lễ tân quản lý hội viên qua \texttt{memberRepository}; tạo/sửa/xóa
-gọi thủ tục, danh sách và chi tiết đọc \texttt{vw\_MemberSummary}. Danh sách
-gói đọc \texttt{vw\_MemberPlanStatus} sau bước làm mới trạng thái.
+Lễ tân đăng ký, sửa và tìm hội viên tại trang Hội viên. Khi bấm ``Tạo hồ sơ và
+cấp thẻ'', ứng dụng gọi \texttt{usp\_CreateMember}. Thủ tục kiểm tra hội viên đủ
+16 tuổi, không cho trùng số điện thoại, email, CCCD, rồi cấp mã hội viên và mã thẻ.
+
+Nhóm thử nhập số điện thoại của Hội viên 1 thì hệ thống báo lỗi và không tạo hồ
+sơ. Sửa lại số thì hồ sơ HV0011 được tạo với mã thẻ CARD011, trạng thái
+``Chưa có gói''.
+
+\medskip\noindent\begin{minipage}{\linewidth}
+\centering
+\includegraphics[viewport=0 100 2500 1610,clip,width=.82\linewidth]{Assets/UngDung/HoiVien-danh-sach.png}
+\captionof{figure}{Danh sách hội viên sau khi tạo hồ sơ HV0011.}
+\end{minipage}\par\medskip
+
+Danh sách và chi tiết hội viên đọc từ \texttt{vw\_MemberSummary}. Mỗi lần mở hồ
+sơ, ứng dụng cập nhật các gói đã hết hạn bằng
+\texttt{usp\_RefreshMemberPlanStatus} rồi mới đọc danh sách gói từ
+\texttt{vw\_MemberPlanStatus}. Sau khi hội viên thanh toán
+gói Gym 3 tháng, hồ sơ hiện gói này cùng ngày hết hạn 26/3/2027.
+
+\medskip\noindent\begin{minipage}[t]{.47\linewidth}
+\centering
+\includegraphics[height=7.4cm]{Assets/UngDung/HoiVien-trung-so.png}
+\captionof{figure}{Đăng ký bị từ chối vì trùng số điện thoại.}
+\end{minipage}\hfill
+\begin{minipage}[t]{.51\linewidth}
+\centering
+\includegraphics[height=7.4cm]{Assets/UngDung/HoiVien-ho-so.png}
+\captionof{figure}{Hồ sơ hội viên sau khi mua gói.}
+\end{minipage}\par\medskip
 
 \subsection{Bán hàng và thanh toán}
 \draftpending{Bổ sung hình hóa đơn, thanh toán và đối soát dữ liệu.}
@@ -35,10 +61,35 @@ trong giao dịch. Bằng chứng SQL TV3 xác nhận truy vấn tồn chi nhán
 500 dòng; cần bổ sung hình giao diện để hoàn tất phần minh họa.
 
 \subsection{Check-in và check-out}
-\draftpending{Bổ sung hình quét thẻ, lượt đang mở và check-out.}
-Giao diện cổng và lễ tân gọi \texttt{usp\_GateCheckIn}/
-\texttt{usp\_GateCheckOut}; danh sách lượt sử dụng view lịch sử. Cần ghi kết
-quả chấp nhận và một tình huống từ chối theo điều kiện cửa/gói.
+Cửa gửi mã thẻ đến \texttt{usp\_GateCheckIn}. Thủ tục kiểm tra lần lượt cửa, giờ
+mở cửa, gói tập, lượt chưa ra và sức chứa, đủ điều kiện mới ghi vào
+\texttt{CHECKIN}.
+
+Nhóm dùng thẻ CARD011 của hội viên vừa tạo ở trên để quét hai lần. Lần đầu hội
+viên chưa có gói nên bị từ chối. Sau khi mua gói Gym 3 tháng thì cửa mở và hệ
+thống ghi giờ vào. Chi nhánh dùng để thử được đặt mở cửa cả ngày.
+
+\medskip\noindent\begin{minipage}[t]{.485\linewidth}
+\centering
+\includegraphics[width=\linewidth]{Assets/UngDung/CheckIn-tu-choi.png}
+\captionof{figure}{Bị từ chối vì chưa có gói.}
+\end{minipage}\hfill
+\begin{minipage}[t]{.485\linewidth}
+\centering
+\includegraphics[width=\linewidth]{Assets/UngDung/CheckIn-mo-cua.png}
+\captionof{figure}{Quét vào sau khi đã mua gói.}
+\end{minipage}\par\medskip
+
+Khi hội viên ra, \texttt{usp\_GateCheckOut} ghi giờ ra cho lượt đang mở. Lễ tân
+xem các lượt trong ngày tại trang Ra vào, dữ liệu lấy từ \texttt{usp\_GetCheckins}.
+Lượt chưa có giờ ra là hội viên còn ở trong chi nhánh. Nếu hội viên quên quét ra
+thì lễ tân bấm ``Ghi giờ ra''.
+
+\medskip\noindent\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=\linewidth]{Assets/UngDung/CheckIn-danh-sach.png}
+\captionof{figure}{Các lượt ra vào trong ngày, có lượt đã ra và lượt đang mở.}
+\end{minipage}\par\medskip
 
 \subsection{Quản lý lịch hẹn PT}
 \draftpending{Thống nhất HLV liên chi nhánh và bổ sung hình, kết quả đặt lịch.}

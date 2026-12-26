@@ -31,7 +31,6 @@ các mã T trong chương là mã tạm để thống nhất khi ghép báo cáo
 
 Mã T01 và T02 giữ phần TV3 đã viết; T03--T17 bổ sung các nhánh còn lại, T18--T19 bổ sung nhân sự và hoa hồng. Các nhóm thao tác được ghi rõ trong từng kịch bản.
 \subsection{S1 -- Check-in hội viên}
-\kbpending{Chờ TV1 bổ sung số đo toàn bộ check-in và đối chiếu mục tiêu 50 ms.}
 \begin{kbinfo}
 \item[Tác nhân] Nhân viên lễ tân.
 \item[Mô tả] Kiểm tra hội viên, gói và điều kiện tại chi nhánh trước khi ghi nhận lượt vào.
@@ -76,7 +75,7 @@ T04 & X & X \\
 \bottomrule\end{tabular*}\par\smallskip
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] Có thể phân tích ngay điều kiện lọc, khóa và ghi lượt vào. TV3 đo bước tra gói trên 120.000 dòng MEMBER\_PLAN: logical reads giảm từ 386 xuống 3; số đo này không đại diện cho toàn bộ giao dịch. Cần đo riêng một lần usp\_GateCheckIn trước khi đối chiếu 50 ms.
+  \item[Đánh giá] TV3 đo riêng bước tra gói trên 120.000 dòng MEMBER\_PLAN: logical reads giảm từ 386 xuống 3. Trọn một lượt quét thẻ giảm từ 17,0 ms xuống 1,1 ms, đều dưới mức 50 ms của đề (Mục~\ref{sec:tvone-s1}). Nhóm chưa thử nhiều cửa quét cùng lúc.
 \end{kbinfo}
 \subsection{S2 -- Đặt lịch PT và ngăn trùng lịch}
 \kbpending{Cần thống nhất tìm HLV liên chi nhánh và bổ sung kiểm thử hai phiên cùng slot.}
@@ -120,14 +119,14 @@ T06 & X & X & X \\
   \item[Đánh giá] Thủ tục migration 015 cho phép HLV có phân công hiệu lực tại chi nhánh khác đến dạy, nhưng truy vấn availability vẫn yêu cầu w.branch\_id bằng chi nhánh chọn. Cần thống nhất hai đường này. Chỉ mục duy nhất và khóa có thể mô tả ngay; hiệu quả chống trùng đồng thời cần bằng chứng hai phiên.
 \end{kbinfo}
 \subsection{S3 -- Báo cáo occupancy và doanh thu}
-\kbpending{Chờ TV1/TV4 bổ sung plan, số đo và đối soát báo cáo.}
+\kbpending{Chờ TV4 bổ sung plan, số đo và đối soát doanh thu.}
 \begin{kbinfo}
 \item[Tác nhân] Nhân viên quản lý chi nhánh hoặc công ty.
 \item[Mô tả] Theo dõi số người tại chi nhánh theo giờ và doanh thu theo kỳ.
 \end{kbinfo}
 \kbquery{T07}{Thống kê occupancy}
 \begin{kbinfo}
-  \item[Nội dung] operations trong reportRepository sinh 24 mốc giờ cho ngày chọn; đếm lượt vào trong từng giờ và số người có mặt tại đầu giờ theo chi nhánh. Số người có mặt được xác định bằng thời điểm vào/ra bao phủ mốc giờ.
+  \item[Nội dung] operations trong reportRepository gọi usp\_GetOccupancyByHour (migration 017) để lấy 24 mốc giờ của ngày chọn; mỗi mốc gồm số lượt vào trong giờ và số người có mặt tại đầu giờ theo chi nhánh. Số người có mặt được xác định bằng thời điểm vào/ra bao phủ mốc giờ. Ngày đã tổng hợp đọc từ CHECKIN\_HOURLY\_STAT, ngày chưa có thì tính từ CHECKIN.
 \end{kbinfo}
 \kbquery{T08}{Tổng hợp doanh thu}
 \begin{kbinfo}
@@ -142,16 +141,16 @@ T06 & X & X & X \\
 T07 & X & X & --- \\
 T08 & X & --- & X \\
 \bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.27\linewidth}@{}}
 \toprule
-\textbf{Truy vấn} & \texttt{INVOICE\_LINE} \\
+\textbf{Truy vấn} & \texttt{INVOICE\_LINE} & \texttt{CHECKIN\_HOURLY\_STAT} \\
 \midrule
-T07 & --- \\
-T08 & X \\
+T07 & --- & X \\
+T08 & X & --- \\
 \bottomrule\end{tabular*}\par\smallskip
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] T07 đo số lượt vào trong giờ và số người ở đầu giờ, chưa tính trung bình hoặc cực đại trong giờ. T08 tính doanh thu sau giảm giá hóa đơn. Phân tích lọc thời gian, nhóm và chỉ mục hiện có có thể thực hiện ngay; số liệu hiệu năng và đối soát trình bày tại Chương 11.
+  \item[Đánh giá] T07 đo số lượt vào trong giờ và số người ở đầu giờ, chưa tính trung bình hoặc cực đại trong giờ. Báo cáo một ngày của 12 chi nhánh giảm từ 15,7 giây xuống dưới 1 ms nhờ bảng tổng hợp (Mục~\ref{sec:tvone-s3}). T08 tính doanh thu sau giảm giá hóa đơn; số liệu hiệu năng và đối soát trình bày tại Chương 11.
 \end{kbinfo}
 \subsection{S4 -- Thanh toán, tích điểm và xét hạng}
 \kbpending{Chờ TV4 bổ sung đối soát và bằng chứng giao dịch đồng thời.}
@@ -274,14 +273,14 @@ T19 & X \\
   \item[Đánh giá] TV3 có seek trên hai bảng ở truy vấn as-of; ảnh Messages ghi 8 logical reads mỗi bảng và 0 ms hiển thị, không phải thời gian toàn bộ điều chuyển. Bộ kiểm thử TV3 ghi nhận 10 PASS. T19 đang lấy tháng hoàn thành và chi nhánh tổ chức, khác quy tắc ngày dạy và chi nhánh chịu lương theo báo cáo; chưa có truy vấn tổng lương cơ bản theo từng ngày hiệu lực được xác nhận. Cần hoàn thiện hai phần này trước khi kết luận S5.
 \end{kbinfo}
 \subsection{S6 -- Lịch sử check-in và lịch hẹn PT của hội viên}
-\kbpending{Chờ bằng chứng thực nghiệm cho truy vấn lịch sử check-in và PT.}
+\kbpending{Chờ bằng chứng thực nghiệm cho truy vấn lịch PT.}
 \begin{kbinfo}
 \item[Tác nhân] Nhân viên lễ tân.
 \item[Mô tả] Tra cứu lịch sử check-in và lịch PT của một hội viên.
 \end{kbinfo}
 \kbquery{T11}{Tra lịch sử check-in}
 \begin{kbinfo}
-  \item[Nội dung] getCheckins đọc vw\_CheckinHistory, lọc tùy chọn theo chi nhánh, hội viên, ngày, giờ và trạng thái lượt mở; lấy TOP theo giới hạn và sắp xếp thời gian vào giảm dần. View nối CHECKIN, MEMBER và BRANCH.
+  \item[Nội dung] getCheckins gọi usp\_GetCheckins (migration 017), lọc tùy chọn theo chi nhánh, hội viên, ngày, giờ và trạng thái lượt mở; lấy TOP theo giới hạn và sắp xếp thời gian vào giảm dần, sau đó mới nối MEMBER và BRANCH.
 \end{kbinfo}
 \kbquery{T12}{Tra lịch PT}
 \begin{kbinfo}
@@ -312,7 +311,7 @@ T12 & X & X \\
 \bottomrule\end{tabular*}\par\smallskip
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] Có thể phân tích đầy đủ các bộ lọc và quan hệ hiện hành. T11 lọc qua cột ngày/thời gian đã chuyển chuỗi của view và DATEPART giờ; cần xem actual plan trước khi kết luận khả năng seek. T12 có bộ lọc tùy chọn và chưa giới hạn số dòng; cần đánh giá theo quy mô lịch thực tế. Không bổ sung chỉ mục khi chưa có bằng chứng.
+  \item[Đánh giá] Trước đây T11 phải quét toàn bộ CHECKIN vì lọc theo ngày đã đổi sang chuỗi và chưa có chỉ mục theo hội viên. Sau tối ưu, danh sách theo khung giờ còn 8,8 ms, lịch sử một hội viên còn 3,0 ms (Mục~\ref{sec:tvone-s6}). T12 có bộ lọc tùy chọn và chưa giới hạn số dòng; cần đánh giá theo quy mô lịch thực tế. Không bổ sung chỉ mục cho T12 khi chưa có bằng chứng.
 \end{kbinfo}
 \subsection{S7 -- Gói và sản phẩm bán chạy}
 \kbpending{Chờ đối soát và số liệu thực nghiệm TV4; cần xác nhận cách tính doanh thu gộp.}
@@ -416,7 +415,7 @@ T15 & X \\
   \item[Đánh giá] LEFT JOIN giữ buổi chưa có đánh giá trong số buổi hoàn thành; AVG bỏ qua rating NULL. Vì vậy số đánh giá có thể ít hơn số buổi. Có thể viết đầy đủ cách nhóm/lọc ngay; độ đúng và thời gian chạy cần đối soát theo cùng chi nhánh, HLV và kỳ.
 \end{kbinfo}
 \subsection{S10 -- Gói sắp hết hạn và hội viên lâu ngày chưa quay lại}
-\kbpending{Cần thống nhất cửa sổ nhắc hạn và bổ sung đo nhánh lâu ngày chưa quay lại.}
+\kbpending{Cần thống nhất cửa sổ nhắc hạn.}
 \begin{kbinfo}
 \item[Tác nhân] Nhân viên chăm sóc hội viên.
 \item[Mô tả] Tạo danh sách hội viên cần nhắc gia hạn hoặc quay lại.
@@ -427,7 +426,7 @@ T15 & X \\
 \end{kbinfo}
 \kbquery{T17}{Hội viên lâu ngày chưa quay lại}
 \begin{kbinfo}
-  \item[Nội dung] MemberCare nhận toàn bộ vw\_MemberSummary qua /members rồi lọc ở giao diện theo last\_check\_in, mặc định ít nhất 30 ngày. Nếu chưa từng check-in, dùng reg\_date làm mốc. Ma trận phản ánh toàn bộ truy vấn view được API gọi, không chỉ hai thuộc tính dùng ở bộ lọc.
+  \item[Nội dung] MemberCare gọi /members/inactive với số ngày do người dùng chọn, mặc định 30. Thủ tục usp\_GetInactiveMembers (migration 017) lấy lần check-in gần nhất của từng hội viên và lọc ngay trong cơ sở dữ liệu. Nếu chưa từng check-in, dùng reg\_date làm mốc.
 \end{kbinfo}
 \begin{center}
 \textbf{Ma trận tham chiếu truy vấn/quan hệ}\par\nobreak\vskip 4pt
@@ -436,36 +435,50 @@ T15 & X \\
 \textbf{Truy vấn} & \texttt{MEMBER} & \texttt{MEMBER\_PLAN} & \texttt{SERVICE\_PLAN} \\
 \midrule
 T16 & X & X & X \\
-T17 & X & X & X \\
+T17 & X & --- & --- \\
 \bottomrule\end{tabular*}\par\smallskip
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
 \toprule
 \textbf{Truy vấn} & \texttt{SERVICE} & \texttt{TERM\_PLAN} & \texttt{PT\_PLAN} \\
 \midrule
 T16 & X & X & X \\
-T17 & X & X & X \\
+T17 & --- & --- & --- \\
 \bottomrule\end{tabular*}\par\smallskip
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
 \toprule
 \textbf{Truy vấn} & \texttt{SPA\_TICKET} & \texttt{SPA\_USAGE} & \texttt{MEMBER\_YEAR\_STAT} \\
 \midrule
 T16 & X & X & X \\
-T17 & X & X & X \\
+T17 & --- & --- & --- \\
 \bottomrule\end{tabular*}\par\smallskip
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
 \toprule
 \textbf{Truy vấn} & \texttt{TIER} & \texttt{CHECKIN} \\
 \midrule
 T16 & X & X \\
-T17 & X & X \\
+T17 & --- & X \\
 \bottomrule\end{tabular*}\par\smallskip
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] TV3 đã đo bộ lọc trạng thái của T16 trên 120.000 dòng MEMBER\_PLAN, trả 467 hội viên ở lần chụp. Bộ lọc giao diện 7 ngày khác bộ lọc trạng thái dưới 14 ngày của benchmark. T17 đã tồn tại dưới dạng lọc giao diện, nhưng tải cả view tổng hợp; chưa có phép đo riêng. Cần thống nhất ngưỡng và phạm vi đo trước khi so sánh kết quả.
+  \item[Đánh giá] TV3 đã đo bộ lọc trạng thái của T16 trên 120.000 dòng MEMBER\_PLAN, trả 467 hội viên ở lần chụp. Bộ lọc giao diện 7 ngày khác bộ lọc trạng thái dưới 14 ngày của benchmark. Cần thống nhất ngưỡng và phạm vi đo của T16 trước khi so sánh kết quả. Với T17, trước đây giao diện tải cả 60.000 hội viên rồi tự lọc, mất 3.879 ms. Thủ tục mới lọc sẵn trong cơ sở dữ liệu nên còn 44,0 ms (Mục~\ref{sec:tvone-s10}).
 \end{kbinfo}
 \subsection{Tổng hợp tần suất truy xuất và đánh giá workload}
-\kbpending{Chờ tổng hợp tần suất và kết quả từ các thành viên.}
+\kbpending{Chờ tổng hợp tần suất và kết quả từ các thành viên còn lại.}
 Check-in, đặt lịch và thanh toán phát sinh theo giao dịch; báo cáo tồn kho và
 danh sách chăm sóc phục vụ tra cứu hằng ngày; lương và hoa hồng được đối soát
 theo tháng. Các tần suất này là giả định workload, chưa phải số đo vận hành.
+
+Bảng dưới đây là tần suất dự kiến của các truy vấn trên \texttt{CHECKIN}, lấy từ QT06 và QT11.
+\begin{center}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrl@{}}
+\toprule
+\textbf{Truy vấn} & \textbf{Nghiệp vụ} & \textbf{Lượt/tháng} & \textbf{Phạm vi} \\
+\midrule
+T03, T04 & Quét thẻ vào cửa & 360.000 & Tại cửa \\
+T07 & Tỷ lệ lấp đầy theo khung giờ & 360 & Chi nhánh, toàn hệ thống \\
+T11 & Danh sách check-in theo khung giờ & 360 & Chi nhánh \\
+T11 & Lịch sử tập của một hội viên & 600 & Tại quầy \\
+T17 & Hội viên lâu ngày chưa quay lại & 360 & Toàn hệ thống \\
+\bottomrule\end{tabular*}
+\end{center}
 \endgroup
