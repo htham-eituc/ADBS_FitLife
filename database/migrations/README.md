@@ -251,3 +251,13 @@ effective on that date for branch attribution. Hosting branch remains unchanged
 on appointments. Missing/ambiguous assignments and missing rates raise 50002
 (HTTP 409 in the API); periods without completed sessions return an empty list.
 Rates are VND per completed session; zero is allowed. No new index is added.
+
+## 017: Check-in optimization
+
+Apply `017_checkin_optimization.sql` after 014 (015 and 016 are not required). It
+partitions `CHECKIN` by month, adds three indexes and the hourly summary table
+`CHECKIN_HOURLY_STAT`, and creates the read procedures used by the check-in,
+report and member-care pages. Apply it before running the updated app.
+It rebuilds `CHECKIN`, so install it while nobody is using the app.
+Run `EXEC dbo.usp_RefreshCheckinHourlyStat` once after midnight. After loading
+or editing check-ins of past days, truncate `CHECKIN_HOURLY_STAT` and run it again.
