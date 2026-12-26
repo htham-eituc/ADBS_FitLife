@@ -24,7 +24,8 @@ const daysFromToday = (value: string) =>
 export default function MemberCare() {
   const [expiryDays, setExpiryDays] = useState(7);
   const [absentDays, setAbsentDays] = useState(30);
-  const members = useResource<{member_id:number;full_name:string;phone:string;next_end_date:string|null;last_check_in:string|null;reg_date:string}[]>('/members');
+  const members = useResource<{member_id:number;full_name:string;phone:string;next_end_date:string|null}[]>('/members');
+  const inactive = useResource<{member_id:number;full_name:string;phone:string;last_check_in:string|null;reg_date:string}[]>(`/members/inactive?days=${Math.max(1, Math.floor(absentDays) || 1)}`);
   const rows = [
     ...(members.data??[])
       .filter((row) => row.next_end_date && daysFromToday(row.next_end_date) >= 0 && daysFromToday(row.next_end_date) <= expiryDays)
@@ -35,8 +36,7 @@ export default function MemberCare() {
         reason: "Sắp hết hạn",
         detail: `Gói gần nhất hết hạn ${formatDate(row.next_end_date!)}`,
       })),
-    ...(members.data??[])
-      .filter((row) => -daysFromToday((row.last_check_in??row.reg_date).slice(0,10)) >= absentDays)
+    ...(inactive.data??[])
       .map((row) => ({
         id: row.member_id,
         member: row.full_name,
@@ -52,7 +52,7 @@ export default function MemberCare() {
         title="Chăm sóc hội viên"
         description="Hội viên có gói sắp hết hạn hoặc lâu chưa quay lại."
       />
-      <ResourceState loading={members.loading} error={members.error} onRetry={members.reload}/>
+      <ResourceState loading={members.loading || inactive.loading} error={members.error || inactive.error} onRetry={() => { members.reload(); inactive.reload(); }}/>
       <SectionCard
         title="Danh sách cần liên hệ"
         description="Danh sách toàn hệ thống; chọn ngưỡng trước khi xem."
