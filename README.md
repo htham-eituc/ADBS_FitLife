@@ -87,6 +87,7 @@ For a fresh database, run these files in order:
    - `009_checkins.sql`
    - `013_checkin_fixes.sql`
    - `014_report_cross_branch_rules.sql`
+   - `015_staff_assignment_integrity.sql`
 4. **Optional UI catalog seeds:** `database/seeds/002_products.sql`, then `database/seeds/003_service_plans.sql`. Both explicitly require the selected database to be named `fitline_hub_test` and run after migration 002. Seed 003 also needs the services inserted by seed 001 (or equivalent existing services); otherwise it skips plans for missing services. These seeds add or update demo catalog data and retire certain unchanged legacy fixtures.
 
 For all three seeds, create and select a disposable database named `fitline_hub_test` instead of `FitLifeHubDB`, and set `DB_NAME=fitline_hub_test` in `server/.env`. Seed 001 contains fixed dates, so sample plan and report data may become historical.
@@ -157,4 +158,5 @@ These commands assume the npm workspace scripts and API health endpoint have bee
 - [Backend Setup Guide](server/README.md)
 - [Database Scripts](database/)
 - [Project Documentation](docs/)
+- [TV3 tasks, scripts and evidence](database/benchmark/TV3/)
 - [LaTeX report source](latex-docs/)

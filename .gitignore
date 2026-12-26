@@ -28,3 +28,4 @@ coverage/
 !server/.env.product-test.example
 
 /server/uploads/
+/tmp/
