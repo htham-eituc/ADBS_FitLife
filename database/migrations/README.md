@@ -240,3 +240,14 @@ JOIN dbo.WORK_ASSIGNMENT b ON b.staff_id = a.staff_id
 
 Rerunning 004 replaces the transfer and booking procedures; rerunning 014
 replaces booking. Reapply 015 afterwards. Apply only to the intended database.
+
+## 016: PT commission calculation
+
+Apply `016_pt_commission_calculation.sql` after 015 before using the updated
+commission API or TV2 S5 script. It creates the shared `usp_GetPtCommissions`
+procedure, with inclusive date bounds and an optional assignment-branch filter.
+Completed sessions use `appt_date` for the month/rate and the HLV assignment
+effective on that date for branch attribution. Hosting branch remains unchanged
+on appointments. Missing/ambiguous assignments and missing rates raise 50002
+(HTTP 409 in the API); periods without completed sessions return an empty list.
+Rates are VND per completed session; zero is allowed. No new index is added.

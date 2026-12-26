@@ -85,6 +85,14 @@ Nếu thời gian của lượt check-in đơn vượt 50 ms, xem actual plan v�
 
 **Đề xuất.** Không thêm index phụ vào `WORK_ASSIGNMENT` hay `SALARY_HISTORY` ở quy mô vài nghìn dòng; khóa chính hiện tại đã khớp truy vấn lịch sử theo một nhân viên. Benchmark 6 tháng tạo khoảng 18.000 lịch PT, nên chưa mặc định thêm index báo cáo; chỉ thử chỉ mục có lọc dưới đây khi actual plan và số liệu lớn hơn chứng minh cần thiết:
 
+**Cài đặt S5.** Migration 016 bổ sung `usp_GetPtCommissions` dùng chung cho API
+`GET /api/pt/commissions` và script TV2 `02-measure.sql`: tháng theo `appt_date`,
+chi nhánh theo phân công HLV có hiệu lực, chỉ tính buổi hoàn thành, nhân mức
+hoa hồng mỗi buổi của tháng tương ứng. Thiếu/trùng phân công hoặc thiếu mức
+hoa hồng thì báo lỗi, không trả tổng thiếu. Phải áp dụng 016 trước khi dùng app
+đã cập nhật. Xem `database/benchmark/TV2/evidence/s2_s5.md` và script kiểm tra
+`06-s5-correctness-tests.sql` để tái lập bằng chứng đúng đắn.
+
 ```sql
 CREATE INDEX IX_PT_APPOINTMENT_completed_branch_date
 ON dbo.PT_APPOINTMENT(branch_id, appt_date, trainer_id)
@@ -95,6 +103,26 @@ WHERE status = N'Đã hoàn thành';
 Procedure là đường ghi bắt buộc để bảo đảm lịch sử liền mạch; rà soát các lệnh ghi trực tiếp có thể tạo khoảng ngày chồng lấn. Nếu báo cáo cần phân loại theo chi nhánh tại thời điểm buổi tập, đối chiếu `PT_APPOINTMENT.branch_id` với phân công hiệu lực ngày đó và nêu rõ quy tắc xử lý khi dữ liệu lệch.
 
 **Bằng chứng trước/sau.** Tạo một HLV có ít nhất hai giai đoạn phân công ở hai chi nhánh; lưu kết quả truy vấn as-of trước và sau ngày điều chuyển, lịch hẹn hoàn thành và tổng buổi/hoa hồng theo từng chi nhánh. Chụp plan/IO/time trước và sau index báo cáo nếu có cài; chứng minh `WORK_ASSIGNMENT` dùng seek theo PK. Thử truy vấn không có phân công hiệu lực và dữ liệu khoảng ngày chồng lấn để kiểm tra quy tắc toàn vẹn.
+
+## Phạm vi TV2 sau đo sơ bộ
+
+TV2 kiểm tra tính đúng cho S2 (đặt lịch đồng thời, không trùng slot),
+S5 (hoa hồng theo phân công có hiệu lực), S6 và S9; đo hiệu năng riêng S6/S9.
+Giữ unique index hiện có; không yêu cầu ảnh thời gian/plan cho từng truy vấn
+kiểm tra slot; S5 chỉ kiểm tra tính đúng, không triển khai tối ưu hiệu năng.
+
+S6 — lịch sử PT của hội viên — là một trong hai hướng khảo sát hiệu năng. Lần đo
+ban đầu có elapsed 117 ms, CPU hiển thị 0 ms và 145 logical reads trên
+`PT_APPOINTMENT`; một lần đo chưa đủ kết luận có nghẽn. Đo lại riêng S6 với cùng
+hội viên/dữ liệu, xem actual plan rồi mới thử index theo `member_plan_id` nếu
+có cơ sở. Chỉ giữ khi kết quả không đổi và lợi ích đọc hợp lý so với chi phí
+lưu trữ/ghi.
+
+S9 đo riêng truy vấn số buổi hoàn thành/điểm đánh giá theo chi nhánh tổ chức.
+Lần đo bổ sung có elapsed 125 ms, CPU hiển thị 0 ms và có physical/read-ahead
+reads; cần warm-up và đo lại cùng chi nhánh/khoảng ngày, xem actual plan trước
+khi đề xuất index hay sửa truy vấn. Chụp kết quả, IO/TIME và plan cho S6/S9;
+giữ nguyên kết quả nghiệp vụ khi so sánh. Xem `database/benchmark/TV2/README.md`.
 
 ## 10 kịch bản sử dụng
 

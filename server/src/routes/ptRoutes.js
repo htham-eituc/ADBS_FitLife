@@ -69,7 +69,11 @@ router.get('/pt/trainers/:id/reviews',wrap(async(req,res)=>{
 router.get('/pt/commissions',wrap(async(req,res)=>{
  const year=Number(req.query.year),month=Number(req.query.month);
  if(!Number.isInteger(year)||year<1||year>9999||!Number.isInteger(month)||month<1||month>12)throw new AppError(400,'Kỳ hoa hồng không hợp lệ.');
- const r=await (await request()).input('year',sql.SmallInt,year).input('month',sql.TinyInt,month).query(`SELECT a.trainer_id,s.full_name AS trainer_name,a.branch_id,b.name AS branch_name,COUNT(*) AS completed_sessions,cr.rate,COUNT(*)*cr.rate AS commission FROM dbo.PT_APPOINTMENT a JOIN dbo.STAFF s ON s.staff_id=a.trainer_id JOIN dbo.BRANCH b ON b.branch_id=a.branch_id LEFT JOIN dbo.COMMISSION_RATE cr ON cr.[year]=@year AND cr.[month]=@month WHERE a.status=N'Đã hoàn thành' AND YEAR(a.completed_at)=@year AND MONTH(a.completed_at)=@month GROUP BY a.trainer_id,s.full_name,a.branch_id,b.name,cr.rate ORDER BY s.full_name,b.name`);res.json(r.recordset);
+ const r=await (await request()).input('year',sql.SmallInt,year).input('month',sql.TinyInt,month).query(`
+ DECLARE @from_date date=DATEFROMPARTS(@year,@month,1);
+ DECLARE @to_date date=EOMONTH(@from_date);
+ EXEC dbo.usp_GetPtCommissions @from_date=@from_date,@to_date=@to_date;
+ `);res.json(r.recordset);
 }));
 router.get('/pt/commission-rates',wrap(async(req,res)=>{const r=await (await request()).query('SELECT [year],[month],rate FROM dbo.COMMISSION_RATE ORDER BY [year] DESC,[month] DESC');res.json(r.recordset);}));
 router.put('/pt/commission-rates/:year/:month',wrap(async(req,res)=>{
