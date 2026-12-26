@@ -23,6 +23,14 @@ async function getMembers() {
   return result.recordset;
 }
 
+async function getInactiveMembers(days) {
+  const pool = await poolPromise;
+  const result = await pool.request()
+    .input('days', sql.Int, days)
+    .execute('dbo.usp_GetInactiveMembers');
+  return result.recordset;
+}
+
 async function getMember(memberId) {
   const pool = await poolPromise;
   const result = await pool.request()
@@ -81,6 +89,7 @@ async function getMemberPlans(memberId) {
 
 module.exports = {
   getMembers,
+  getInactiveMembers,
   getMember,
   createMember,
   updateMember,

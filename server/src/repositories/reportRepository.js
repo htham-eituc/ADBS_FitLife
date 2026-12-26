@@ -52,16 +52,7 @@ async function finance(filters) {
 async function operations(filters) {
   const r = await request(filters);
   const result = await r.query(`
-    DECLARE @date date=COALESCE(@from,CAST(GETDATE() AS date));
-    SELECT b.branch_id,b.name AS branch_name,b.capacity,h.hour,
-      (SELECT COUNT(*) FROM dbo.CHECKIN c WHERE c.branch_id=b.branch_id
-       AND c.check_in_time < DATEADD(hour,h.hour+1,CAST(@date AS datetime2))
-       AND c.check_in_time >= DATEADD(hour,h.hour,CAST(@date AS datetime2))) AS entries,
-      (SELECT COUNT(*) FROM dbo.CHECKIN c WHERE c.branch_id=b.branch_id
-       AND c.check_in_time <= DATEADD(hour,h.hour,CAST(@date AS datetime2))
-       AND (c.check_out_time IS NULL OR c.check_out_time > DATEADD(hour,h.hour,CAST(@date AS datetime2)))) AS inside_at_start
-    FROM dbo.BRANCH b CROSS JOIN (VALUES(0),(1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12),(13),(14),(15),(16),(17),(18),(19),(20),(21),(22),(23)) h(hour)
-    WHERE @branch IS NULL OR b.branch_id=@branch ORDER BY b.branch_id,h.hour;
+    EXEC dbo.usp_GetOccupancyByHour @date=@from,@branch_id=@branch;
     SELECT b.branch_id,b.name AS branch_name,p.product_id,p.name,p.status,s.quantity
     FROM dbo.STOCK s JOIN dbo.BRANCH b ON b.branch_id=s.branch_id JOIN dbo.PRODUCT p ON p.product_id=s.product_id
     WHERE @branch IS NULL OR b.branch_id=@branch ORDER BY b.branch_id,s.quantity,p.name;
