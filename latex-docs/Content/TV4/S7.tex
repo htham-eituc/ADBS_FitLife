@@ -1,0 +1,102 @@
+% !TeX root = ../../main.tex
+\clearpage
+\subsection{S7 -- Gói dịch vụ và sản phẩm bán chạy}
+\label{sec:tvfour-s7}
+\begingroup
+\input{Content/TV4/DinhDang.tex}
+Quản lý chi nhánh cần biết gói và sản phẩm nào bán được nhiều nhất để điều chỉnh danh mục. Ban giám đốc cần xác định gói nào mang lại doanh thu cao nhất toàn hệ thống. Hai câu hỏi dùng chung dữ liệu hóa đơn nhưng khác tiêu chí xếp hạng.
+
+\textbf{Tần suất dự kiến.} Theo QT11, mỗi chi nhánh xem báo cáo bán chạy khoảng 15 lần mỗi tháng. Một lượt xem có thể gồm cả danh sách gói và danh sách sản phẩm.
+
+\begin{tabularx}{\linewidth}{@{}lYrl@{}}
+\toprule
+\textbf{Mã} & \textbf{Nghiệp vụ} & \textbf{Lượt/tháng} & \textbf{Phạm vi}\\
+\midrule
+S7 & Xem gói và sản phẩm bán chạy & 180 & 15 lượt/chi nhánh\\
+   & Xếp hạng gói theo doanh thu sáu tháng & 60 & Toàn hệ thống\\
+\bottomrule
+\end{tabularx}
+
+\textbf{Quy mô dữ liệu.} Nhóm dùng các hóa đơn thanh toán từ ngày 01/06 đến hết ngày 30/11/2026. Bảng dòng gói và bảng dòng sản phẩm lần lượt có 108.000 và 72.000 dòng, bao gồm cả các dòng thuộc hóa đơn chưa thanh toán.
+
+\begin{tabularx}{\linewidth}{@{}YrYr@{}}
+\toprule
+\textbf{Bảng} & \textbf{Số dòng} & \textbf{Bảng} & \textbf{Số dòng}\\
+\midrule
+\tvfourid{INVOICE} & 90.000 & \tvfourid{INVOICE_LINE} & 180.000\\
+\tvfourid{PLAN_LINE} & 108.000 & \tvfourid{PRODUCT_LINE} & 72.000\\
+\bottomrule
+\end{tabularx}
+
+\textbf{Thiết kế truy xuất (A4).} Bảng tổng hợp doanh thu theo ngày chỉ lưu số hóa đơn và doanh thu từng chi nhánh. Để xếp hạng theo mã hàng, hệ thống cần giữ thông tin số lượng, đơn giá và mã gói hoặc mã sản phẩm của từng dòng. Nhóm dùng chỉ mục \tvfourid{IX_INVOICE_report_paid} trong \tvfourid{008_billing_reports.sql} để lọc hóa đơn trước khi tổng hợp.
+
+\begin{tabularx}{\linewidth}{@{}p{.23\linewidth}Yp{.29\linewidth}@{}}
+\toprule
+\textbf{Bảng và mục đích} & \textbf{Cột khóa theo thứ tự} & \textbf{Cột lưu kèm}\\
+\midrule
+Hóa đơn theo kỳ & \tvfourid{status}, \tvfourid{paid_at}, \tvfourid{branch_id} & \tvfourid{invoice_id}, \tvfourid{discount}\\
+\bottomrule
+\end{tabularx}
+
+Điều kiện bằng trên \tvfourid{status} và điều kiện khoảng trên \tvfourid{paid_at} giới hạn các hóa đơn đã thanh toán trong kỳ. Vì \tvfourid{branch_id} đứng sau cột ngày, truy vấn tại một chi nhánh vẫn có thể phải lọc thêm các chi nhánh khác trong cùng khoảng ngày.
+
+\textbf{Ghép đúng dòng hàng.} Mỗi hóa đơn có thể chứa nhiều dòng. Nhóm dùng cặp khóa \tvfourid{(invoice_id, line_no)} để nối chi tiết với bảng tương ứng.
+
+\begin{tabularx}{\linewidth}{@{}lYl@{}}
+\toprule
+\textbf{Truy vấn} & \textbf{Nhóm theo} & \textbf{Xếp hạng theo}\\
+\midrule
+S7.1 & \tvfourid{PLAN_LINE.plan_code} tại chi nhánh 25 & Số lượng bán\\
+S7.2 & \tvfourid{PRODUCT_LINE.product_id} tại chi nhánh 25 & Số lượng bán\\
+S7.3 & \tvfourid{PLAN_LINE.plan_code} toàn hệ thống & Doanh thu gộp\\
+\bottomrule
+\end{tabularx}
+
+\clearpage
+\subsubsection{S7.1 -- Gói dịch vụ bán chạy tại chi nhánh}
+Quản lý chi nhánh 25 cần biết gói nào bán được nhiều nhất trong sáu tháng từ tháng 6 đến tháng 11/2026. Truy vấn lọc hóa đơn đã thanh toán, nối \tvfourid{INVOICE_LINE} với \tvfourid{PLAN_LINE} theo cả mã hóa đơn và số thứ tự dòng, rồi cộng số lượng theo mã gói. Cặp khóa này tránh ghép nhầm hai mặt hàng trên cùng hóa đơn.
+
+\begin{tvfourmetrics}
+Trước tối ưu & 2.754 & 259 & 141 & 225 \\
+Bổ sung chỉ mục & 2.241 & 52 & 63 & 148 \\
+\end{tvfourmetrics}
+
+Cả hai lần đều trả về bốn mã gói tại chi nhánh dù giới hạn là mười. Hai gói PLAN-62 và PLAN-74 cùng dẫn đầu với 3.750 lượt bán mỗi gói. PLAN-63 và PLAN-75 đều bán được 750 lượt.
+
+Chỉ mục trên hóa đơn giúp giảm 513 lượt đọc. Hai bảng chi tiết vẫn cần lần lượt 990 và 619 lượt đọc. Thời gian giảm từ 225 xuống 148 ms, tương ứng 34,22\%.
+
+\tvfourplan{5.2cm}{sales}{S7-01-plan-before}{S7.1 -- Quét hóa đơn và hai bảng chi tiết gói.}
+\tvfourplan{5.2cm}{sales}{S7-01-plan-after}{S7.1 -- Lọc hóa đơn theo chỉ mục trước khi thống kê số lượng.}
+
+\clearpage
+\subsubsection{S7.2 -- Sản phẩm bán chạy tại chi nhánh}
+Với cùng chi nhánh và kỳ báo cáo ở S7.1, nhóm thay bảng dòng gói bằng \tvfourid{PRODUCT_LINE} rồi cộng số lượng theo mã sản phẩm. Truy vấn xếp theo số lượng giảm dần, tiếp đến là doanh thu gộp giảm dần và mã sản phẩm tăng dần. Khóa sắp xếp cuối giúp kết quả ổn định khi nhiều sản phẩm đồng hạng.
+
+\begin{tvfourmetrics}
+Trước tối ưu & 2.324 & 280 & 94 & 375 \\
+Bổ sung chỉ mục & 1.811 & 7 & 78 & 105 \\
+\end{tvfourmetrics}
+
+Hai lần chạy đều trả về cùng mười sản phẩm. Mỗi sản phẩm trong danh sách bán được 78 đơn vị, tương ứng 15.600.000 đồng trước giảm giá.
+
+Logical Reads giảm 22,07\%, trong khi thời gian giảm 72,00\%. Physical Reads cũng giảm từ 280 xuống 7. Trạng thái bộ nhớ đệm có thể góp phần vào chênh lệch này. Để ước lượng riêng tác động của chỉ mục, cần đo lặp với điều kiện bộ nhớ đệm tương đương.
+
+\tvfourplan{5.2cm}{sales}{S7-02-product-before}{S7.2 -- Xếp hạng sản phẩm từ các dòng bán lẻ.}
+\tvfourplan{5.2cm}{sales}{S7-02-product-after}{S7.2 -- Truy xuất hóa đơn qua chỉ mục theo kỳ thanh toán.}
+
+\clearpage
+\subsubsection{S7.3 -- Gói có doanh thu cao nhất trong sáu tháng}
+Ban giám đốc cần so sánh doanh thu của từng gói trên toàn hệ thống. Nhóm cố định cửa sổ sáu tháng từ 01/06 đến hết 30/11/2026 để các lần chạy cùng đọc một kỳ dữ liệu. Truy vấn tính doanh thu gộp của mỗi gói bằng tổng số lượng nhân đơn giá trên các dòng bán gói.
+
+S3 trừ giảm giá trên toàn hóa đơn. S7 giữ doanh thu gộp vì một hóa đơn có thể gồm cả gói lẫn sản phẩm và hệ thống chưa phân bổ giảm giá cho từng dòng. Do đó không thể dùng tổng của S7 để đối chiếu trực tiếp với doanh thu thuần ở S3.
+
+\begin{tvfourmetrics}
+Trước tối ưu & 2.754 & 513 & 359 & 569 \\
+Bổ sung chỉ mục & 2.241 & 6 & 219 & 258 \\
+\end{tvfourmetrics}
+
+Bốn gói PLAN-68, PLAN-71, PLAN-80 và PLAN-83 cùng dẫn đầu với 54 tỷ đồng mỗi gói. Cả mười dòng trong kết quả đều khớp giữa hai lần chạy. Thời gian giảm 311 ms (54,66\%). Physical Reads giảm từ 513 xuống 6, nên số đo này còn chịu ảnh hưởng của trạng thái bộ nhớ đệm.
+
+\tvfourplan{5.2cm}{sales}{S7-03-revenue-before}{S7.3 -- Quét hóa đơn để tính doanh thu theo mã gói.}
+\tvfourplan{5.2cm}{sales}{S7-03-revenue-after}{S7.3 -- Tìm hóa đơn theo kỳ và cộng doanh thu dòng gói.}
+\endgroup

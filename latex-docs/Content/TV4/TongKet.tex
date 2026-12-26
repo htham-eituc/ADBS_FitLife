@@ -1,0 +1,26 @@
+% !TeX root = ../../main.tex
+\clearpage
+\subsection{Tổng hợp kết quả thực nghiệm S3, S4 và S7}
+\label{sec:tvfour-summary}
+\begingroup
+\input{Content/TV4/DinhDang.tex}
+\textbf{Dữ liệu kiểm thử.} Nhóm chạy các script 01--03 trong \tvfourid{database/benchmark} để sinh dữ liệu, kiểm tra số dòng, khóa ngoại và đối chiếu giao dịch. Các bảng hóa đơn, chi tiết, giao dịch điểm và thống kê năm đều vượt ngưỡng 70.000 dòng của đề bài.
+
+\textbf{Cách đo.} Nhóm dùng SSMS trên cơ sở dữ liệu \tvfourid{FitLife_Benchmark_TV4}. Mỗi truy vấn chạy một lần để làm nóng bộ nhớ đệm rồi chạy lại với cùng tham số, \tvfourid{MAXDOP 1} và kế hoạch thực thi thực tế. Nhóm đối chiếu từng ô trong tệp CSV, cộng riêng hai chỉ số Logical Reads và Physical Reads trên tất cả các bảng, kể cả bảng làm việc, rồi lấy thời gian CPU và thời gian thực thi từ Messages.
+
+\textbf{Phạm vi so sánh.} Mỗi truy vấn đóng góp một lần đo vào tổng thời gian. Với S3, nhóm so sánh truy vấn ban đầu với phương án dùng bảng tổng hợp. Với S4 và S7, nhóm dùng kết quả sau khi bổ sung chỉ mục và chuyển sang thống kê năm ở S4.1, S4.3.
+
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+\textbf{Kịch bản} & \textbf{Trước (ms)} & \textbf{Sau (ms)} & \textbf{Giảm (ms)} & \textbf{Tỷ lệ giảm}\\
+\midrule
+S3 -- Doanh thu & 397 & 212 & 185 & 46,60\%\\
+S4 -- Hội viên thân thiết & 544 & 297 & 247 & 45,40\%\\
+S7 -- Gói và sản phẩm & 1.169 & 511 & 658 & 56,29\%\\
+\midrule
+\textbf{Tổng 8 truy vấn} & \textbf{2.110} & \textbf{1.020} & \textbf{1.090} & \textbf{51,66\%}\\
+\bottomrule
+\end{tabularx}
+
+Tổng thời gian đọc giảm 51,66\% khi tính mỗi truy vấn một lần. S3 chỉ gồm hai báo cáo doanh thu. Phép đo chưa tính thời gian làm mới bảng tổng hợp và xử lý thanh toán.
+\endgroup

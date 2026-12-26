@@ -1,0 +1,109 @@
+% !TeX root = ../../main.tex
+\clearpage
+\subsection{S4 -- Tích điểm và phân bổ hạng hội viên}
+\label{sec:tvfour-s4}
+\begingroup
+\input{Content/TV4/DinhDang.tex}
+Khi hội viên thanh toán, nhân viên cần biết tổng chi tiêu và điểm mới để xét hạng. Nếu mỗi lần đều cộng lại các hóa đơn cũ, số dòng phải xử lý tăng theo lịch sử mua hàng của hội viên. Nhóm khảo sát cách cập nhật tổng chi tiêu ngay khi thanh toán và tra lịch sử điểm khi có yêu cầu.
+
+\textbf{Tần suất dự kiến.} Các ước lượng theo tháng lấy từ QT03, QT04 và QT11.
+
+\begin{tabularx}{\linewidth}{@{}lYrl@{}}
+\toprule
+\textbf{Mã} & \textbf{Nghiệp vụ} & \textbf{Lượt/tháng} & \textbf{Phạm vi}\\
+\midrule
+S4 & Cập nhật điểm và chi tiêu khi thanh toán & 15.000 & Tại quầy\\
+   & Thống kê phân bổ hạng hội viên & 60 & Toàn hệ thống\\
+\bottomrule
+\end{tabularx}
+
+Tần suất tra cứu lịch sử điểm phụ thuộc nhu cầu của từng hội viên. Nhóm chưa có số liệu để ước lượng riêng số lượt tra cứu này. Mức 15.000 lượt cập nhật là giả định khi thiết kế. Trong dữ liệu thử, 85.500 trên 90.000 hóa đơn đã thanh toán, bình quân 14.250 hóa đơn thành công mỗi tháng.
+
+\textbf{Quy mô dữ liệu.} Bảng thống kê lưu ba năm cho 60.000 hội viên. Dữ liệu điểm có một giao dịch cho mỗi hóa đơn đã thanh toán.
+
+\begin{tabularx}{\linewidth}{@{}YrYr@{}}
+\toprule
+\textbf{Bảng} & \textbf{Số dòng} & \textbf{Bảng} & \textbf{Số dòng}\\
+\midrule
+\tvfourid{MEMBER} & 60.000 & \tvfourid{MEMBER_YEAR_STAT} & 180.000\\
+\tvfourid{POINT_TRANSACTION} & 85.500 & \tvfourid{INVOICE} & 90.000\\
+\bottomrule
+\end{tabularx}
+
+\textbf{Thiết kế lưu trữ điểm và hạng (A5).} Bảng \tvfourid{MEMBER_YEAR_STAT} lưu tổng chi tiêu và điểm theo khóa \tvfourid{(member_id, year)}. Khi thanh toán thành công, hàm \tvfourid{recordPayment} ghi giao dịch điểm và cộng dồn vào dòng của hội viên trong cùng giao dịch SQL. Nếu năm đó chưa có dòng, hàm tạo dòng mới. Ràng buộc duy nhất trên \tvfourid{POINT_TRANSACTION.invoice_id} ngăn một hóa đơn có hai giao dịch điểm.
+
+Theo QT04, hệ thống xét hạng theo năm dương lịch. Cửa sổ 12 tháng gần nhất trong mô tả vấn đề 4 có thể bao gồm cả năm trước. Nếu áp dụng quy tắc đó, cần lưu tổng theo kỳ ngắn hơn và xử lý phần ngày ở hai đầu khoảng.
+
+\textbf{Chỉ mục cho lịch sử điểm.} Hai chỉ mục trong \tvfourid{008_billing_reports.sql} giúp tìm hóa đơn theo hội viên rồi lấy điểm theo từng hóa đơn. Hệ thống phải duy trì thêm các chỉ mục khi ghi hóa đơn và giao dịch điểm.
+
+\begin{tabularx}{\linewidth}{@{}p{.23\linewidth}Yp{.29\linewidth}@{}}
+\toprule
+\textbf{Bảng và mục đích} & \textbf{Cột khóa theo thứ tự} & \textbf{Cột lưu kèm}\\
+\midrule
+Hóa đơn hội viên & \tvfourid{member_id}, \tvfourid{created_at} & \tvfourid{branch_id}, \tvfourid{status}\\
+Giao dịch điểm & \tvfourid{invoice_id}, \tvfourid{created_at} & \tvfourid{points}\\
+\bottomrule
+\end{tabularx}
+
+S4.1 và S4.3 so sánh cách tính lại từ hóa đơn với cách đọc thống kê năm. S4.2 giữ nguyên truy vấn để đánh giá tác động của chỉ mục. Các phép đo chỉ bao gồm thao tác đọc.
+
+\clearpage
+\subsubsection{S4.1 -- Tra cứu chi tiêu và điểm của một hội viên}
+Khi xét hạng cho hội viên 60001, hệ thống cần tổng chi tiêu và số điểm đã tích lũy trong năm 2026. Nhóm tính lại từ các hóa đơn đã thanh toán để đối chiếu với dòng thống kê năm. Với $T_i$ là tiền thực trả của hóa đơn $i$, số điểm trong năm là
+\[
+  P=\sum_i\left\lfloor\frac{T_i}{100\,000}\right\rfloor .
+\]
+Điểm được làm tròn xuống trên từng hóa đơn. Nếu cộng tiền trước rồi mới làm tròn, phần dư của nhiều hóa đơn có thể làm phát sinh điểm ngoài quy định.
+
+\begin{tvfourmetrics}
+Tính lại từ hóa đơn & 1.151 & 109 & 16 & 50 \\
+Đọc thống kê năm & 3 & 3 & 0 & 48 \\
+\end{tvfourmetrics}
+
+Cả hai cách tính đều cho kết quả 6.400.000 đồng và 64 điểm. Kế hoạch đầu quét hóa đơn rồi tra chi tiết theo mã hóa đơn. Kế hoạch sau tìm trực tiếp dòng có khóa (60001, 2026) trên \tvfourid{PK_MEMBER_YEAR_STAT}.
+
+Số lượt đọc giảm 99,74\%, nhưng thời gian chỉ giảm 2 ms. Mẫu này có hai hóa đơn. Để đánh giá tác động đến thời gian in hóa đơn, cần đo cả thao tác ghi điểm và hoàn tất giao dịch thanh toán.
+
+\tvfourplan{5.2cm}{loyalty}{S4-01-member-before}{S4.1 -- Tính lại chi tiêu và điểm từ hóa đơn đã thanh toán.}
+\tvfourplan{5.2cm}{loyalty}{S4-01-member-after}{S4.1 -- Tra cứu một dòng theo mã hội viên và năm.}
+
+\clearpage
+\subsubsection{S4.2 -- Tra cứu lịch sử tích điểm}
+Nhân viên kiểm tra nguồn gốc 64 điểm của hội viên 60001. Truy vấn nối hóa đơn với giao dịch điểm rồi sắp xếp từ mới đến cũ. Hai hóa đơn 54953 và 9953 đóng góp 32 điểm mỗi hóa đơn, khớp với kết quả ở S4.1.
+
+\begin{tvfourmetrics}
+Trước tối ưu & 1.153 & 0 & 16 & 34 \\
+Bổ sung chỉ mục & 7 & 6 & 0 & 21 \\
+\end{tvfourmetrics}
+
+Trước khi có chỉ mục theo hội viên, riêng bước quét hóa đơn cần 1.145 lượt đọc. Sau đó, SQL Server dùng \tvfourid{IX_INVOICE_member_history} để tìm hóa đơn và \tvfourid{IX_POINT_TRANSACTION_history} để lấy điểm theo từng mã hóa đơn.
+
+Hai bước này lần lượt cần 3 và 4 lượt đọc. Thời gian giảm 13 ms (38,24\%). Mẫu có hai giao dịch nên chưa thể suy rộng mức giảm này cho hội viên có lịch sử dài.
+
+\tvfourplan{5.4cm}{loyalty}{S4-02-history-before}{S4.2 -- Tra điểm sau khi quét hóa đơn để tìm hội viên.}
+\tvfourplan{5.4cm}{loyalty}{S4-02-history-after}{S4.2 -- Tra cứu hóa đơn và giao dịch điểm bằng hai chỉ mục bổ sung.}
+
+\clearpage
+\subsubsection{S4.3 -- Phân bổ hạng hội viên}
+Báo cáo xét đủ 60.000 hội viên, kể cả người chưa phát sinh chi tiêu. Với mỗi hội viên, truy vấn chọn ngưỡng cao nhất không vượt quá chi tiêu năm 2026. Nhóm tính tỷ lệ bằng số hội viên từng hạng chia cho tổng số hội viên.
+
+\begin{tabularx}{\linewidth}{@{}lYrr@{}}
+\toprule
+\textbf{Hạng} & \textbf{Chi tiêu trong năm} & \textbf{Số hội viên} & \textbf{Tỷ lệ}\\
+\midrule
+Silver & Dưới 10 triệu đồng & 29.250 & 48,75\%\\
+Gold & Từ 10 đến dưới 20 triệu đồng & 14.250 & 23,75\%\\
+Platinum & Từ 20 triệu đồng trở lên & 16.500 & 27,50\%\\
+\bottomrule
+\end{tabularx}
+
+\begin{tvfourmetrics}
+Tổng hợp hóa đơn & 122.425 & 12 & 328 & 460 \\
+Đọc thống kê năm & 120.910 & 6 & 172 & 228 \\
+\end{tvfourmetrics}
+
+Cả hai phương án cho cùng phân bổ. Khi đọc bảng thống kê, SQL Server bỏ được phép tổng hợp bằng bảng băm (Hash Match) từng phải ghi dữ liệu tạm xuống \tvfourid{tempdb}. Thời gian giảm 232 ms (50,43\%). Riêng bảng \tvfourid{TIER} vẫn chiếm 120.002 lượt đọc ở cả hai lần vì truy vấn phải tìm ngưỡng cho từng hội viên. Do đó tổng số lượt đọc chỉ giảm 1,24\%.
+
+\tvfourplan{5.2cm}{loyalty}{S4-03-tiers-before}{S4.3 -- Tổng hợp hóa đơn trước khi tra ngưỡng hạng.}
+\tvfourplan{5.2cm}{loyalty}{S4-03-tiers-after}{S4.3 -- Đối chiếu thống kê năm với ngưỡng trong bảng hạng.}
+\endgroup

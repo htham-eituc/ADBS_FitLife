@@ -1,0 +1,17 @@
+% !TeX root = ../../main.tex
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{4pt}
+\newcommand{\tvfourid}[1]{{\small\texttt{\detokenize{#1}}}}
+\newcommand{\tvfourplan}[4]{%
+  \begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=\linewidth,height=#1,keepaspectratio]{../database/benchmark/TV4/evidence/#2/screenshots/TV4-#3-plan.jpg}
+  \captionof{figure}{#4}
+  \end{minipage}\par}
+\newenvironment{tvfourmetrics}{%
+  \par\smallskip\tabularx{\linewidth}{@{}Yrrrr@{}}
+  \toprule
+  \textbf{Phương án} & \textbf{Logical Reads} & \textbf{Physical Reads} & \textbf{CPU (ms)} & \textbf{Thời gian (ms)}\\
+  \midrule
+}{\bottomrule\endtabularx\par\smallskip}
