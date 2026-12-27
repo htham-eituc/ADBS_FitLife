@@ -31,17 +31,20 @@ router.get('/pt/appointments',wrap(async(req,res)=>{
  res.json(r.recordset);
 }));
 router.get('/pt/availability',wrap(async(req,res)=>{
- const {branch_id,appt_date}=req.query;
- if(!positive(branch_id)||!date(appt_date))throw new AppError(400,'Chi nhánh hoặc ngày không hợp lệ.');
- const r=await (await request()).input('branch',sql.Int,branch_id).input('date',sql.Date,appt_date).query(`
+ const {branch_id,appt_date,member_id}=req.query;
+ if(!positive(branch_id)||!date(appt_date)||(member_id!==undefined&&!positive(member_id)))throw new AppError(400,'Chi nhánh, hội viên hoặc ngày không hợp lệ.');
+ const r=await (await request()).input('branch',sql.Int,branch_id).input('date',sql.Date,appt_date).input('member',sql.Int,member_id??null).query(`
  SELECT t.staff_id AS trainer_id,s.full_name AS trainer_name,CONVERT(char(5),slot.start_time,108) AS start_time,t.avg_rating
  FROM dbo.TRAINER t JOIN dbo.STAFF s ON s.staff_id=t.staff_id
- JOIN dbo.WORK_ASSIGNMENT w ON w.staff_id=t.staff_id AND w.branch_id=@branch AND w.position=N'HLV' AND w.start_date<=@date AND (w.end_date IS NULL OR w.end_date>=@date)
- JOIN dbo.BRANCH b ON b.branch_id=w.branch_id AND b.status=N'Mở cửa'
+ JOIN dbo.BRANCH b ON b.branch_id=@branch AND b.status=N'Mở cửa'
  CROSS APPLY (SELECT DATEADD(hour,n.n,CONVERT(time(0),'00:00')) AS start_time FROM (VALUES(0),(1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12),(13),(14),(15),(16),(17),(18),(19),(20),(21),(22)) n(n)) slot
  WHERE @date>=CONVERT(date,SYSDATETIME()) AND slot.start_time>=b.open_time AND DATEADD(hour,1,slot.start_time)<=b.close_time
+ AND slot.start_time<b.close_time
+ AND EXISTS(SELECT 1 FROM dbo.WORK_ASSIGNMENT w WHERE w.staff_id=t.staff_id AND w.position=N'HLV' AND w.start_date<=@date AND (w.end_date IS NULL OR w.end_date>=@date))
+ AND EXISTS(SELECT 1 FROM dbo.BRANCH_SERVICE bs JOIN dbo.SERVICE s ON s.service_id=bs.service_id WHERE bs.branch_id=b.branch_id AND s.name=N'PT')
  AND (@date>CONVERT(date,SYSDATETIME()) OR slot.start_time>CONVERT(time(0),SYSDATETIME()))
  AND NOT EXISTS(SELECT 1 FROM dbo.PT_APPOINTMENT a WHERE a.trainer_id=t.staff_id AND a.appt_date=@date AND a.start_time=slot.start_time AND a.status<>N'Hủy')
+ AND NOT EXISTS(SELECT 1 FROM dbo.PT_APPOINTMENT a JOIN dbo.MEMBER_PLAN mp ON mp.member_plan_id=a.member_plan_id WHERE mp.member_id=@member AND a.appt_date=@date AND a.start_time=slot.start_time AND a.status<>N'Hủy')
  ORDER BY s.full_name,slot.start_time`);
  res.json(r.recordset);
 }));

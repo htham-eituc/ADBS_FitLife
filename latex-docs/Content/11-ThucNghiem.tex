@@ -1,8 +1,22 @@
 % !TeX root = ../main.tex
 \section{Thực nghiệm và đánh giá}
+\providecommand{\tvfourid}[1]{{\small\texttt{\detokenize{#1}}}}
+\providecommand{\tvfourplan}[4]{%
+  \begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=\linewidth,height=#1,keepaspectratio]{Assets/TV4/#2/screenshots/TV4-#3-plan.jpg}
+  \captionof{figure}{#4}
+  \end{minipage}\par}
+\let\tvfourmetrics\relax\let\endtvfourmetrics\relax
+\newenvironment{tvfourmetrics}{%
+  \par\smallskip\tabularx{\linewidth}{@{}Yrrrr@{}}
+  \toprule
+  \textbf{Phương án} & \textbf{Logical Reads} & \textbf{Physical Reads} & \textbf{CPU (ms)} & \textbf{Thời gian (ms)}\\
+  \midrule
+}{\bottomrule\endtabularx\par\smallskip}
 \begingroup\small\sloppy
 \subsection{Môi trường thực nghiệm}
-\draftpending{Bổ sung cấu hình máy, phiên bản SQL Server và thiết lập thực nghiệm.}
+\draftpending{Còn thiếu cấu hình máy và phiên bản SQL Server đầy đủ của từng môi trường; đã có cách đo TV1/TV3/TV4.}
 Bằng chứng TV3 được lưu tại \texttt{database/benchmark/TV3}, trên cơ sở dữ liệu
 \texttt{FitLifeTest}, với ảnh SSMS ngày 25/12/2026. Các thông số phần cứng và
 phiên bản đầy đủ cần được xác nhận trước khi so sánh giữa các thành viên.
@@ -13,6 +27,7 @@ SQL Server 2022, với hai cơ sở dữ liệu có dữ liệu giống nhau.
 cài thêm 017. Phương án ``Bổ sung chỉ mục'' là truy vấn cũ chạy trên
 \texttt{FitLifeShort\_After}. Script và ảnh nằm tại \texttt{database/benchmark/TV1}.
 
+\par TV4 dùng \texttt{FitLife\_Benchmark\_TV4}, làm nóng một lần, đo cùng tham số với MAXDOP 1. Không cộng các thời gian TV3/TV4/TV2 thành một phép đo chung vì môi trường và tham số khác nhau.
 \subsection{Phương pháp phát sinh, quy mô và kiểm tra dữ liệu}
 Các script \texttt{01\_seed\_parent\_tables.sql},
 \texttt{02\_seed\_large\_tables.sql} và \texttt{03\_validate\_data.sql}
@@ -23,21 +38,53 @@ validator của lần chạy sử dụng trong thực nghiệm. Ảnh TV3 xác n
 và 6.000 dòng tồn ở các phép đo tương ứng.
 
 \subsection{Phương pháp đo lường}
-Dùng cùng câu SQL, tham số và dữ liệu khi so sánh; bật actual execution plan và
+Dùng cùng tham số và dữ liệu khi so sánh; nếu có viết lại truy vấn thì đối chiếu cả kết quả cũ/mới. Bật actual execution plan và
 \texttt{SET STATISTICS IO, TIME ON}. Ghi kết quả nghiệp vụ, logical reads, CPU
 và elapsed time. Kết quả TV3 hiện là các lần chạy riêng lẻ, không phải trung
 vị; 0 ms là giá trị hiển thị làm tròn. Không suy thời gian của cả transaction từ
 phép đo một truy vấn thành phần.
 
-\textbf{Cách đo S1, S6, S10 và tỷ lệ lấp đầy của S3.} Mỗi truy vấn chạy một lần để làm nóng bộ nhớ đệm rồi mới đo. Thời gian là trung vị của 21 lần chạy. Riêng truy vấn cũ của S3 và S10 chạy lâu nên chỉ đo 3 lần. Logical Reads được cộng trên tất cả các bảng, kể cả bảng tạm. Kế hoạch thực thi chụp riêng trong SSMS nên thời gian trên ảnh có thể lệch với bảng.
+\textbf{Cách đo S1, S6, S10 và tỷ lệ lấp đầy của S3.} Mỗi truy vấn chạy một lần để làm nóng bộ nhớ đệm rồi mới đo. Thời gian là trung vị của 21 lần chạy. Riêng truy vấn cũ của S3 và S10 chạy lâu nên chỉ đo 3 lần. CPU trong script là trung bình theo phiên; logical reads được cộng trên tất cả các bảng, kể cả bảng tạm, trong một lượt đo riêng. Kế hoạch thực thi chụp riêng trong SSMS nên thời gian trên ảnh có thể lệch với bảng.
 
-\textbf{Kiểm tra kết quả.} Nhóm so từng dòng giữa truy vấn cũ và stored procedure mới trong 14 trường hợp, gồm cả lượt qua đêm, lượt vào ra đúng 0 giờ và lượt quên quét ra. Không có dòng nào khác nhau.
+\textbf{Kiểm tra kết quả.} TV1 so sánh hai tập kết quả bằng \texttt{EXCEPT} theo hai chiều trong 14 trường hợp, gồm lượt qua đêm, lượt vào ra đúng 0 giờ và lượt quên quét ra. Các cột phút của lượt đang mở được chuẩn hóa trước khi so; ảnh kết quả ghi nhận số dòng khác biệt bằng 0. Phép so sánh tập hợp không kiểm tra số lần xuất hiện của các dòng trùng hoàn toàn.
 
-\textbf{Cách đo doanh thu, điểm hội viên và mặt hàng bán chạy.}
-Nhóm thực hiện đo hiệu năng của 8 truy vấn trước và sau tối ưu trên cùng bộ dữ liệu. Các chỉ số được ghi nhận gồm Logical Reads, Physical Reads, CPU time và elapsed time. Kết quả truy vấn được đối chiếu giữa các lần chạy để đảm bảo tính đúng đắn sau tối ưu.
+\begin{figure}[H]
+\centering
+\includegraphics[viewport=0 45 740 530,clip,width=0.88\linewidth,height=0.48\textheight,keepaspectratio]{Assets/TV1/compare/screenshots/TV1-compare-results.png}
+\caption{TV1: đối chiếu các trường hợp S3, S6 và S10; cột sai khác bằng 0 trong lần chạy được chụp.}
+\label{fig:tv1-compare}
+\end{figure}
+Phép so sánh dùng script \path{database/benchmark/TV1/scripts/compare-results.sql}, có dữ liệu biên tạo trong giao dịch rồi rollback. Các trường hợp này không thay thế kiểm thử đồng thời hay xác nhận mọi bộ dữ liệu.
+
+\subsubsection*{Ánh xạ truy vấn và bằng chứng TV1}
+Các đường dẫn dưới đây tính từ \path{database/benchmark/TV1/scripts/}. Cùng mã T có thể gồm nhiều bước, nên phép đo được giới hạn theo từng script.
+\begin{longtable}{@{}P{0.13\linewidth}P{0.15\linewidth}P{0.35\linewidth}P{0.28\linewidth}@{}}
+\toprule Mã T & Thực nghiệm & Script & Phạm vi \\\midrule\endhead
+T03/T04 & S1 & \path{checkin/measure.sql} & Một lần gọi SQL trong giao dịch rollback; không đo UI/API hay commit cuối. \\
+T07 & S3 & \path{occupancy/before.sql}; \path{occupancy/after.sql}; \path{occupancy/after-log.sql} & So cách cũ, bảng giờ và tính trực tiếp; theo ngày và chi nhánh. \\
+T11 & S6 & \path{history/list-before.sql}; \path{history/list-after.sql}; \path{history/member-before.sql}; \path{history/member-after.sql} & Danh sách theo giờ và lịch sử một hội viên. \\
+T17 & S10 & \path{inactive/before.sql}; \path{inactive/after.sql} & So tải danh sách cũ với lọc hội viên vắng tại DB; mốc mặc định 30 ngày. \\
+\bottomrule\end{longtable}
+\path{measure.ps1} làm nóng, đo lặp và tính trung vị; \path{compare-results.sql} đối chiếu tập kết quả cho S3, S6, S10. Ảnh Messages và execution plan gốc được lưu cùng bộ evidence TV1.
+
+\subsubsection*{Ánh xạ truy vấn và bằng chứng TV4}
+Mã T ở Chương 8 chỉ luồng ứng dụng/nhóm thao tác. Các script dưới đây là biến
+thể benchmark cố định tham số, không mặc nhiên là cùng câu SQL của API.
+Đường dẫn tính từ \path{database/benchmark/TV4/scripts/}.
+\begin{longtable}{@{}P{0.12\linewidth}P{0.14\linewidth}P{0.4\linewidth}P{0.26\linewidth}@{}}
+\toprule Mã T & Thực nghiệm & Script & Khác biệt/phạm vi \\\midrule\endhead
+T08 & S3.1 & \path{revenue/S3_01_time.sql}; \path{revenue/01_time_daily.sql} & ROLLUP kỳ 06--11/2026; so sánh hóa đơn và tổng hợp. \\
+T08 & S3.2 & \path{revenue/S3_02_branch.sql}; \path{revenue/02_branch_daily.sql} & So sánh 12 chi nhánh tháng 11/2026. \\
+T10 & S4.1 & \path{loyalty/S4_01_member_before.sql}; \path{loyalty/S4_01_member_after.sql} & Đọc điểm/chi tiêu hội viên 60001, năm 2026; không đo T09 thanh toán. \\
+T10 & S4.2 & \path{loyalty/S4_02_history.sql} & Hai giao dịch điểm; thử chỉ mục cùng truy vấn. \\
+T10 & S4.3 & \path{loyalty/S4_03_tiers_before.sql}; \path{loyalty/S4_03_tiers_after.sql} & Phân bổ hạng toàn hệ thống, không chỉ chi tiết một hội viên. \\
+T13 & S7.1 & \path{sales/S7_01_plan.sql} & Top gói tại chi nhánh 25, kỳ cố định. \\
+T13 & S7.2 & \path{sales/S7_02_product.sql} & Top sản phẩm tại chi nhánh 25, kỳ cố định. \\
+T14 & S7.3 & \path{sales/S7_03_revenue.sql} & Top doanh thu gộp gói trong 06--11/2026; API dùng cửa sổ lùi từ hiện tại. \\
+\bottomrule\end{longtable}
 
 \subsection{Thực nghiệm chỉ mục}
-\draftpending{Bổ sung thực nghiệm của TV2.}
+\draftpending{Đã có thực nghiệm TV1, TV3 và TV4; TV2 còn cần bổ sung plan và đo lặp.}
 \begin{longtable}{P{0.25\linewidth}P{0.27\linewidth}P{0.33\linewidth}}
 \toprule\textbf{Phép đo TV3} & \textbf{Trước} & \textbf{Sau/hiện có} \\
 \midrule\endhead
@@ -46,39 +93,447 @@ Gói sắp hết hạn S10 & 726 ms elapsed; 1.688 ms CPU & 548 ms elapsed; 1.31
 Tồn kho S8 & Không thay chỉ mục & 4 reads STOCK, 9 reads PRODUCT; 2 ms elapsed; 500 dòng kết quả. \\
 \bottomrule\end{longtable}
 Các số liệu lấy từ bộ ảnh TV3 đã cung cấp. S10 phụ thuộc ngày máy chủ và khác
-bộ lọc 7 ngày của giao diện. S8 chỉ đánh giá khóa hiện có, không biểu thị mức
+bộ lọc 7 ngày của giao diện ở phiên bản lúc chụp; UI hiện đã dùng trạng thái DB. S8 chỉ đánh giá khóa hiện có, không biểu thị mức
 cải thiện trước/sau. Hình minh chứng gốc nằm trong các thư mục
 \texttt{evidence/packages/screenshots} và \texttt{evidence/inventory/screenshots}.
 
-\input{Content/TV1/S1.tex}
-\input{Content/TV1/S6.tex}
-\input{Content/TV1/S10.tex}
-
-% Định dạng bảng đo và ảnh kế hoạch thực thi của T08, T10, T13 và T14.
-\newcommand{\tvfourid}[1]{{\small\texttt{\detokenize{#1}}}}
-\newcommand{\tvfourplan}[4]{%
+% !TeX root = ../../main.tex
+\subsubsection{S1 (T03, T04): Quét thẻ vào cửa}
+\label{sec:tvone-s1}
+\begingroup
+% !TeX root = ../../main.tex
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{4pt}
+\newcommand{\tvoneid}[1]{{\small\texttt{\detokenize{#1}}}}
+% #1: vùng ảnh cần lấy (viewport), #2: chiều cao tối đa, #3: thư mục, #4: tên ảnh, #5: chú thích
+\newcommand{\tvoneplan}[5]{%
   \begin{minipage}{\linewidth}
   \centering
-  \includegraphics[width=\linewidth,height=#1,keepaspectratio]{../database/benchmark/TV4/evidence/#2/screenshots/TV4-#3-plan.jpg}
+  \includegraphics[viewport=#1,clip,width=\linewidth,height=#2,keepaspectratio]{Assets/TV1/#3/screenshots/TV1-#4.png}
+  \captionof{figure}{#5}
+  \end{minipage}\par}
+\newenvironment{tvonemetrics}{%
+  \par\smallskip\tabularx{\linewidth}{@{}Yrrr@{}}
+  \toprule
+  \textbf{Phương án} & \textbf{Logical Reads} & \textbf{CPU (ms)} & \textbf{Thời gian (ms)}\\
+  \midrule
+}{\bottomrule\endtabularx\par\smallskip}
+
+Mỗi lượt quét thẻ gọi thủ tục \tvoneid{usp_GateCheckIn}. Thủ tục kiểm tra cửa, hội viên, gói tập, đếm số người đang ở trong để so với sức chứa rồi ghi một dòng vào \tvoneid{CHECKIN}. Đề bài yêu cầu tra cứu quyền vào cổng dưới 50 ms. Giờ cao điểm 17-20 giờ có khoảng 3.500 lượt mỗi giờ trên toàn hệ thống.
+
+Phép đo gọi thủ tục SQL cho một lượt quét trong giao dịch ngoài rồi rollback; số đo không bao gồm giao diện, API hay commit cuối cùng. Nhóm giữ nguyên thủ tục, chỉ thay đổi chỉ mục trên \tvoneid{CHECKIN}. Chỉ mục cho bước tra gói trên \tvoneid{MEMBER_PLAN} được khảo sát riêng nên không có trong phép đo này.
+
+\begin{tvonemetrics}
+Trước tối ưu & 11.296 & 100,3 & 17,0 \\
+Bổ sung chỉ mục & 153 & 0 & 1,1 \\
+\end{tvonemetrics}
+
+Tốn nhất là bước đếm người đang ở trong. Chi nhánh 1 đang có 12 lượt chưa ra, SQL Server quét hết 2.160.000 dòng để đếm và mất 11.165 lượt đọc. Chỉ mục \tvoneid{IX_CHECKIN_open_branch} chỉ chứa các lượt chưa ra nên bước này còn 3 lượt đọc.
+
+Trước tối ưu, thời gian CPU cao hơn thời gian thực thi vì SQL Server quét bảng bằng nhiều luồng song song.
+
+\tvoneplan{0 421 1040 583}{3.4cm}{checkin}{S1-before-plan}{Quét toàn bộ \texttt{CHECKIN} để đếm 12 người đang ở trong.}
+\tvoneplan{0 421 1040 583}{3.4cm}{checkin}{S1-after-plan}{Tìm trực tiếp 12 dòng trên chỉ mục có điều kiện.}
+
+Hai ảnh Messages dưới đây là các lần chạy SSMS riêng; thời gian hiển thị trên ảnh không phải trung vị của bảng đo lặp.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth,height=0.42\textheight,keepaspectratio]{Assets/TV1/checkin/screenshots/TV1-S1-before-messages.png}
+\caption{TV1: Messages của lần gọi S1 trước tối ưu, trong giao dịch rollback.}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth,height=0.42\textheight,keepaspectratio]{Assets/TV1/checkin/screenshots/TV1-S1-after-messages.png}
+\caption{TV1: Messages của lần gọi S1 sau tối ưu, trong giao dịch rollback.}
+\end{figure}
+
+Tài liệu TV1 còn mô tả một phép thử để chi nhánh 2 ghi dở rồi quét ở chi nhánh 1: trước tối ưu có chờ, sau tối ưu ghi nhận 3 ms. Đây là một tình huống riêng, không chứng minh mọi trường hợp đồng thời không chờ; cần bổ sung script và ảnh của phép thử để đối chiếu độc lập.
+\endgroup
+
+% !TeX root = ../../main.tex
+\subsubsection{S6 (T11): Danh sách check-in và lịch sử tập}
+\label{sec:tvone-s6}
+\begingroup
+% !TeX root = ../../main.tex
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{4pt}
+\newcommand{\tvoneid}[1]{{\small\texttt{\detokenize{#1}}}}
+% #1: vùng ảnh cần lấy (viewport), #2: chiều cao tối đa, #3: thư mục, #4: tên ảnh, #5: chú thích
+\newcommand{\tvoneplan}[5]{%
+  \begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[viewport=#1,clip,width=\linewidth,height=#2,keepaspectratio]{Assets/TV1/#3/screenshots/TV1-#4.png}
+  \captionof{figure}{#5}
+  \end{minipage}\par}
+\newenvironment{tvonemetrics}{%
+  \par\smallskip\tabularx{\linewidth}{@{}Yrrr@{}}
+  \toprule
+  \textbf{Phương án} & \textbf{Logical Reads} & \textbf{CPU (ms)} & \textbf{Thời gian (ms)}\\
+  \midrule
+}{\bottomrule\endtabularx\par\smallskip}
+
+Màn hình check-in cho phép lọc theo chi nhánh, hội viên, ngày và khung giờ. Trước đây ứng dụng đọc view \tvoneid{vw_CheckinHistory}. Nhóm chuyển sang thủ tục \tvoneid{usp_GetCheckins}, dùng chung cho cả hai cách tra cứu.
+
+\paragraph{S6.1: Danh sách check-in theo khung giờ}
+Truy vấn lấy 500 lượt mới nhất của chi nhánh 1 trong khung 17-20 giờ ngày 16/11/2026.
+
+\begin{tvonemetrics}
+Trước tối ưu & 13.334 & 154 & 24,8 \\
+Bổ sung chỉ mục & 2.483 & 24,5 & 26,2 \\
+Bổ sung chỉ mục và viết lại điều kiện & 1.118 & 7,4 & 8,8 \\
+\end{tvonemetrics}
+
+View đổi \tvoneid{check_in_time} thành ngày rồi mới so sánh, còn khung giờ dùng hàm \tvoneid{DATEPART}. Khi cột nằm trong hàm, chỉ mục chỉ giúp tìm đúng chi nhánh. SQL Server vẫn phải mở cả 20 phân vùng và đọc 941 trang của \tvoneid{CHECKIN}, vì vậy thời gian không giảm.
+
+Thủ tục mới đổi ngày và giờ của người dùng thành khoảng \tvoneid{check_in_time >= @from AND check_in_time < @to}. Truy vấn chỉ còn đọc một phân vùng và 7 trang của \tvoneid{CHECKIN}. Phần còn lại chủ yếu là 1.109 trang của \tvoneid{MEMBER} để ghép tên hội viên.
+
+\tvoneplan{0 65 1930 571}{4.3cm}{history}{S6-list-before-plan}{Quét toàn bộ \texttt{CHECKIN} rồi mới lọc ngày và giờ.}
+\tvoneplan{0 205 1885 713}{4.4cm}{history}{S6-list-after-plan}{Tìm đúng khoảng giờ của chi nhánh trên chỉ mục cụm.}
+
+\paragraph{S6.2: Lịch sử tập của một hội viên}
+Nhân viên tra lịch sử của hội viên 7501. Cả ba phương án đều trả về 48 lượt tập.
+
+\begin{tvonemetrics}
+Trước tối ưu & 11.264 & 121 & 15,1 \\
+Bổ sung chỉ mục & 259 & 0 & 0,5 \\
+Bổ sung chỉ mục và gọi qua thủ tục & 259 & 3 & 3,0 \\
+\end{tvonemetrics}
+
+Chỉ mục \tvoneid{IX_CHECKIN_member_time} tìm ngay 48 lượt của hội viên, sau đó SQL Server lấy thêm cửa và giờ ra bằng Key Lookup.
+
+Gọi qua thủ tục chậm hơn 2,5 ms trong phép đo này. \tvoneid{OPTION (RECOMPILE)} có thể góp phần vì yêu cầu chọn lại kế hoạch theo bộ lọc; cần đo riêng chi phí biên dịch trước khi kết luận nguyên nhân.
+
+\tvoneplan{0 108 1890 615}{4.4cm}{history}{S6-member-before-plan}{Quét toàn bộ \texttt{CHECKIN} để tìm một hội viên.}
+\tvoneplan{0 205 2065 713}{4.2cm}{history}{S6-member-after-plan}{Tìm theo hội viên rồi lấy thêm cột bằng Key Lookup.}
+\endgroup
+
+% !TeX root = ../../main.tex
+\subsubsection{S10 (T17): Hội viên lâu ngày chưa quay lại}
+\label{sec:tvone-s10}
+\begingroup
+% !TeX root = ../../main.tex
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{4pt}
+\newcommand{\tvoneid}[1]{{\small\texttt{\detokenize{#1}}}}
+% #1: vùng ảnh cần lấy (viewport), #2: chiều cao tối đa, #3: thư mục, #4: tên ảnh, #5: chú thích
+\newcommand{\tvoneplan}[5]{%
+  \begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[viewport=#1,clip,width=\linewidth,height=#2,keepaspectratio]{Assets/TV1/#3/screenshots/TV1-#4.png}
+  \captionof{figure}{#5}
+  \end{minipage}\par}
+\newenvironment{tvonemetrics}{%
+  \par\smallskip\tabularx{\linewidth}{@{}Yrrr@{}}
+  \toprule
+  \textbf{Phương án} & \textbf{Logical Reads} & \textbf{CPU (ms)} & \textbf{Thời gian (ms)}\\
+  \midrule
+}{\bottomrule\endtabularx\par\smallskip}
+
+Bộ phận chăm sóc cần danh sách hội viên đã 30 ngày chưa đến tập để gọi nhắc. Người chưa tập lần nào được tính từ ngày đăng ký. Trước đây ứng dụng tải cả 60.000 hội viên từ \tvoneid{vw_MemberSummary} rồi tự lọc trên trình duyệt. Thủ tục \tvoneid{usp_GetInactiveMembers} lọc ngay trong cơ sở dữ liệu.
+
+\begin{tvonemetrics}
+Trước tối ưu & 8.223.471 & 5.000 & 3.879 \\
+Bổ sung chỉ mục & 1.708.008 & 1.782 & 730 \\
+Bổ sung chỉ mục và lọc trong thủ tục & 192.779 & 197 & 44,0 \\
+\end{tvonemetrics}
+
+Hai phương án đầu trả về 60.000 dòng, còn thủ tục mới trả về 34.236 hội viên cần gọi. Danh sách khớp với kết quả tự lọc của cách cũ. Số người thay đổi theo ngày chạy vì mốc 30 ngày tính từ hôm nay.
+
+Khi chưa có chỉ mục theo hội viên, SQL Server tự dựng một chỉ mục tạm trên 2.160.000 dòng (Index Spool) mỗi lần chạy, mất khoảng 3,5 giây. Với \tvoneid{IX_CHECKIN_member_time}, lượt mới nhất nằm đầu tiên nên mỗi hội viên chỉ cần đọc một dòng. Thủ tục cũng bỏ phần tính gói tập và hạng hội viên mà danh sách này không dùng.
+
+\tvoneplan{830 55 1720 215}{2.9cm}{inactive}{S10-before-plan}{Nhánh đọc \texttt{CHECKIN} trong kế hoạch cũ, dựng Index Spool trên 2.160.000 dòng.}
+\tvoneplan{0 280 2040 615}{3cm}{inactive}{S10-after-plan}{Tìm lần tập gần nhất của từng hội viên bằng chỉ mục.}
+\endgroup
+
+\subsubsection*{TV3 -- Tra gói và danh sách sắp hết hạn (S1/S10)}
+Phép đo dùng hội viên 300015 và 120.000 dòng \texttt{MEMBER\_PLAN}. Ảnh dữ liệu nền ghi 60.000 hội viên và chỉ mục thử nghiệm chưa tồn tại. Hai lần tra gói đều trả \texttt{has\_eligible\_plan = 1}; hai danh sách hết hạn đều ghi nhận 467 dòng. Ảnh kết quả thể hiện số dòng và mẫu hiển thị, chưa chứng minh toàn bộ hai tập kết quả giống nhau từng dòng.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth,height=0.55\textheight,keepaspectratio]{Assets/TV3/packages/screenshots/TV3-03-dataset-baseline.png}
+\caption{TV3: dữ liệu nền và trạng thái chỉ mục trước thử nghiệm.}
+\label{fig:tv3-dataset}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth,height=0.55\textheight,keepaspectratio]{Assets/TV3/packages/screenshots/TV3-03-S1-S10-before-results.png}
+\caption{TV3: kết quả tra gói và danh sách hết hạn trước khi thêm chỉ mục.}
+\label{fig:tv3-results-before}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth,height=0.55\textheight,keepaspectratio]{Assets/TV3/packages/screenshots/TV3-03-S1-S10-after-results.png}
+\caption{TV3: kết quả tra gói và danh sách hết hạn sau khi thêm chỉ mục.}
+\label{fig:tv3-results-after}
+\end{figure}
+
+\textbf{S1 -- Bước xác thực gói.} Chỉ mục đổi đường đọc từ clustered index scan sang nonclustered index seek. Reads trên \texttt{MEMBER\_PLAN} giảm từ 386 xuống 3 (khoảng 99,2\%); elapsed hiển thị từ 3 ms xuống 2 ms, CPU từ 15 ms xuống 0 ms. Đây là phép đo một bước tra gói, chưa xác nhận mục tiêu 50 ms của toàn bộ check-in.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth,height=0.55\textheight,keepaspectratio]{Assets/TV3/packages/screenshots/TV3-03-S1-before-plan.png}
+\caption{TV3: execution plan bước tra gói S1 trước khi thêm chỉ mục.}
+\label{fig:tv3-s1-before}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth,height=0.55\textheight,keepaspectratio]{Assets/TV3/packages/screenshots/TV3-03-S1-after-plan.png}
+\caption{TV3: execution plan bước tra gói S1 sau khi thêm chỉ mục.}
+\label{fig:tv3-s1-after}
+\end{figure}
+
+\textbf{S10 -- Danh sách sắp hết hạn.} Truy vấn lọc trạng thái từ \texttt{vw\_MemberSummary}. Lần chụp trước ghi 726 ms elapsed/1.688 ms CPU, sau ghi 548 ms/1.310 ms. Các lần chạy khác biến động; không dùng cặp số này làm tốc độ điển hình. View tổng hợp nhiều quan hệ nên lợi ích không chỉ phụ thuộc một đường tra gói. UI sau cập nhật đã dùng trạng thái dưới 14 ngày của DB; các ảnh và thời gian cũ không phải bằng chứng đo lại bản UI mới.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth,height=0.55\textheight,keepaspectratio]{Assets/TV3/packages/screenshots/TV3-03-S10-before-plan.png}
+\caption{TV3: execution plan danh sách hết hạn S10 trước khi thêm chỉ mục.}
+\label{fig:tv3-s10-before}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth,height=0.55\textheight,keepaspectratio]{Assets/TV3/packages/screenshots/TV3-03-S10-after-plan.png}
+\caption{TV3: execution plan danh sách hết hạn S10 sau khi thêm chỉ mục.}
+\label{fig:tv3-s10-after}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth,height=0.55\textheight,keepaspectratio]{Assets/TV3/packages/screenshots/TV3-03-S1-S10-before-messages.png}
+\caption{TV3: Messages chứa số liệu S1 và S10 trước khi thêm chỉ mục.}
+\label{fig:tv3-messages-before}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth,height=0.55\textheight,keepaspectratio]{Assets/TV3/packages/screenshots/TV3-03-S1-S10-after-messages.png}
+\caption{TV3: Messages chứa số liệu S1 và S10 sau khi thêm chỉ mục.}
+\label{fig:tv3-messages-after}
+\end{figure}
+
+Các ảnh được chép nguyên bản từ bộ bằng chứng TV3. Chi phí lưu trữ và bảo trì khi ghi của chỉ mục chưa được đo.
+\subsubsection*{TV3 -- Tồn kho tại chi nhánh (S8)}
+Tại chi nhánh 71, bộ dữ liệu có 6.000 dòng tồn toàn hệ thống, 500 dòng tại chi nhánh, 500 dòng kết quả và không có số lượng âm. Plan dùng seek trên \texttt{PK\_STOCK} và scan 500 sản phẩm. Messages ghi 4 logical reads cho \texttt{STOCK}, 9 cho \texttt{PRODUCT}, 0 ms CPU và 2 ms elapsed. Kết quả hỗ trợ giữ PK \texttt{(branch\_id, product\_id)} ở quy mô này; không có phép so sánh cải thiện trước/sau.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth,height=0.55\textheight,keepaspectratio]{Assets/TV3/inventory/screenshots/TV3-04-S8-results.png}
+\caption{TV3: kết quả và quy mô tồn kho.}
+\label{fig:tv3-s8-results}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth,height=0.55\textheight,keepaspectratio]{Assets/TV3/inventory/screenshots/TV3-04-S8-plan.png}
+\caption{TV3: execution plan truy vấn tồn kho.}
+\label{fig:tv3-s8-plan}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth,height=0.55\textheight,keepaspectratio]{Assets/TV3/inventory/screenshots/TV3-04-S8-messages.png}
+\caption{TV3: Messages truy vấn tồn kho.}
+\label{fig:tv3-s8-messages}
+\end{figure}
+
+\subsubsection*{TV4 -- S4 -- Tích điểm và phân bổ hạng hội viên}
+\label{sec:tvfour-s4}
+\begingroup
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{4pt}
+\providecommand{\tvfourid}[1]{{\small\texttt{\detokenize{#1}}}}
+\providecommand{\tvfourplan}[4]{%
+  \begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=\linewidth,height=#1,keepaspectratio]{Assets/TV4/#2/screenshots/TV4-#3-plan.jpg}
   \captionof{figure}{#4}
   \end{minipage}\par}
+\let\tvfourmetrics\relax\let\endtvfourmetrics\relax
 \newenvironment{tvfourmetrics}{%
   \par\smallskip\tabularx{\linewidth}{@{}Yrrrr@{}}
   \toprule
   \textbf{Phương án} & \textbf{Logical Reads} & \textbf{Physical Reads} & \textbf{CPU (ms)} & \textbf{Thời gian (ms)}\\
   \midrule
 }{\bottomrule\endtabularx\par\smallskip}
+Khi hội viên thanh toán, nhân viên cần biết tổng chi tiêu và điểm mới để xét hạng. Nếu mỗi lần đều cộng lại các hóa đơn cũ, số dòng phải xử lý tăng theo lịch sử mua hàng của hội viên. Nhóm khảo sát cách cập nhật tổng chi tiêu ngay khi thanh toán và tra lịch sử điểm khi có yêu cầu.
+
+\textbf{Tần suất dự kiến.} Các ước lượng theo tháng lấy từ QT03, QT04 và QT11.
+
+\noindent\begin{tabularx}{\linewidth}{@{}lYrl@{}}
+\toprule
+\textbf{Mã} & \textbf{Nghiệp vụ} & \textbf{Lượt/tháng} & \textbf{Phạm vi}\\
+\midrule
+S4 & Cập nhật điểm và chi tiêu khi thanh toán & 15.000 & Tại quầy\\
+   & Thống kê phân bổ hạng hội viên & 60 & Toàn hệ thống\\
+\bottomrule
+\end{tabularx}
+
+Tần suất tra cứu lịch sử điểm phụ thuộc nhu cầu của từng hội viên. Nhóm chưa có số liệu để ước lượng riêng số lượt tra cứu này. Mức 15.000 lượt cập nhật là giả định khi thiết kế. Trong dữ liệu thử, 85.500 trên 90.000 hóa đơn đã thanh toán, bình quân 14.250 hóa đơn thành công mỗi tháng.
+
+\textbf{Quy mô dữ liệu.} Bảng thống kê lưu ba năm cho 60.000 hội viên. Dữ liệu điểm có một giao dịch cho mỗi hóa đơn đã thanh toán.
+
+\noindent\begin{tabularx}{\linewidth}{@{}YrYr@{}}
+\toprule
+\textbf{Bảng} & \textbf{Số dòng} & \textbf{Bảng} & \textbf{Số dòng}\\
+\midrule
+\tvfourid{MEMBER} & 60.000 & \tvfourid{MEMBER_YEAR_STAT} & 180.000\\
+\tvfourid{POINT_TRANSACTION} & 85.500 & \tvfourid{INVOICE} & 90.000\\
+\bottomrule
+\end{tabularx}
+
+\textbf{Thiết kế lưu trữ điểm và hạng (A5).} Bảng \tvfourid{MEMBER_YEAR_STAT} lưu tổng chi tiêu và điểm theo khóa \tvfourid{(member_id, year)}. Khi thanh toán thành công, hàm \tvfourid{recordPayment} ghi giao dịch điểm và cộng dồn vào dòng của hội viên trong cùng giao dịch SQL. Nếu năm đó chưa có dòng, hàm tạo dòng mới. Ràng buộc duy nhất trên \tvfourid{POINT_TRANSACTION.invoice_id} ngăn một hóa đơn có hai giao dịch điểm.
+
+Theo QT04, hệ thống xét hạng theo năm dương lịch. Cửa sổ 12 tháng gần nhất trong mô tả vấn đề 4 có thể bao gồm cả năm trước. Nếu áp dụng quy tắc đó, cần lưu tổng theo kỳ ngắn hơn và xử lý phần ngày ở hai đầu khoảng.
+
+\textbf{Chỉ mục cho lịch sử điểm.} Hai chỉ mục trong \tvfourid{008_billing_reports.sql} giúp tìm hóa đơn theo hội viên rồi lấy điểm theo từng hóa đơn. Hệ thống phải duy trì thêm các chỉ mục khi ghi hóa đơn và giao dịch điểm.
+
+\noindent\begin{tabularx}{\linewidth}{@{}p{.23\linewidth}Yp{.29\linewidth}@{}}
+\toprule
+\textbf{Bảng và mục đích} & \textbf{Cột khóa theo thứ tự} & \textbf{Cột lưu kèm}\\
+\midrule
+Hóa đơn hội viên & \tvfourid{member_id}, \tvfourid{created_at} & \tvfourid{branch_id}, \tvfourid{status}\\
+Giao dịch điểm & \tvfourid{invoice_id}, \tvfourid{created_at} & \tvfourid{points}\\
+\bottomrule
+\end{tabularx}
+
+S4.1 và S4.3 so sánh cách tính lại từ hóa đơn với cách đọc thống kê năm. S4.2 giữ nguyên truy vấn để đánh giá tác động của chỉ mục. Các phép đo chỉ bao gồm thao tác đọc.
 
 \clearpage
-\subsubsection{S7 (T13, T14): Gói dịch vụ và sản phẩm bán chạy}
+\paragraph*{S4.1 -- Tra cứu chi tiêu và điểm của một hội viên}
+Khi xét hạng cho hội viên 60001, hệ thống cần tổng chi tiêu và số điểm đã tích lũy trong năm 2026. Nhóm tính lại từ các hóa đơn đã thanh toán để đối chiếu với dòng thống kê năm. Với $T_i$ là tiền thực trả của hóa đơn $i$, số điểm trong năm là
+\[
+  P=\sum_i\left\lfloor\frac{T_i}{100\,000}\right\rfloor .
+\]
+Điểm được làm tròn xuống trên từng hóa đơn. Nếu cộng tiền trước rồi mới làm tròn, phần dư của nhiều hóa đơn có thể làm phát sinh điểm ngoài quy định.
+
+\begin{tvfourmetrics}
+Tính lại từ hóa đơn & 1.151 & 109 & 16 & 50 \\
+Đọc thống kê năm & 3 & 3 & 0 & 48 \\
+\end{tvfourmetrics}
+
+Cả hai cách tính đều cho kết quả 6.400.000 đồng và 64 điểm. Kế hoạch đầu quét hóa đơn rồi tra chi tiết theo mã hóa đơn. Kế hoạch sau tìm trực tiếp dòng có khóa (60001, 2026) trên \tvfourid{PK_MEMBER_YEAR_STAT}.
+
+Số lượt đọc giảm 99,74\%, nhưng thời gian chỉ giảm 2 ms. Mẫu này có hai hóa đơn. Để đánh giá tác động đến thời gian in hóa đơn, cần đo cả thao tác ghi điểm và hoàn tất giao dịch thanh toán.
+
+\tvfourplan{5.2cm}{loyalty}{S4-01-member-before}{S4.1 -- Tính lại chi tiêu và điểm từ hóa đơn đã thanh toán.}
+\tvfourplan{5.2cm}{loyalty}{S4-01-member-after}{S4.1 -- Tra cứu một dòng theo mã hội viên và năm.}
+
+\clearpage
+\paragraph*{S4.2 -- Tra cứu lịch sử tích điểm}
+Nhân viên kiểm tra nguồn gốc 64 điểm của hội viên 60001. Truy vấn nối hóa đơn với giao dịch điểm rồi sắp xếp từ mới đến cũ. Hai hóa đơn 54953 và 9953 đóng góp 32 điểm mỗi hóa đơn, khớp với kết quả ở S4.1.
+
+\begin{tvfourmetrics}
+Trước tối ưu & 1.153 & 0 & 16 & 34 \\
+Bổ sung chỉ mục & 7 & 6 & 0 & 21 \\
+\end{tvfourmetrics}
+
+Trước khi có chỉ mục theo hội viên, riêng bước quét hóa đơn cần 1.145 lượt đọc. Sau đó, SQL Server dùng \tvfourid{IX_INVOICE_member_history} để tìm hóa đơn và \tvfourid{IX_POINT_TRANSACTION_history} để lấy điểm theo từng mã hóa đơn.
+
+Hai bước này lần lượt cần 3 và 4 lượt đọc. Thời gian giảm 13 ms (38,24\%). Mẫu có hai giao dịch nên chưa thể suy rộng mức giảm này cho hội viên có lịch sử dài.
+
+\tvfourplan{5.4cm}{loyalty}{S4-02-history-before}{S4.2 -- Tra điểm sau khi quét hóa đơn để tìm hội viên.}
+\tvfourplan{5.4cm}{loyalty}{S4-02-history-after}{S4.2 -- Tra cứu hóa đơn và giao dịch điểm bằng hai chỉ mục bổ sung.}
+
+\clearpage
+\paragraph*{S4.3 -- Phân bổ hạng hội viên}
+Báo cáo xét đủ 60.000 hội viên, kể cả người chưa phát sinh chi tiêu. Với mỗi hội viên, truy vấn chọn ngưỡng cao nhất không vượt quá chi tiêu năm 2026. Nhóm tính tỷ lệ bằng số hội viên từng hạng chia cho tổng số hội viên.
+
+\noindent\begin{tabularx}{\linewidth}{@{}lYrr@{}}
+\toprule
+\textbf{Hạng} & \textbf{Chi tiêu trong năm} & \textbf{Số hội viên} & \textbf{Tỷ lệ}\\
+\midrule
+Silver & Dưới 10 triệu đồng & 29.250 & 48,75\%\\
+Gold & Từ 10 đến dưới 20 triệu đồng & 14.250 & 23,75\%\\
+Platinum & Từ 20 triệu đồng trở lên & 16.500 & 27,50\%\\
+\bottomrule
+\end{tabularx}
+
+\begin{tvfourmetrics}
+Tổng hợp hóa đơn & 122.425 & 12 & 328 & 460 \\
+Đọc thống kê năm & 120.910 & 6 & 172 & 228 \\
+\end{tvfourmetrics}
+
+Cả hai phương án cho cùng phân bổ. Khi đọc bảng thống kê, SQL Server bỏ được phép tổng hợp bằng bảng băm (Hash Match) từng phải ghi dữ liệu tạm xuống \tvfourid{tempdb}. Thời gian giảm 232 ms (50,43\%). Riêng bảng \tvfourid{TIER} vẫn chiếm 120.002 lượt đọc ở cả hai lần vì truy vấn phải tìm ngưỡng cho từng hội viên. Do đó tổng số lượt đọc chỉ giảm 1,24\%.
+
+\tvfourplan{5.2cm}{loyalty}{S4-03-tiers-before}{S4.3 -- Tổng hợp hóa đơn trước khi tra ngưỡng hạng.}
+\tvfourplan{5.2cm}{loyalty}{S4-03-tiers-after}{S4.3 -- Đối chiếu thống kê năm với ngưỡng trong bảng hạng.}
+\endgroup
+
+\clearpage
+\subsubsection*{TV4 -- S7 -- Gói dịch vụ và sản phẩm bán chạy}
 \label{sec:tvfour-s7}
 \begingroup
 \setlength{\parskip}{4pt}
 \setlength{\parindent}{0pt}
 \setlength{\tabcolsep}{4pt}
-T13 xếp hạng theo số lượng bán tại một chi nhánh. T14 xếp hạng theo doanh thu gộp trên toàn hệ thống. Trong 180.000 dòng hàng có 108.000 dòng gói và 72.000 dòng sản phẩm. Nhóm đo trước và sau khi tạo chỉ mục \tvfourid{IX_INVOICE_report_paid} (Mục~\ref{sec:tvfour-index}).
+\providecommand{\tvfourid}[1]{{\small\texttt{\detokenize{#1}}}}
+\providecommand{\tvfourplan}[4]{%
+  \begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=\linewidth,height=#1,keepaspectratio]{Assets/TV4/#2/screenshots/TV4-#3-plan.jpg}
+  \captionof{figure}{#4}
+  \end{minipage}\par}
+\let\tvfourmetrics\relax\let\endtvfourmetrics\relax
+\newenvironment{tvfourmetrics}{%
+  \par\smallskip\tabularx{\linewidth}{@{}Yrrrr@{}}
+  \toprule
+  \textbf{Phương án} & \textbf{Logical Reads} & \textbf{Physical Reads} & \textbf{CPU (ms)} & \textbf{Thời gian (ms)}\\
+  \midrule
+}{\bottomrule\endtabularx\par\smallskip}
+Quản lý chi nhánh cần biết gói và sản phẩm nào bán được nhiều nhất để điều chỉnh danh mục. Ban giám đốc cần xác định gói nào mang lại doanh thu cao nhất toàn hệ thống. Hai câu hỏi dùng chung dữ liệu hóa đơn nhưng khác tiêu chí xếp hạng.
 
-\paragraph{S7.1: Gói dịch vụ bán chạy tại chi nhánh}
+\textbf{Tần suất dự kiến.} Theo QT11, mỗi chi nhánh xem báo cáo bán chạy khoảng 15 lần mỗi tháng. Một lượt xem có thể gồm cả danh sách gói và danh sách sản phẩm.
+
+\noindent\begin{tabularx}{\linewidth}{@{}lYrl@{}}
+\toprule
+\textbf{Mã} & \textbf{Nghiệp vụ} & \textbf{Lượt/tháng} & \textbf{Phạm vi}\\
+\midrule
+S7 & Xem gói và sản phẩm bán chạy & 180 & 15 lượt/chi nhánh\\
+   & Xếp hạng gói theo doanh thu sáu tháng & 60 & Toàn hệ thống\\
+\bottomrule
+\end{tabularx}
+
+\textbf{Quy mô dữ liệu.} Nhóm dùng các hóa đơn thanh toán từ ngày 01/06 đến hết ngày 30/11/2026. Bảng dòng gói và bảng dòng sản phẩm lần lượt có 108.000 và 72.000 dòng, bao gồm cả các dòng thuộc hóa đơn chưa thanh toán.
+
+\noindent\begin{tabularx}{\linewidth}{@{}YrYr@{}}
+\toprule
+\textbf{Bảng} & \textbf{Số dòng} & \textbf{Bảng} & \textbf{Số dòng}\\
+\midrule
+\tvfourid{INVOICE} & 90.000 & \tvfourid{INVOICE_LINE} & 180.000\\
+\tvfourid{PLAN_LINE} & 108.000 & \tvfourid{PRODUCT_LINE} & 72.000\\
+\bottomrule
+\end{tabularx}
+
+\textbf{Thiết kế truy xuất (A4).} Bảng tổng hợp doanh thu theo ngày chỉ lưu số hóa đơn và doanh thu từng chi nhánh. Để xếp hạng theo mã hàng, hệ thống cần giữ thông tin số lượng, đơn giá và mã gói hoặc mã sản phẩm của từng dòng. Nhóm dùng chỉ mục \tvfourid{IX_INVOICE_report_paid} trong \tvfourid{008_billing_reports.sql} để lọc hóa đơn trước khi tổng hợp.
+
+\noindent\begin{tabularx}{\linewidth}{@{}p{.23\linewidth}Yp{.29\linewidth}@{}}
+\toprule
+\textbf{Bảng và mục đích} & \textbf{Cột khóa theo thứ tự} & \textbf{Cột lưu kèm}\\
+\midrule
+Hóa đơn theo kỳ & \tvfourid{status}, \tvfourid{paid_at}, \tvfourid{branch_id} & \tvfourid{invoice_id}, \tvfourid{discount}\\
+\bottomrule
+\end{tabularx}
+
+Điều kiện bằng trên \tvfourid{status} và điều kiện khoảng trên \tvfourid{paid_at} giới hạn các hóa đơn đã thanh toán trong kỳ. Vì \tvfourid{branch_id} đứng sau cột ngày, truy vấn tại một chi nhánh vẫn có thể phải lọc thêm các chi nhánh khác trong cùng khoảng ngày.
+
+\textbf{Ghép đúng dòng hàng.} Mỗi hóa đơn có thể chứa nhiều dòng. Nhóm dùng cặp khóa \tvfourid{(invoice_id, line_no)} để nối chi tiết với bảng tương ứng.
+
+\noindent\begin{tabularx}{\linewidth}{@{}lYl@{}}
+\toprule
+\textbf{Truy vấn} & \textbf{Nhóm theo} & \textbf{Xếp hạng theo}\\
+\midrule
+S7.1 & \tvfourid{PLAN_LINE.plan_code} tại chi nhánh 25 & Số lượng bán\\
+S7.2 & \tvfourid{PRODUCT_LINE.product_id} tại chi nhánh 25 & Số lượng bán\\
+S7.3 & \tvfourid{PLAN_LINE.plan_code} toàn hệ thống & Doanh thu gộp\\
+\bottomrule
+\end{tabularx}
+
+\clearpage
+\paragraph*{S7.1 -- Gói dịch vụ bán chạy tại chi nhánh}
 Quản lý chi nhánh 25 cần biết gói nào bán được nhiều nhất trong sáu tháng từ tháng 6 đến tháng 11/2026. Truy vấn lọc hóa đơn đã thanh toán, nối \tvfourid{INVOICE_LINE} với \tvfourid{PLAN_LINE} theo cả mã hóa đơn và số thứ tự dòng, rồi cộng số lượng theo mã gói. Cặp khóa này tránh ghép nhầm hai mặt hàng trên cùng hóa đơn.
 
 \begin{tvfourmetrics}
@@ -94,7 +549,7 @@ Chỉ mục trên hóa đơn giúp giảm 513 lượt đọc. Hai bảng chi ti�
 \tvfourplan{5.2cm}{sales}{S7-01-plan-after}{S7.1 -- Lọc hóa đơn theo chỉ mục trước khi thống kê số lượng.}
 
 \clearpage
-\paragraph{S7.2: Sản phẩm bán chạy tại chi nhánh}
+\paragraph*{S7.2 -- Sản phẩm bán chạy tại chi nhánh}
 Với cùng chi nhánh và kỳ báo cáo ở S7.1, nhóm thay bảng dòng gói bằng \tvfourid{PRODUCT_LINE} rồi cộng số lượng theo mã sản phẩm. Truy vấn xếp theo số lượng giảm dần, tiếp đến là doanh thu gộp giảm dần và mã sản phẩm tăng dần. Khóa sắp xếp cuối giúp kết quả ổn định khi nhiều sản phẩm đồng hạng.
 
 \begin{tvfourmetrics}
@@ -110,7 +565,7 @@ Logical Reads giảm 22,07\%, trong khi thời gian giảm 72,00\%. Physical Rea
 \tvfourplan{5.2cm}{sales}{S7-02-product-after}{S7.2 -- Truy xuất hóa đơn qua chỉ mục theo kỳ thanh toán.}
 
 \clearpage
-\paragraph{S7.3: Gói có doanh thu cao nhất trong sáu tháng}
+\paragraph*{S7.3 -- Gói có doanh thu cao nhất trong sáu tháng}
 Ban giám đốc cần so sánh doanh thu của từng gói trên toàn hệ thống. Nhóm cố định cửa sổ sáu tháng từ 01/06 đến hết 30/11/2026 để các lần chạy cùng đọc một kỳ dữ liệu. Truy vấn tính doanh thu gộp của mỗi gói bằng tổng số lượng nhân đơn giá trên các dòng bán gói.
 
 S3 trừ giảm giá trên toàn hóa đơn. S7 giữ doanh thu gộp vì một hóa đơn có thể gồm cả gói lẫn sản phẩm và hệ thống chưa phân bổ giảm giá cho từng dòng. Do đó không thể dùng tổng của S7 để đối chiếu trực tiếp với doanh thu thuần ở S3.
@@ -126,35 +581,158 @@ Bốn gói PLAN-68, PLAN-71, PLAN-80 và PLAN-83 cùng dẫn đầu với 54 t�
 \tvfourplan{5.2cm}{sales}{S7-03-revenue-after}{S7.3 -- Tìm hóa đơn theo kỳ và cộng doanh thu dòng gói.}
 \endgroup
 
+\subsubsection*{Quan sát ban đầu TV2 -- S6 và S9}
+\noindent\begin{tabularx}{\linewidth}{@{}lYrr@{}}
+\toprule Phép đo & Logical reads được lưu & CPU (ms) & Elapsed (ms) \\\midrule
+S6 lịch PT & PT\_APPOINTMENT 145; MEMBER\_PLAN 3; STAFF 2; BRANCH 2 & 15 & 4 \\
+S9 hiệu suất & PT\_APPOINTMENT 145; TRAINER\_REVIEW 150; STAFF 13; BRANCH 2 & 16 & 11 \\
+\bottomrule\end{tabularx}
+Nguồn là \path{database/benchmark/TV2/evidence/s6.txt} và
+\path{database/benchmark/TV2/evidence/s9.txt}. Đây là hai lần chạy riêng lẻ;
+S9 có physical/read-ahead reads và cảnh báo bỏ qua NULL khi tổng hợp. Những
+quan sát khác trong README có thời gian khác, nên không chọn một lần làm tốc
+độ điển hình. Chưa có cặp kết quả trước/sau đủ điều kiện cho chỉ mục S6/S9.
+
 \subsection{Thực nghiệm phân vùng và dữ liệu tổng hợp}
+\subsubsection*{Phân vùng dữ liệu}
+% Tạm để trống theo quyết định của nhóm.
+\subsubsection*{Dữ liệu tổng hợp check-in}
+% !TeX root = ../../main.tex
+\subsubsection{S3 (T07): Báo cáo tỷ lệ lấp đầy theo khung giờ}
+\label{sec:tvone-s3}
+\begingroup
+% !TeX root = ../../main.tex
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{4pt}
+\newcommand{\tvoneid}[1]{{\small\texttt{\detokenize{#1}}}}
+% #1: vùng ảnh cần lấy (viewport), #2: chiều cao tối đa, #3: thư mục, #4: tên ảnh, #5: chú thích
+\newcommand{\tvoneplan}[5]{%
+  \begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[viewport=#1,clip,width=\linewidth,height=#2,keepaspectratio]{Assets/TV1/#3/screenshots/TV1-#4.png}
+  \captionof{figure}{#5}
+  \end{minipage}\par}
+\newenvironment{tvonemetrics}{%
+  \par\smallskip\tabularx{\linewidth}{@{}Yrrr@{}}
+  \toprule
+  \textbf{Phương án} & \textbf{Logical Reads} & \textbf{CPU (ms)} & \textbf{Thời gian (ms)}\\
+  \midrule
+}{\bottomrule\endtabularx\par\smallskip}
 
-\subsubsection{Phân vùng bảng \texttt{CHECKIN}}
-\label{sec:tvone-partition-test}
-Sáu tháng có dữ liệu chia đều, mỗi tháng khoảng 360.000 dòng. Tháng 12 có 120 dòng là các lượt chưa ra. Khi lọc một ngày trong tháng 11, SQL Server chỉ đọc phân vùng số 7 của tháng đó.
+Quản lý xem số lượt vào và số người có mặt đầu mỗi giờ trong một ngày rồi so với sức chứa của chi nhánh. Truy vấn thử lấy ngày 16/11/2026, trả về 24 dòng cho một chi nhánh hoặc 288 dòng cho cả 12 chi nhánh.
 
-\medskip\noindent\begin{minipage}[t]{.42\linewidth}
-\centering
-\includegraphics[viewport=0 288 290 492,clip,height=3.6cm]{../database/benchmark/TV1/evidence/partition/screenshots/TV1-partition-rows.png}
-\captionof{figure}{Số dòng \texttt{CHECKIN} trong từng phân vùng.}
-\end{minipage}\hfill
-\begin{minipage}[t]{.54\linewidth}
-\centering
-\includegraphics[viewport=1804 787 2290 1007,clip,height=3.6cm]{../database/benchmark/TV1/evidence/history/screenshots/TV1-S6-list-after-partition.png}
-\captionof{figure}{Truy vấn S6 chỉ đọc phân vùng số 7.}
-\end{minipage}\par\medskip
+Cách lưu và cập nhật bảng tổng hợp được trình bày tại Mục~\ref{sec:tvone-hourly}.
 
-Nhóm thử cùng bộ chỉ mục nhưng không chia phân vùng thì thời gian đọc gần như nhau. Phân vùng có ích khi bảo trì: nén riêng tháng 6 mất 0,2 giây, nén cả bảng mất 1,2 giây.
-\input{Content/TV1/S3.tex}
-\clearpage
-\subsubsection{S3 (T08): Doanh thu theo kỳ và chi nhánh}
+\paragraph{S3.3: Lấp đầy tại một chi nhánh}
+Quản lý chi nhánh 1 xem 24 khung giờ của ngày 16/11/2026.
+
+\begin{tvonemetrics}
+Trước tối ưu & 12.997.028 & 8.943 & 8.982 \\
+Bổ sung chỉ mục & 21.568 & 443 & 450 \\
+Viết lại truy vấn, tính từ \tvoneid{CHECKIN} & 883 & 26 & 28 \\
+Sử dụng bảng tổng hợp & 9 & 0 & 0,6 \\
+\end{tvonemetrics}
+
+Truy vấn ban đầu đếm lại từ đầu cho từng giờ, một lần cho lượt vào và một lần cho người có mặt. Bảng tạm vì vậy bị đọc đi đọc lại, tốn gần 13 triệu lượt đọc.
+
+Có chỉ mục theo chi nhánh và giờ vào thì không cần bảng tạm nữa, còn 450 ms. Nhóm viết lại truy vấn để chỉ lấy dữ liệu của ngày một lần rồi mới chia ra 24 giờ, còn 28 ms. Ngày đã có trong bảng tổng hợp thì chỉ cần đọc 9 trang.
+
+\paragraph{S3.4: Lấp đầy của cả 12 chi nhánh}
+Ban giám đốc xem cùng ngày cho toàn hệ thống, gồm 288 dòng.
+
+\begin{tvonemetrics}
+Trước tối ưu & 13.253.666 & 15.620 & 15.732 \\
+Bổ sung chỉ mục & 259.601 & 5.406 & 5.436 \\
+Viết lại truy vấn, tính từ \tvoneid{CHECKIN} & 11.099 & 281 & 135 \\
+Sử dụng bảng tổng hợp & 9 & 0 & 0,7 \\
+\end{tvonemetrics}
+
+Số lần đếm tăng gấp 12 nên có chỉ mục vẫn mất hơn 5 giây. Cách viết mới còn 135 ms, bảng tổng hợp vẫn chỉ đọc 9 trang.
+
+\tvoneplan{0 76 1600 583}{5.1cm}{occupancy}{S3-before-plan}{Quét \texttt{CHECKIN} và dựng chỉ mục tạm (Index Spool) để đếm theo từng giờ.}
+\tvoneplan{0 135 1270 644}{5.6cm}{occupancy}{S3-after-plan}{Tìm 288 dòng của ngày 16/11 trên bảng tổng hợp.}
+
+\textbf{Kiểm tra trên ứng dụng.} Hai ảnh dưới chụp trang báo cáo 3 giây sau khi chọn ngày 16/11: bản cũ vẫn đang tải, bản mới đã hiển thị. Tài liệu TV1 ghi thời gian tương ứng 16,6 giây và 0,03 giây; các ảnh minh họa trạng thái tại mốc 3 giây, không tự thể hiện chính xác hai thời gian đó.
+
+\tvoneplan{90 328 2025 923}{3.75cm}{occupancy}{S3-before-web}{Trang báo cáo trước tối ưu, sau 3 giây vẫn đang tải.}
+\tvoneplan{90 0 2025 1998}{12.6cm}{occupancy}{S3-after-web}{Trang báo cáo sau tối ưu, sau 3 giây. Chi nhánh 1 có nhiều lượt vào nhất lúc 17 giờ, 243 lượt.}
+\endgroup
+
+\subsubsection*{Dữ liệu tổng hợp doanh thu}
+Kết quả dưới đây so sánh đọc từ hóa đơn, thêm chỉ mục và đọc bảng tổng hợp.
+Phần chỉ mục được dẫn chiếu từ Mục 11.4; chi phí refresh chưa nằm trong số đo đọc.
+\subsubsection*{TV4 -- S3 -- Báo cáo doanh thu theo kỳ và chi nhánh}
 \label{sec:tvfour-s3}
 \begingroup
 \setlength{\parskip}{4pt}
 \setlength{\parindent}{0pt}
 \setlength{\tabcolsep}{4pt}
-T08 tính doanh thu sau khi trừ giảm giá từng hóa đơn. Nhóm so sánh ba phương án trên cùng dữ liệu gồm 90.000 hóa đơn và 180.000 dòng hàng. Phương án đầu dùng các khóa và chỉ mục ban đầu. Phương án thứ hai bổ sung chỉ mục \tvfourid{IX_INVOICE_report_paid}. Phương án cuối đọc 2.016 dòng đã tổng hợp theo ngày và chi nhánh (Mục~\ref{sec:tvfour-daily}). Thời gian đo chỉ tính bước đọc.
+\providecommand{\tvfourid}[1]{{\small\texttt{\detokenize{#1}}}}
+\providecommand{\tvfourplan}[4]{%
+  \begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=\linewidth,height=#1,keepaspectratio]{Assets/TV4/#2/screenshots/TV4-#3-plan.jpg}
+  \captionof{figure}{#4}
+  \end{minipage}\par}
+\let\tvfourmetrics\relax\let\endtvfourmetrics\relax
+\newenvironment{tvfourmetrics}{%
+  \par\smallskip\tabularx{\linewidth}{@{}Yrrrr@{}}
+  \toprule
+  \textbf{Phương án} & \textbf{Logical Reads} & \textbf{Physical Reads} & \textbf{CPU (ms)} & \textbf{Thời gian (ms)}\\
+  \midrule
+}{\bottomrule\endtabularx\par\smallskip}
+Phần này xét doanh thu của S3. Khi quản lý thay đổi kỳ báo cáo, hệ thống phải tính lại tiền từng hóa đơn từ các dòng hàng. Nhóm thử hai cách giảm số trang cần đọc, gồm bổ sung chỉ mục và lưu sẵn doanh thu theo ngày tại từng chi nhánh.
 
-\paragraph{S3.1: Doanh thu theo ngày, tháng, quý và năm}
+\textbf{Tần suất dự kiến.} Theo QT11, mỗi chi nhánh xem doanh thu theo kỳ khoảng một lần mỗi ngày. Ban giám đốc còn cần so sánh kết quả giữa 12 chi nhánh.
+
+\noindent\begin{tabularx}{\linewidth}{@{}lYrl@{}}
+\toprule
+\textbf{Mã} & \textbf{Nghiệp vụ} & \textbf{Lượt/tháng} & \textbf{Phạm vi}\\
+\midrule
+S3 & Xem doanh thu theo kỳ tại chi nhánh & 360 & 30 lượt/chi nhánh\\
+   & So sánh doanh thu các chi nhánh & 90 & Toàn hệ thống\\
+\bottomrule
+\end{tabularx}
+
+\textbf{Quy mô dữ liệu.} Trong 90.000 hóa đơn, có 85.500 hóa đơn đã thanh toán. Bảng tổng hợp có 2.016 dòng cho sáu tháng theo dõi.
+
+\noindent\begin{tabularx}{\linewidth}{@{}YrYr@{}}
+\toprule
+\textbf{Bảng} & \textbf{Số dòng} & \textbf{Bảng} & \textbf{Số dòng}\\
+\midrule
+\tvfourid{INVOICE} & 90.000 & \tvfourid{INVOICE_LINE} & 180.000\\
+\tvfourid{BRANCH} & 12 & \tvfourid{BRANCH_DAILY_REVENUE} & 2.016\\
+\bottomrule
+\end{tabularx}
+
+\textbf{Thiết kế chỉ mục (A4).} Khóa chính giúp tìm hóa đơn theo mã. Báo cáo lại lọc theo trạng thái và ngày thanh toán. Phương án \emph{Trước tối ưu} giữ các khóa và chỉ mục ban đầu. Phương án \emph{Bổ sung chỉ mục} dùng tập lệnh thứ tám (008), \tvfourid{008_billing_reports.sql}, trong thư mục \tvfourid{database/migrations}. Trong ba chỉ mục của tập lệnh này, S3 sử dụng \tvfourid{IX_INVOICE_report_paid}.
+
+\noindent\begin{tabularx}{\linewidth}{@{}p{.23\linewidth}Yp{.29\linewidth}@{}}
+\toprule
+\textbf{Bảng và mục đích} & \textbf{Cột khóa theo thứ tự} & \textbf{Cột lưu kèm}\\
+\midrule
+Hóa đơn theo kỳ & \tvfourid{status}, \tvfourid{paid_at}, \tvfourid{branch_id} & \tvfourid{invoice_id}, \tvfourid{discount}\\
+\bottomrule
+\end{tabularx}
+
+\textbf{Bảng tổng hợp theo ngày.} Với mỗi hóa đơn đã thanh toán, nhóm cộng tiền các dòng hàng trước khi trừ giảm giá một lần. Nếu trừ ngay trên từng dòng, hóa đơn có hai mặt hàng sẽ bị trừ giảm giá hai lần. Bảng \tvfourid{BRANCH_DAILY_REVENUE} lưu một dòng cho mỗi ngày và chi nhánh có phát sinh doanh thu.
+
+\noindent\begin{tabularx}{\linewidth}{@{}llY@{}}
+\toprule
+\textbf{Thuộc tính} & \textbf{Kiểu dữ liệu} & \textbf{Ý nghĩa}\\
+\midrule
+\tvfourid{paid_day} & \tvfourid{date} & Ngày thanh toán, đứng đầu khóa chính cụm.\\
+\tvfourid{branch_id} & \tvfourid{int} & Chi nhánh, thành phần thứ hai của khóa.\\
+\tvfourid{invoices} & \tvfourid{bigint} & Số hóa đơn đã thanh toán.\\
+\tvfourid{net_revenue} & \tvfourid{decimal(38,4)} & Doanh thu sau giảm giá.\\
+\bottomrule
+\end{tabularx}
+
+Script \tvfourid{00_refresh_daily.sql} làm mới toàn bộ bảng trong một giao dịch. Nhiều báo cáo có thể dùng lại cùng một lần tổng hợp. Khi hóa đơn thay đổi, cần làm mới bảng trước khi báo cáo số liệu mới. Thời gian đo dưới đây chỉ tính phần đọc.
+
+\clearpage
+\paragraph*{S3.1 -- Doanh thu theo ngày, tháng, quý và năm}
 Quản lý xem doanh thu từ 01/06 đến hết 30/11/2026. Truy vấn dùng \tvfourid{ROLLUP} để trả về 178 dòng gồm các mức ngày, tháng, quý và năm. Dòng tổng năm chỉ bao gồm sáu tháng đã lọc. Cả ba phương án trả về 85.500 hóa đơn với doanh thu 704.562.020.000 đồng.
 
 \begin{tvfourmetrics}
@@ -163,7 +741,7 @@ Bổ sung chỉ mục & 1.726 & 9 & 282 & 507 \\
 Sử dụng bảng tổng hợp & 13 & 1 & 0 & 160 \\
 \end{tvfourmetrics}
 
-Trong kỳ báo cáo, 95\% hóa đơn thỏa điều kiện. Chỉ mục \tvfourid{IX_INVOICE_report_paid} giảm lượt đọc hóa đơn từ 1.145 xuống 632 nhưng vẫn cần 990 lượt đọc chi tiết. Cả hai kế hoạch đầu đều có phép sắp xếp ghi dữ liệu tạm xuống \tvfourid{tempdb}. Sau khi thêm chỉ mục, phép nối băm cũng phải ghi tạm và phát sinh 104 lượt đọc \tvfourid{Workfile}.
+Có tới 95\% hóa đơn thỏa điều kiện. Chỉ mục \tvfourid{IX_INVOICE_report_paid} giảm lượt đọc hóa đơn từ 1.145 xuống 632 nhưng vẫn cần 990 lượt đọc chi tiết. Cả hai kế hoạch đầu đều có phép sắp xếp ghi dữ liệu tạm xuống \tvfourid{tempdb}. Sau khi thêm chỉ mục, phép nối băm cũng phải ghi tạm và phát sinh 104 lượt đọc \tvfourid{Workfile}.
 
 Khi chuyển sang bảng tổng hợp, truy vấn chỉ cần cộng các số liệu của 2.016 dòng ngày và chi nhánh. Thời gian giảm 134 ms (45,58\%) so với ban đầu và 347 ms (68,44\%) so với khi chỉ thêm chỉ mục.
 
@@ -172,7 +750,7 @@ Khi chuyển sang bảng tổng hợp, truy vấn chỉ cần cộng các số l
 \tvfourplan{3.25cm}{revenue}{S3-01-time-after2}{S3.1 -- Tổng hợp theo kỳ từ số liệu từng ngày.}
 
 \clearpage
-\paragraph{S3.2: So sánh doanh thu giữa các chi nhánh}
+\paragraph*{S3.2 -- So sánh doanh thu giữa các chi nhánh}
 Ban giám đốc cần so sánh doanh thu tháng 11/2026 của 12 chi nhánh. Truy vấn lọc từ đầu ngày 01/11 đến trước ngày 01/12 và nhóm theo mã chi nhánh. Cả ba lần chạy đều trả về 12 dòng. Chẳng hạn, chi nhánh 25 có 1.250 hóa đơn với doanh thu 15.206.460.000 đồng.
 
 \begin{tvfourmetrics}
@@ -190,75 +768,10 @@ Với khóa cụm bắt đầu bằng ngày, SQL Server tìm được 336 dòng 
 \tvfourplan{3.65cm}{revenue}{S3-02-branch-after2}{S3.2 -- Tìm 336 dòng theo ngày, trả về 12 chi nhánh.}
 \endgroup
 
-\clearpage
-\subsubsection{S4 (T10): Chi tiêu, điểm tích lũy và hạng hội viên}
-\label{sec:tvfour-s4}
-\begingroup
-\setlength{\parskip}{4pt}
-\setlength{\parindent}{0pt}
-\setlength{\tabcolsep}{4pt}
-Trong sáu tháng, 85.500 hóa đơn đã thanh toán phát sinh 85.500 giao dịch điểm, bình quân 14.250 hóa đơn mỗi tháng. Bảng \tvfourid{MEMBER_YEAR_STAT} có 180.000 dòng cho 60.000 hội viên trong ba năm. S4.1 và S4.3 đối chiếu thống kê năm với kết quả tính từ hóa đơn. S4.2 giữ nguyên câu truy vấn và thay đổi chỉ mục (Mục~\ref{sec:tvfour-index}).
 
-\paragraph{S4.1: Tra cứu chi tiêu và điểm của một hội viên}
-Khi xét hạng cho hội viên 60001, hệ thống cần tổng chi tiêu và số điểm đã tích lũy trong năm 2026. Nhóm tính lại từ các hóa đơn đã thanh toán để đối chiếu với dòng thống kê năm. Với $T_i$ là tiền thực trả của hóa đơn $i$, số điểm trong năm là
-\[
-  P=\sum_i\left\lfloor\frac{T_i}{100\,000}\right\rfloor .
-\]
-Điểm được làm tròn xuống trên từng hóa đơn. Nếu cộng tiền trước rồi mới làm tròn, phần dư của nhiều hóa đơn có thể làm phát sinh điểm ngoài quy định.
-
-\begin{tvfourmetrics}
-Tính lại từ hóa đơn & 1.151 & 109 & 16 & 50 \\
-Đọc thống kê năm & 3 & 3 & 0 & 48 \\
-\end{tvfourmetrics}
-
-Cả hai cách tính đều cho kết quả 6.400.000 đồng và 64 điểm. Kế hoạch đầu quét hóa đơn rồi tra chi tiết theo mã hóa đơn. Kế hoạch sau tìm trực tiếp dòng có khóa (60001, 2026) trên \tvfourid{PK_MEMBER_YEAR_STAT}.
-
-Số lượt đọc giảm 99,74\%, nhưng thời gian chỉ giảm 2 ms. Mẫu này có hai hóa đơn. Để đánh giá tác động đến thời gian in hóa đơn, cần đo cả thao tác ghi điểm và hoàn tất transaction xác nhận thanh toán.
-
-\tvfourplan{5.2cm}{loyalty}{S4-01-member-before}{S4.1 -- Tính lại chi tiêu và điểm từ hóa đơn đã thanh toán.}
-\tvfourplan{5.2cm}{loyalty}{S4-01-member-after}{S4.1 -- Tra cứu một dòng theo mã hội viên và năm.}
+Nhóm thử cùng bộ chỉ mục nhưng không chia phân vùng thì thời gian đọc gần như nhau. Phân vùng có ích khi bảo trì: nén riêng tháng 6 mất 0,2 giây, nén cả bảng mất 1,2 giây.
 
 \clearpage
-\paragraph{S4.2: Tra cứu lịch sử tích điểm}
-Nhân viên kiểm tra nguồn gốc 64 điểm của hội viên 60001. Truy vấn nối hóa đơn với giao dịch điểm rồi sắp xếp từ mới đến cũ. Hai hóa đơn 54953 và 9953 đóng góp 32 điểm mỗi hóa đơn, khớp với kết quả ở S4.1.
-
-\begin{tvfourmetrics}
-Trước tối ưu & 1.153 & 0 & 16 & 34 \\
-Bổ sung chỉ mục & 7 & 6 & 0 & 21 \\
-\end{tvfourmetrics}
-
-Trước khi có chỉ mục theo hội viên, riêng bước quét hóa đơn cần 1.145 lượt đọc. Sau đó, SQL Server dùng \tvfourid{IX_INVOICE_member_history} để tìm hóa đơn và \tvfourid{IX_POINT_TRANSACTION_history} để lấy điểm theo từng mã hóa đơn.
-
-Hai bước này lần lượt cần 3 và 4 lượt đọc. Thời gian giảm 13 ms (38,24\%). Mẫu có hai giao dịch nên chưa thể suy rộng mức giảm này cho hội viên có lịch sử dài.
-
-\tvfourplan{5.4cm}{loyalty}{S4-02-history-before}{S4.2 -- Tra điểm sau khi quét hóa đơn để tìm hội viên.}
-\tvfourplan{5.4cm}{loyalty}{S4-02-history-after}{S4.2 -- Tra cứu hóa đơn và giao dịch điểm bằng hai chỉ mục bổ sung.}
-
-\clearpage
-\paragraph{S4.3: Phân bố hạng hội viên}
-Báo cáo xét đủ 60.000 hội viên, kể cả người chưa phát sinh chi tiêu. Với mỗi hội viên, truy vấn chọn ngưỡng cao nhất không vượt quá chi tiêu năm 2026. Nhóm tính tỷ lệ bằng số hội viên từng hạng chia cho tổng số hội viên.
-
-\begin{tabularx}{\linewidth}{@{}lYrr@{}}
-\toprule
-\textbf{Hạng} & \textbf{Chi tiêu trong năm} & \textbf{Số hội viên} & \textbf{Tỷ lệ}\\
-\midrule
-Silver & Dưới 10 triệu đồng & 29.250 & 48,75\%\\
-Gold & Từ 10 đến dưới 20 triệu đồng & 14.250 & 23,75\%\\
-Platinum & Từ 20 triệu đồng trở lên & 16.500 & 27,50\%\\
-\bottomrule
-\end{tabularx}
-
-\begin{tvfourmetrics}
-Tổng hợp hóa đơn & 122.425 & 12 & 328 & 460 \\
-Đọc thống kê năm & 120.910 & 6 & 172 & 228 \\
-\end{tvfourmetrics}
-
-Cả hai phương án cho cùng phân bố. Khi đọc bảng thống kê, SQL Server bỏ được phép tổng hợp bằng bảng băm (Hash Match) từng phải ghi dữ liệu tạm xuống \tvfourid{tempdb}. Thời gian giảm 232 ms (50,43\%). Riêng bảng \tvfourid{TIER} vẫn chiếm 120.002 lượt đọc ở cả hai lần vì truy vấn phải tìm ngưỡng cho từng hội viên. Do đó tổng số lượt đọc chỉ giảm 1,24\%.
-
-\tvfourplan{5.2cm}{loyalty}{S4-03-tiers-before}{S4.3 -- Tổng hợp hóa đơn trước khi tra ngưỡng hạng.}
-\tvfourplan{5.2cm}{loyalty}{S4-03-tiers-after}{S4.3 -- Đối chiếu thống kê năm với ngưỡng trong bảng hạng.}
-\endgroup
-
 \subsection{Kiểm chứng ràng buộc toàn vẹn}
 TV3 có ảnh 10 trường hợp PASS sau thay đổi nhân sự, gồm ranh giới phân công và
 lương, đặt PT liên chi nhánh, từ chối HLV không có phân công hiệu lực, chi nhánh
@@ -266,8 +779,49 @@ không có PT, ghi chồng lấn và quy tắc điều chuyển. Script và ản
 \texttt{scripts/staff} và \texttt{evidence/staff/screenshots} của bộ TV3.
 \draftpending{Cần bổ sung bằng chứng cho các nhóm ràng buộc khác trong Chương 7.}
 
-\subsection{Kiểm thử các transaction đồng thời}
-\draftpending{Cần bổ sung kết quả của hai phiên sau khi các transaction cạnh tranh kết thúc.}
+\subsubsection*{TV3 -- Lịch sử nhân sự và phân công (S2/S5)}
+Ảnh trước thay đổi cho thấy ranh giới phân công/lương đúng, nhưng ghi trực tiếp vẫn có thể tạo phân công lịch sử chồng lấn. Điều chuyển bị chặn khi có buổi PT hoàn thành từ ngày hiệu lực; migration 015 duy trì bảo vệ lịch hoàn thành và bổ sung kiểm tra hồi tố, vai trò cùng trigger chống chồng lấn.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth,height=0.55\textheight,keepaspectratio]{Assets/TV3/staff/screenshots/TV3-02-before-tests.png}
+\caption{TV3: kết quả kiểm tra trước thay đổi, gồm hai quan sát chẩn đoán.}
+\label{fig:tv3-staff-before}
+\end{figure}
+
+Ảnh sau ghi nhận 10 PASS: (1) ranh giới điều chuyển và lương; (2) đặt PT liên chi nhánh; (3) từ chối HLV thiếu phân công hiệu lực; (4) từ chối chi nhánh không có PT; (5) chặn phân công lịch sử chồng lấn; (6) chặn điều chuyển ảnh hưởng buổi hoàn thành; (7) chặn hồi tố vào tháng đã qua; (8) điều chuyển HLV giữ lịch tương lai; (9) đổi vai trò bị chặn khi còn lịch; (10) chặn ghi nhiều dòng chồng lấn.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth,height=0.55\textheight,keepaspectratio]{Assets/TV3/staff/screenshots/TV3-02-after-tests.png}
+\caption{TV3: 10 trường hợp kiểm thử chức năng sau migration 015.}
+\label{fig:tv3-staff-after}
+\end{figure}
+
+Truy vấn as-of lấy phân công bao phủ ngày cần tra và lương có ngày hiệu lực gần nhất không sau ngày đó. Plan chụp riêng cho thấy seek ở hai bảng. Ảnh Messages thuộc phép tra bốn mốc ngày trong kiểm thử, ghi 8 logical reads mỗi bảng và 0 ms hiển thị; không quy các số này cho toàn bộ thủ tục điều chuyển hoặc cho plan chụp riêng.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth,height=0.55\textheight,keepaspectratio]{Assets/TV3/staff/screenshots/TV3-02-history-plan.png}
+\caption{TV3: plan tra phân công và lương theo ngày.}
+\label{fig:tv3-history-plan}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth,height=0.55\textheight,keepaspectratio]{Assets/TV3/staff/screenshots/TV3-02-history-messages.png}
+\caption{TV3: Messages của phép tra lịch sử tại các mốc ngày kiểm thử.}
+\label{fig:tv3-history-messages}
+\end{figure}
+
+Các trường hợp chức năng chạy tuần tự và rollback dữ liệu thử. Kết quả chưa chứng minh an toàn hai phiên sau commit; sửa trực tiếp lịch sử không chồng lấn hoặc lương hồi tố vẫn cần bảo vệ bổ sung.
+
+\subsubsection*{Phạm vi kiểm chứng TV2 hiện có}
+Migration 016 và script \path{database/benchmark/TV2/scripts/06-s5-correctness-tests.sql}
+đã chuẩn bị các ca ranh giới điều chuyển, dạy liên chi nhánh, hoàn thành trễ,
+thiếu phân công/đơn giá, đơn giá 0 và kỳ rỗng. Tài liệu TV2 chưa xác nhận đã
+chạy bộ SQL Server này; ví dụ 5/3 buổi là dữ liệu minh họa, không coi là kết quả
+kiểm thử. Tài liệu cũng ghi 12 kiểm thử API/UI đã qua nhưng dùng mock SQL hoặc
+render giao diện; chúng không thay bằng chứng tổng hợp SQL hoặc đồng thời.
+\subsection{Kiểm thử giao dịch đồng thời}
+\draftpending{Chưa có bằng chứng hai phiên đã commit cho các giao dịch cạnh tranh.}
 Cần kiểm tra tối thiểu hai phiên đặt cùng slot và đối soát số lịch sau commit;
 các thử nghiệm bổ sung có thể gồm check-in và thanh toán cạnh tranh. Việc có
 khóa trong mã hoặc kiểm thử chức năng tuần tự chưa đủ kết luận kết quả đồng thời.
@@ -275,26 +829,37 @@ khóa trong mã hoặc kiểm thử chức năng tuần tự chưa đủ kết l
 \subsection{Đánh giá năm vấn đề bắt buộc}
 \draftpending{Chưa đủ bằng chứng để kết luận cả năm vấn đề đã được giải quyết.}
 TV3 có căn cứ cho bước tra gói và lịch sử nhân sự; S8 hỗ trợ đánh giá chỉ mục
-tồn kho sẵn có. Đã có số đo trọn một lượt check-in (S1) và báo cáo lấp đầy từ log
-check-in (S3). Với doanh thu, số liệu tổng hợp theo ngày khớp với kết quả tính từ hóa đơn. Với điểm và hạng, nhóm đã đối chiếu số điểm của một hội viên và phân bố hạng của 60.000 hội viên. Cần kiểm tra thêm đặt lịch, thanh toán đồng thời và cách tính lương, hoa hồng.
+tồn kho sẵn có. TV1 đã đo một lượt check-in và báo cáo occupancy; TV4 đã đo các đường đọc doanh thu, điểm/hạng và bán chạy. Cần bổ sung kiểm thử đặt lịch đồng thời, toàn bộ giao dịch thanh toán và tính lương đúng quy tắc.
 
 \subsection{Tổng hợp kết quả, hạn chế và đánh đổi}
-Chỉ mục tra gói giảm reads trong phép đo TV3; lợi ích này đi kèm dung lượng và
-chi phí bảo trì khi ghi chưa được đo. Kết quả thời gian biến động giữa lần
-chạy, chưa đại diện tải vận hành. Quy thuộc hoa hồng, bảo vệ sửa hồi tố trực
-tiếp và các kiểm thử đồng thời còn cần hoàn thiện.
-
-\input{Content/TV1/TongKet.tex}
 \clearpage
-\subsubsection{Tổng hợp kết quả tối ưu truy vấn doanh thu, điểm tích lũy và mặt hàng bán chạy}
+\subsubsection*{TV4 -- Tổng hợp kết quả thực nghiệm S3, S4 và S7}
 \label{sec:tvfour-summary}
 \begingroup
 \setlength{\parskip}{4pt}
 \setlength{\parindent}{0pt}
 \setlength{\tabcolsep}{4pt}
-Bảng dưới đây tổng hợp thời gian thực thi của 8 truy vấn thuộc các kịch bản S3, S4 và S7 trước và sau khi áp dụng các phương án tối ưu đã trình bày ở Mục~11.4 và~11.5.
+\providecommand{\tvfourid}[1]{{\small\texttt{\detokenize{#1}}}}
+\providecommand{\tvfourplan}[4]{%
+  \begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=\linewidth,height=#1,keepaspectratio]{Assets/TV4/#2/screenshots/TV4-#3-plan.jpg}
+  \captionof{figure}{#4}
+  \end{minipage}\par}
+\let\tvfourmetrics\relax\let\endtvfourmetrics\relax
+\newenvironment{tvfourmetrics}{%
+  \par\smallskip\tabularx{\linewidth}{@{}Yrrrr@{}}
+  \toprule
+  \textbf{Phương án} & \textbf{Logical Reads} & \textbf{Physical Reads} & \textbf{CPU (ms)} & \textbf{Thời gian (ms)}\\
+  \midrule
+}{\bottomrule\endtabularx\par\smallskip}
+\textbf{Dữ liệu kiểm thử.} Nhóm chạy các script 01--03 trong \tvfourid{database/benchmark} để sinh dữ liệu, kiểm tra số dòng, khóa ngoại và đối chiếu giao dịch. Các bảng hóa đơn, chi tiết, giao dịch điểm và thống kê năm đều vượt ngưỡng 70.000 dòng của đề bài.
 
-\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\textbf{Cách đo.} Nhóm dùng SSMS trên cơ sở dữ liệu \tvfourid{FitLife_Benchmark_TV4}. Mỗi truy vấn chạy một lần để làm nóng bộ nhớ đệm rồi chạy lại với cùng tham số, \tvfourid{MAXDOP 1} và kế hoạch thực thi thực tế. Nhóm đối chiếu từng ô trong tệp CSV, cộng riêng hai chỉ số Logical Reads và Physical Reads trên tất cả các bảng, kể cả bảng làm việc, rồi lấy thời gian CPU và thời gian thực thi từ Messages.
+
+\textbf{Phạm vi so sánh.} Mỗi truy vấn đóng góp một lần đo vào tổng thời gian. Với S3, nhóm so sánh truy vấn ban đầu với phương án dùng bảng tổng hợp. Với S4 và S7, nhóm dùng kết quả sau khi bổ sung chỉ mục và chuyển sang thống kê năm ở S4.1, S4.3.
+
+\noindent\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
 \toprule
 \textbf{Kịch bản} & \textbf{Trước (ms)} & \textbf{Sau (ms)} & \textbf{Giảm (ms)} & \textbf{Tỷ lệ giảm}\\
 \midrule
@@ -306,6 +871,54 @@ S7 -- Gói và sản phẩm & 1.169 & 511 & 658 & 56,29\%\\
 \bottomrule
 \end{tabularx}
 
-Tổng thời gian thực thi giảm từ 2.110 ms xuống còn 1.020 ms, tương ứng giảm 51,66\%. Trong đó, nhóm truy vấn thống kê gói dịch vụ và sản phẩm bán chạy (S7) có mức cải thiện cao nhất, đạt 56,29\%.
+Tổng thời gian đọc giảm 51,66\% khi tính mỗi truy vấn một lần. S3 chỉ gồm hai báo cáo doanh thu. Phép đo chưa tính thời gian làm mới bảng tổng hợp và xử lý thanh toán.
 \endgroup
+
+Chỉ mục tra gói giảm reads trong phép đo TV3; lợi ích này đi kèm dung lượng và
+chi phí bảo trì khi ghi chưa được đo. Kết quả thời gian biến động giữa lần
+chạy, chưa đại diện tải vận hành. Quy tắc hoa hồng theo 016 đã được chốt; kiểm thử SQL S5, bảo vệ sửa hồi tố trực
+tiếp và các kiểm thử đồng thời còn cần hoàn thiện.
+
+% !TeX root = ../../main.tex
+\subsubsection{Tổng hợp kết quả các truy vấn trên bảng \texttt{CHECKIN}}
+\label{sec:tvone-summary}
+\begingroup
+% !TeX root = ../../main.tex
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{4pt}
+\newcommand{\tvoneid}[1]{{\small\texttt{\detokenize{#1}}}}
+% #1: vùng ảnh cần lấy (viewport), #2: chiều cao tối đa, #3: thư mục, #4: tên ảnh, #5: chú thích
+\newcommand{\tvoneplan}[5]{%
+  \begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[viewport=#1,clip,width=\linewidth,height=#2,keepaspectratio]{Assets/TV1/#3/screenshots/TV1-#4.png}
+  \captionof{figure}{#5}
+  \end{minipage}\par}
+\newenvironment{tvonemetrics}{%
+  \par\smallskip\tabularx{\linewidth}{@{}Yrrr@{}}
+  \toprule
+  \textbf{Phương án} & \textbf{Logical Reads} & \textbf{CPU (ms)} & \textbf{Thời gian (ms)}\\
+  \midrule
+}{\bottomrule\endtabularx\par\smallskip}
+
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+\textbf{Kịch bản} & \textbf{Trước (ms)} & \textbf{Sau (ms)} & \textbf{Giảm (ms)} & \textbf{Tỷ lệ giảm}\\
+\midrule
+S1: Quét thẻ vào cửa & 17,0 & 1,1 & 15,9 & 93,53\%\\
+S3.3: Lấp đầy, một chi nhánh & 8.982 & 0,6 & 8.981 & $>$99,99\%\\
+S3.4: Lấp đầy, 12 chi nhánh & 15.732 & 0,7 & 15.731 & $>$99,99\%\\
+S6.1: Danh sách theo khung giờ & 24,8 & 8,8 & 16,0 & 64,52\%\\
+S6.2: Lịch sử một hội viên & 15,1 & 3,0 & 12,1 & 80,13\%\\
+S10: Lâu ngày chưa quay lại & 3.879 & 44,0 & 3.835 & 98,87\%\\
+\bottomrule
+\end{tabularx}
+
+Trong phép thử, S3 giảm nhiều nhất trên một lần chạy. Nếu ngoại suy theo workload dự kiến, S1 với 360.000 lượt giảm khoảng 95 phút tổng thời gian truy vấn mỗi tháng; S3 một chi nhánh với 360 lượt giảm khoảng 54 phút. Đây là tổng cộng số đo ước tính, không phải thời gian vận hành thực tế hay lợi ích đồng thời đã đo.
+
+Nhóm mới đo từng truy vấn trên một máy, chưa thử nhiều người dùng cùng lúc. Riêng báo cáo lấp đầy của ngày hôm nay vẫn phải đọc cả các tháng trước để không sót lượt qua đêm, nên sẽ chậm dần khi dữ liệu nhiều lên.
 \endgroup
+
+\endgroup
+

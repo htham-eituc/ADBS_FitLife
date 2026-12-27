@@ -1,5 +1,6 @@
 const { sql, poolPromise } = require('../config/database');
 const { transaction } = require('./transaction');
+const { planType } = require('../validators/catalogRules');
 
 function catalogDataError(number, message) {
   const error = new Error(message);
@@ -148,15 +149,8 @@ async function getPlans() {
 }
 
 function validatePlanType(service, plan) {
-  if (service.name === 'Spa' && (plan.duration_months != null || plan.session_count != null)) {
-    throw catalogDataError(50001, 'Vé Spa không có thời hạn hay số buổi PT.');
-  }
-  if (service.name === 'PT' && (![3, 6, 12].includes(plan.duration_months) || !plan.session_count)) {
-    throw catalogDataError(50001, 'Gói PT cần thời hạn và số buổi.');
-  }
-  if (!['Spa', 'PT'].includes(service.name) && (![3, 6, 12].includes(plan.duration_months) || plan.session_count != null)) {
-    throw catalogDataError(50001, 'Gói tập cần thời hạn 3, 6 hoặc 12 tháng và không có số buổi PT.');
-  }
+  const result = planType(service.name, plan);
+  if (result.error) throw catalogDataError(50001, result.error);
 }
 
 async function getPlanInTransaction(databaseTransaction, code) {

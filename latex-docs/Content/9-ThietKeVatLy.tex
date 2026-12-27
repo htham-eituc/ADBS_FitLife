@@ -2,14 +2,20 @@
 \section{Thiết kế cơ sở dữ liệu mức vật lý}
 \begingroup\small\sloppy
 \subsection{Tổng hợp workload và nguyên tắc lựa chọn giải pháp}
-Thiết kế phục vụ các kịch bản S1--S10 tại Chương 8. Các thao tác nghiệp vụ cần
-tra cứu theo hội viên, HLV và ngày hiệu lực; báo cáo cần lọc khoảng thời gian
-và tổng hợp theo chi nhánh. Ưu tiên sử dụng khóa và chỉ mục sẵn có, chỉ bổ sung
-khi kế hoạch thực thi và số liệu đo cho thấy lợi ích. Cần cân nhắc dung lượng
-lưu trữ, chi phí ghi và kiểm soát đồng thời cùng với tốc độ đọc.
-
+Workload được ánh xạ bằng mã truy vấn tại Mục 8.1 và tần suất dự kiến ở Mục
+8.12. Quyết định thiết kế xét đồng thời điều kiện lọc, cột nối/sắp xếp, quy mô
+và chi phí ghi; không thêm chỉ mục chỉ để có một phương án tối ưu.
+\par Đường điểm tra theo hội viên, gói hoặc nhân viên ưu tiên khóa có cột
+dẫn đầu phù hợp. Báo cáo theo kỳ cần xét phạm vi ngày và số dòng đủ điều kiện;
+khi phần lớn hóa đơn được đọc, chỉ mục không nhất thiết giảm thời gian.
+Dữ liệu tổng hợp giảm tính lại nhưng phải tính đến chi phí làm mới/độ trễ.
+Các khóa bảo vệ toàn vẹn được giữ trước khi thử chỉ mục hiệu năng.
+\par Phân biệt ba trạng thái: \textbf{đã cài đặt} trong migration/ứng dụng;
+\textbf{thử trên benchmark} với script và kết quả riêng; \textbf{đề xuất}
+chưa có triển khai hoặc quyết định giữ. Số đo tham chiếu Chương 11, không suy
+hiệu quả toàn hệ thống từ một phép đo thành phần.
 \subsection{Thiết kế chỉ mục}
-\draftpending{Cần bổ sung kết quả đo và phương án cuối cùng của TV2.}
+\draftpending{Đã có căn cứ TV1, TV3 và TV4; còn cần quyết định thử nghiệm S6/S9 của TV2.}
 \begin{longtable}{P{0.32\linewidth}P{0.53\linewidth}}
 \toprule\textbf{Đối tượng} & \textbf{Lựa chọn và đánh đổi} \\
 \midrule\endhead
@@ -53,6 +59,14 @@ ON dbo.CHECKIN(member_id, check_in_time DESC);
 
 Đổi lại, mỗi lượt vào ghi nhật ký 820 byte, trước đây là 440 byte. Quét ra mất 0,26 ms, trước đây là 0,18 ms. \texttt{CHECKIN} cùng các chỉ mục chiếm 179 MB, trước đây là 86 MB.
 
+\subsubsection*{Căn cứ lựa chọn của TV3}
+Chọn chỉ mục tra gói vì phép đo S1 giảm reads trên
+\texttt{MEMBER\_PLAN} từ 386 xuống 3. Giữ PK tồn kho vì truy vấn S8 đã seek
+theo chi nhánh với 500 dòng kết quả. Plan lịch sử nhân sự cũng dùng seek nên
+chưa đề xuất chỉ mục bổ sung cho truy vấn as-of. Các ảnh và giới hạn phép đo
+được trình bày tại Chương 11, Hình~\ref{fig:tv3-s1-before}--\ref{fig:tv3-s1-after},
+\ref{fig:tv3-s8-plan} và \ref{fig:tv3-history-plan}.
+
 \subsubsection{Chỉ mục trên hóa đơn và giao dịch điểm}
 \label{sec:tvfour-index}
 S3 và S7 lọc hóa đơn đã thanh toán theo kỳ. S4 tra hóa đơn theo hội viên rồi lấy số điểm của từng hóa đơn. Nhóm sử dụng ba chỉ mục có sẵn trong migration 008 cho các truy vấn này.
@@ -84,25 +98,19 @@ ON dbo.POINT_TRANSACTION(invoice_id, created_at) INCLUDE(points);
 Ở S4.2, hai chỉ mục tra cứu lịch sử giúp giảm Logical Reads từ 1.153 xuống 7. Đối với S3.1, do 95\% hóa đơn thỏa điều kiện lọc, việc bổ sung chỉ mục chưa cải thiện thời gian thực thi. Nhóm tiếp tục tối ưu bằng bảng tổng hợp doanh thu theo ngày (Mục~\ref{sec:tvfour-daily}), giúp giảm thời gian thực thi từ 294 ms xuống 160 ms, tương ứng 45,58\%.
 
 Ở S7, \texttt{branch\_id} đứng sau \texttt{paid\_at} nên truy vấn có thể phải lọc thêm theo chi nhánh. Để tính đúng số lượng và doanh thu từng mặt hàng, nhóm nối các dòng theo cả \texttt{invoice\_id} và \texttt{line\_no}.
+\par S6 có script thử chỉ mục theo \texttt{member\_plan\_id} để đọc cả lịch
+hủy; đây là ứng viên benchmark, chưa phải chỉ mục đã được giữ trong migration.
 
 \subsection{Thiết kế phân vùng dữ liệu}
-\label{sec:tvone-partition}
-Nhóm chia bảng \texttt{CHECKIN} theo tháng dựa trên \texttt{check\_in\_time}. S3 và S6 đều lọc theo cột này, giờ vào không bị sửa lại và mỗi tháng có số dòng gần bằng nhau. Hàm phân vùng dùng \texttt{RANGE RIGHT} với 19 mốc, tạo ra 20 phân vùng đến hết năm 2027. Lượt vào lúc 0 giờ ngày 01/07 thuộc về tháng~7.
-
-\noindent\begin{minipage}{\linewidth}
-\begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{background},columns=fullflexible,keepspaces=true]
-CREATE PARTITION FUNCTION pf_CheckinMonth (DATETIME2(0))
-AS RANGE RIGHT FOR VALUES ('2026-06-01', '2026-07-01', ..., '2027-12-01');
-CREATE PARTITION SCHEME ps_CheckinMonth
-AS PARTITION pf_CheckinMonth ALL TO ([PRIMARY]);
-\end{lstlisting}
-\end{minipage}
-
-Chỉ mục cụm mới của \texttt{CHECKIN} được chia theo tháng. Khóa chính \texttt{checkin\_id} không chứa giờ vào nên để riêng, không chia.
-
-Lệnh \texttt{TRUNCATE} một phân vùng chỉ chạy được khi mọi chỉ mục đều chia theo tháng, nên muốn dọn dữ liệu cũ thì phải xóa dần từng đợt. Hết năm 2027 cần thêm mốc tháng mới.
+% Tạm để trống theo quyết định của nhóm.
 
 \subsection{Thiết kế dữ liệu tổng hợp và phi chuẩn hóa}
+% \draftpending{Occupancy còn cần khảo sát; bảng tổng hợp doanh thu TV4 đã được thử trên benchmark.}
+\texttt{MEMBER\_YEAR\_STAT} lưu điểm và chi tiêu theo năm, được cập nhật khi
+thanh toán để phục vụ tra hạng S4. Đây là dữ liệu tổng hợp hiện có; cần đối soát
+với nguồn hóa đơn. Các view thông thường không được xem là bảng tổng hợp lưu
+sẵn.
+
 \subsubsection{Bảng tổng hợp lượt vào theo giờ}
 \label{sec:tvone-hourly}
 Bảng \texttt{CHECKIN\_HOURLY\_STAT} lưu sẵn số liệu lấp đầy của những ngày đã qua để phục vụ S3. Khóa chính cụm là \texttt{(hour\_start, branch\_id)} vì báo cáo luôn chọn ngày trước.
@@ -119,9 +127,15 @@ Bảng \texttt{CHECKIN\_HOURLY\_STAT} lưu sẵn số liệu lấp đầy của 
 \bottomrule
 \end{tabularx}\par\medskip
 
-Stored procedure \texttt{usp\_RefreshCheckinHourlyStat} chạy mỗi đêm, tính thêm những ngày vừa kết thúc trong khoảng 0,06 giây. Hệ thống luôn ghi giờ ra bằng giờ hiện tại nên số liệu của ngày đã qua không thay đổi. Khi xem báo cáo, stored procedure \texttt{usp\_GetOccupancyByHour} đọc bảng tổng hợp trước. Ngày chưa có trong bảng, chẳng hạn hôm nay, được tính trực tiếp từ \texttt{CHECKIN}.
+Thủ tục \texttt{usp\_RefreshCheckinHourlyStat} được thiết kế để chạy mỗi đêm và tính thêm các ngày đã qua; TV1 ghi nhận khoảng 0,06 giây trong phép thử. Chưa có tác vụ hẹn giờ trong ứng dụng, vì vậy cần cấu hình riêng. Khi xem báo cáo, \texttt{usp\_GetOccupancyByHour} đọc bảng tổng hợp nếu ngày đã được tổng hợp; ngày chưa có được tính trực tiếp từ \texttt{CHECKIN}.
 
-Đêm nào stored procedure không chạy thì báo cáo ngày đó chậm hơn nhưng số liệu vẫn đúng, lần chạy sau sẽ tính bù. Nếu có người sửa lượt check-in cũ thì phải xóa số tổng hợp từ ngày đó rồi chạy lại.
+Với dữ liệu tổng hợp liên tục và đầy đủ, ngày chưa được làm mới được tính trực tiếp và lần làm mới tiếp theo tính bù. Thủ tục lấy ngày sau mốc lớn nhất đã lưu; nó không tự phát hiện mọi khoảng trống cũ. Nhánh đọc bảng tổng hợp chỉ kiểm tra sự tồn tại của mốc đầu ngày, không xác minh đủ mọi chi nhánh và giờ. Khi sửa hoặc nạp thêm lượt cũ, hay nghi có dữ liệu thiếu, cần kiểm tra và làm mới lại theo hướng dẫn TV1; không xem sự hiện diện của một dòng là bằng chứng đủ dữ liệu.
+
+\par Bảng benchmark \texttt{BRANCH\_DAILY\_REVENUE} dùng PK cụm
+\texttt{(paid\_day, branch\_id)}, lưu số hóa đơn và doanh thu thuần. Tổng dòng
+hàng được tính theo từng hóa đơn trước khi trừ giảm giá một lần. Script làm
+mới toàn bộ bảng trong giao dịch; phép đo đọc chưa bao gồm chi phí làm mới.
+Bảng này không đủ chi tiết để xếp hạng theo mã sản phẩm/gói của S7.
 
 \subsubsection{Bảng tổng hợp doanh thu theo ngày}
 \label{sec:tvfour-daily}
@@ -168,14 +182,14 @@ và điểm trong cùng một transaction. Các cơ chế đã có trong mã; hi
 đồng thời cần bằng chứng tại Chương 11.
 
 \subsection{Tổng hợp giải pháp cho năm vấn đề bắt buộc}
-\draftpending{Bổ sung mã thực nghiệm của các thành viên khi hoàn tất Chương 11.}
-\begin{longtable}{P{0.27\linewidth}P{0.58\linewidth}}
-\toprule\textbf{Vấn đề/kịch bản} & \textbf{Giải pháp và căn cứ hiện có} \\
+\begin{longtable}{@{}P{0.15\linewidth}P{0.14\linewidth}P{0.43\linewidth}P{0.2\linewidth}@{}}
+\toprule
+\textbf{Vấn đề} & \textbf{Truy vấn} & \textbf{Giải pháp/trạng thái} & \textbf{Bằng chứng} \\
 \midrule\endhead
-Check-in -- S1 & Chỉ mục tra gói 015, stored procedure trong migration 014, chỉ mục lượt đang mở 017; có số đo cho bước tra gói và cho trọn một lượt quét thẻ (Mục~\ref{sec:tvone-s1}). \\
-Trùng lịch -- S2 & Chỉ mục duy nhất 001/004, stored procedure trong migration 015; cần kiểm thử hai phiên. \\
-Log/báo cáo -- S3 & Chỉ mục hóa đơn và bảng tổng hợp doanh thu theo ngày (Mục~\ref{sec:tvfour-s3}), phân vùng \texttt{CHECKIN} theo tháng và bảng tổng hợp theo giờ trong 017 (Mục~\ref{sec:tvone-partition-test} và~\ref{sec:tvone-s3}). \\
-Điểm/hạng -- S4 & Đối chiếu điểm và chi tiêu theo năm với hóa đơn, tra lịch sử điểm theo hội viên (Mục~\ref{sec:tvfour-s4}). \\
-Nhân sự/lương -- S5 & Lịch sử phân công/lương, trigger và điều chuyển 015; TV3 có kiểm thử, tổng lương và quy thuộc hoa hồng còn cần hoàn thiện. \\
+1 -- Check-in & S1; T03/T04 & Chỉ mục tra gói 015; cổng 014 và tối ưu 017. TV3 đo bước tra gói; TV1 đo toàn lượt check-in. & 11.4; Hình~\ref{fig:tv3-s1-before}--\ref{fig:tv3-s1-after} \\
+2 -- Trùng lịch & S2; T05/T06 & Khóa và unique slot 001/004/015 đã có; cần hai phiên và dữ liệu cuối sau commit. & 10.7; 11.7 \\
+3 -- Log/báo cáo & S3; T07/T08 & Chỉ mục 008; tổng hợp doanh thu thử bằng \texttt{00\_refresh\_daily.sql} của TV4. TV1 đã đo occupancy; phần phân vùng tạm để trống. & 11.5; mục TV4 S3 \\
+4 -- Điểm/hạng & S4; T09/T10 & Thống kê năm và giao dịch thanh toán; TV4 đo các đường đọc, chưa đo toàn bộ ghi/thanh toán. & 11.4; mục TV4 S4 \\
+5 -- Nhân sự/lương & S5; T01/T18/T19 & Phân công/lương và trigger 015; hoa hồng theo chuẩn đã chốt tại 016. Tổng lương và kiểm thử SQL S5 còn cần hoàn thiện. & 11.6; Hình~\ref{fig:tv3-staff-after} \\
 \bottomrule\end{longtable}
 \endgroup

@@ -102,3 +102,10 @@ Mỗi chức năng gồm mô tả ngắn, hình giao diện và kết quả th�
 - C. SQL và script cài đặt dài.
 - D. Truy vấn, kịch bản kiểm thử và kết quả bổ sung.
 - E. Hướng dẫn tạo dữ liệu và tái lập thực nghiệm.
+
+## Quyết định rà soát hiện hành
+
+- Migration 016 là chuẩn đã chốt cho hoa hồng: tính theo tháng ngày dạy và chi nhánh công tác có phân công HLV hiệu lực tại ngày dạy; đơn giá tháng áp dụng chung. Việc kiểm thử và tính lương cơ bản vẫn phải được xác nhận riêng.
+- Logic DB làm chuẩn cho trạng thái hạn gói và điều kiện HLV liên chi nhánh. UI chăm sóc dùng trực tiếp trạng thái DB; API tìm slot đã xét HLV liên chi nhánh theo phân công hiệu lực và điều kiện chi nhánh tổ chức. Cần bổ sung minh họa và kiểm chứng SQL thực tế cho luồng đã cập nhật.
+- Các mục phân vùng giữ tiêu đề, tạm để trống.
+- Phụ lục A/B đang được cân nhắc lược bỏ phần trùng; chưa quyết định thay đổi mục lục chính hoặc xóa phụ lục.

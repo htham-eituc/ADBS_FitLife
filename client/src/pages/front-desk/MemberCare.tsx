@@ -12,23 +12,15 @@ import {
 import { TableRow } from "@/components/ui/table";
 import { useResource } from "@/hooks/use-resource";
 import { ResourceState } from "@/components/shared/CatalogForm";
-import { formatDate, isoDate } from "@/data/member";
-
-const daysFromToday = (value: string) =>
-  Math.round(
-    (new Date(value + "T12:00:00").getTime() -
-      new Date(isoDate(0) + "T12:00:00").getTime()) /
-      86400000,
-  );
+import { formatDate } from "@/data/member";
 
 export default function MemberCare() {
-  const [expiryDays, setExpiryDays] = useState(7);
   const [absentDays, setAbsentDays] = useState(30);
-  const members = useResource<{member_id:number;full_name:string;phone:string;next_end_date:string|null}[]>('/members');
+  const members = useResource<{member_id:number;full_name:string;phone:string;next_end_date:string|null;status:string}[]>('/members');
   const inactive = useResource<{member_id:number;full_name:string;phone:string;last_check_in:string|null;reg_date:string}[]>(`/members/inactive?days=${Math.max(1, Math.floor(absentDays) || 1)}`);
   const rows = [
     ...(members.data??[])
-      .filter((row) => row.next_end_date && daysFromToday(row.next_end_date) >= 0 && daysFromToday(row.next_end_date) <= expiryDays)
+      .filter((row) => row.status === 'Sắp hết hạn' && row.next_end_date)
       .map((row) => ({
         id: row.member_id,
         member: row.full_name,
@@ -60,17 +52,17 @@ export default function MemberCare() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:w-2/3">
           <FormInput
             id="care-expiry"
-            label="Gói hết hạn trong vòng (ngày)"
-            type="number"
-            min={1}
-            value={expiryDays}
-            onChange={(event) => setExpiryDays(Number(event.target.value))}
+            label="Gói sắp hết hạn"
+            value="Dưới 14 ngày — theo trạng thái hệ thống"
+            readOnly
           />
           <FormInput
             id="care-absent"
             label="Không check-in từ (ngày)"
             type="number"
             min={1}
+            max={3650}
+            step={1}
             value={absentDays}
             onChange={(event) => setAbsentDays(Number(event.target.value))}
           />

@@ -25,6 +25,13 @@ const PAGE_SIZE = 10;
 type Branch = { branch_id: number; name: string };
 type FormMode = 'create' | 'edit' | 'transfer' | 'end';
 const today = () => new Date().toLocaleDateString('sv-SE');
+function earliestTransfer(start: string | null | undefined) {
+  const monthStart = today().slice(0, 8) + '01';
+  if (!start) return monthStart;
+  const next = new Date(start + 'T12:00:00');
+  next.setDate(next.getDate() + 1);
+  return [monthStart, next.toLocaleDateString('sv-SE')].sort().at(-1);
+}
 
 function emptyForm(branchId: number) {
   return {
@@ -306,7 +313,7 @@ export default function Staff() {
               <input className="block w-full rounded border p-2" required value={form.phone} onChange={event => setForm({ ...form, phone: event.target.value })} />
             </label>
             <label>Lương cơ bản {mode === 'edit' && '(để trống nếu không đổi)'}
-              <input className="block w-full rounded border p-2" type="number" min="1" required={mode === 'create'} value={form.base_salary} onChange={event => setForm({ ...form, base_salary: event.target.value })} />
+              <input className="block w-full rounded border p-2" type="number" min="0.01" step="0.01" required={mode === 'create'} value={form.base_salary} onChange={event => setForm({ ...form, base_salary: event.target.value })} />
             </label>
             {mode === 'edit' && <label>Ngày hiệu lực lương
               <input className="block w-full rounded border p-2" type="date" value={form.effective_date} onChange={event => setForm({ ...form, effective_date: event.target.value })} />
@@ -325,7 +332,7 @@ export default function Staff() {
               </select>
             </label>
             <label>Ngày bắt đầu
-              <input className="block w-full rounded border p-2" type="date" required value={form.start_date} onChange={event => setForm({ ...form, start_date: event.target.value })} />
+              <input className="block w-full rounded border p-2" type="date" required min={mode === 'transfer' ? earliestTransfer(selected?.start_date) : undefined} max={mode === 'transfer' ? today() : undefined} value={form.start_date} onChange={event => setForm({ ...form, start_date: event.target.value })} />
             </label>
           </>}
 

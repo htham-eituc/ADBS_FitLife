@@ -1,35 +1,74 @@
 % !TeX root = ../main.tex
 \section{Cài đặt cơ sở dữ liệu}
 \begingroup\small\sloppy
+\let\dbunderscore\_
+\renewcommand{\_}{\dbunderscore\allowbreak}
 \subsection{Cài đặt lược đồ và thứ tự migration}
-Các script nằm trong \texttt{database/migrations}, áp dụng theo thứ tự
-001 đến 017. Migration 001 tạo 34 bảng; các migration tiếp theo bổ sung thuộc tính,
-giá trị mặc định, chỉ mục, view và stored procedure. Khi một đối tượng được định nghĩa
-lại, báo cáo sử dụng định nghĩa có hiệu lực sau migration cuối cùng.
+Phạm vi danh mục là mã cài đặt trong repository đến migration 017, không tự xác nhận tất cả đối tượng đã được triển khai trên mọi cơ sở dữ liệu. Áp dụng script theo số tăng dần vào DB được chọn; không chạy lại migration cũ sau bản mới mà không áp dụng lại định nghĩa cuối. Danh mục ghi đường dẫn định nghĩa cuối cùng cho từng đối tượng.
+\par Migration 001 tạo 34 bảng nghiệp vụ với PK/FK/UQ/CHECK; 002--009 bổ sung thuộc tính, sinh mã và các module. 010--013 cập nhật nhân sự chi nhánh, gói và cổng; 014--016 điều chỉnh quy tắc liên chi nhánh, phân công và hoa hồng. Migration 016 chỉ tạo thủ tục, không thêm bảng nghiệp vụ.
+\begin{longtable}{@{}P{0.55\linewidth}P{0.37\linewidth}@{}}
+\toprule
+\textbf{Script theo thứ tự} & \textbf{Phạm vi} \\
+\midrule\endhead
+\path{database/migrations/001_create_schema.sql} & Lược đồ gốc \\
+\path{database/migrations/002_add_images_and_ids.sql} & Ảnh, sinh mã, CHECK bổ sung \\
+\path{database/migrations/003_members_plans.sql} & Hội viên và gói \\
+\path{database/migrations/004_staff_pt.sql} & Nhân sự và PT \\
+\path{database/migrations/005_branch_management.sql} & Chi nhánh và dịch vụ \\
+\path{database/migrations/006_service_images.sql} & Dữ liệu ảnh dịch vụ \\
+\path{database/migrations/007_service_descriptions.sql} & Mô tả dịch vụ/tiện ích \\
+\path{database/migrations/008_billing_reports.sql} & Chỉ mục hóa đơn và điểm \\
+\path{database/migrations/009_checkins.sql} & Cửa/check-in và view \\
+\path{database/migrations/010_auto_branch_manager.sql} & Tự bổ sung quản lý \\
+\path{database/migrations/011_backfill_branch_staff.sql} & Bổ sung nhân viên chi nhánh \\
+\path{database/migrations/012_future_member_plans.sql} & Trạng thái gói tương lai \\
+\path{database/migrations/013_checkin_fixes.sql} & Sửa view và cổng \\
+\path{database/migrations/014_report_cross_branch_rules.sql} & Quy tắc liên chi nhánh \\
+\path{database/migrations/015_staff_assignment_integrity.sql} & Chỉ mục tra gói và phân công \\
+\path{database/migrations/016_pt_commission_calculation.sql} & Tính hoa hồng dùng chung \\
+\path{database/migrations/017_checkin_optimization.sql} & Tối ưu check-in và thống kê theo giờ \\
+\bottomrule\end{longtable}
 
 \subsection{Cài đặt chỉ mục}
-Chỉ mục duy nhất thanh toán thành công, lượt check-in mở và slot HLV được tạo
-trong 001; chỉ mục phân công đang mở và slot theo gói nằm trong 004. Migration
-008 bổ sung chỉ mục hóa đơn/điểm. Migration 015 thêm chỉ mục tra gói và kiểm tra
-định nghĩa nếu chỉ mục cùng tên đã tồn tại. Migration 017 chuyển khóa chính của
+Ngoài chỉ mục sinh bởi PK/UQ, các chỉ mục tường minh dưới đây đã có script. Unique có điều kiện là cơ chế toàn vẹn; các chỉ mục còn lại phục vụ đường truy xuất. Chi phí và kết quả đo xem Chương 9 và 11.
+\begin{longtable}{@{}P{0.31\linewidth}P{0.31\linewidth}P{0.3\linewidth}@{}}
+\toprule
+\textbf{Chỉ mục} & \textbf{Khóa/phạm vi} & \textbf{Script} \\
+\midrule\endhead
+\texttt{UX\_PAYMENT\_TXN\_success} & \texttt{PAYMENT\_TXN} \texttt{(invoice\_id)}; RB-HD-03: duy nhất khi Thành công & \path{database/migrations/001_create_schema.sql} \\
+\texttt{UX\_CHECKIN\_open\_member} & \texttt{CHECKIN} \texttt{(member\_id)}; RB-KC-03: duy nhất khi chưa ra & \path{database/migrations/001_create_schema.sql} \\
+\texttt{UX\_PT\_APPOINTMENT\_trainer\_slot} & \texttt{PT\_APPOINTMENT} \texttt{(trainer\_id, appt\_date, start\_time)}; RB-PT-03: lịch khác Hủy & \path{database/migrations/001_create_schema.sql} \\
+\texttt{UX\_WORK\_ASSIGNMENT\_active} & \texttt{WORK\_ASSIGNMENT} \texttt{(staff\_id)}; RB-NS-01: end\_date IS NULL & \path{database/migrations/004_staff_pt.sql} \\
+\texttt{UX\_PT\_APPOINTMENT\_member\_slot} & \texttt{PT\_APPOINTMENT} \texttt{(member\_plan\_id, appt\_date, start\_time)}; RB-PT-03: theo gói, khác Hủy & \path{database/migrations/004_staff_pt.sql} \\
+\texttt{IX\_INVOICE\_report\_paid} & \texttt{INVOICE} \texttt{(status,paid\_at,branch\_id)}; T08/T13/T14; INCLUDE invoice\_id, discount & \path{database/migrations/008_billing_reports.sql} \\
+\texttt{IX\_INVOICE\_member\_history} & \texttt{INVOICE} \texttt{(member\_id,created\_at)}; T10; INCLUDE branch\_id, status & \path{database/migrations/008_billing_reports.sql} \\
+\texttt{IX\_POINT\_TRANSACTION\_history} & \texttt{POINT\_TRANSACTION} \texttt{(invoice\_id,created\_at)}; T10; INCLUDE points & \path{database/migrations/008_billing_reports.sql} \\
+\texttt{IX\_MEMBER\_PLAN\_member\_start} & \texttt{MEMBER\_PLAN} \texttt{(member\_id, start\_date)}; T03/T16; INCLUDE plan\_code, status, remaining\_sessions & \path{database/migrations/015_staff_assignment_integrity.sql} \\
+\texttt{IX\_CHECKIN\_branch\_time} & \texttt{CHECKIN} \texttt{(branch\_id, check\_in\_time, checkin\_id)}; cụm, duy nhất; T07/T11 & \path{database/migrations/017_checkin_optimization.sql} \\
+\texttt{IX\_CHECKIN\_open\_branch} & \texttt{CHECKIN} \texttt{(branch\_id)}; chỉ lượt chưa ra; T04 & \path{database/migrations/017_checkin_optimization.sql} \\
+\texttt{IX\_CHECKIN\_member\_time} & \texttt{CHECKIN} \texttt{(member\_id, check\_in\_time DESC)}; T11/T17 & \path{database/migrations/017_checkin_optimization.sql} \\
+\bottomrule\end{longtable}
+
+Migration 017 chuyển khóa chính của
 \texttt{CHECKIN} sang không cụm, tạo chỉ mục cụm \texttt{IX\_CHECKIN\_branch\_time}
 và hai chỉ mục phụ \texttt{IX\_CHECKIN\_open\_branch}, \texttt{IX\_CHECKIN\_member\_time}. Các lựa chọn được giải thích tại
 Chương 9, kết quả đo trình bày tại Chương 11.
 
+Chỉ mục ứng viên trong \path{database/benchmark/TV2/scripts/04-s6-index-experiment.sql} là thử nghiệm có thể tạo/xóa, chưa được liệt kê như migration triển khai.
 \subsection{Cài đặt phân vùng}
-Migration 017 tạo hàm phân vùng \texttt{pf\_CheckinMonth}, lược đồ phân vùng
-\texttt{ps\_CheckinMonth} và đặt chỉ mục cụm của \texttt{CHECKIN} lên lược đồ này.
-Các chỉ mục còn lại nằm trên nhóm tệp \texttt{PRIMARY}. Script kiểm tra đối tượng
-đã tồn tại trước khi tạo nên có thể chạy lại. Việc sắp xếp lại 2.160.000 dòng mất
-khoảng 33 giây, vì vậy nên cài đặt khi ứng dụng không hoạt động.
+% Tạm để trống theo quyết định của nhóm.
 
 \subsection{Cài đặt view và dữ liệu tổng hợp}
-\texttt{vw\_MemberPlanStatus} trong 012 suy loại, hạn và trạng thái gói;
-\texttt{vw\_MemberSummary} trong 013 tổng hợp hồ sơ, gói, điểm/hạng và lần
-check-in gần nhất. Migration 009 tạo các view lịch sử, cửa và occupancy.
-\texttt{MEMBER\_YEAR\_STAT} là bảng thống kê lưu sẵn, được cập nhật trong
-transaction xác nhận thanh toán của \texttt{confirmPayment}.
-
+\begin{longtable}{@{}P{0.31\linewidth}P{0.31\linewidth}P{0.3\linewidth}@{}}
+\toprule
+\textbf{Đối tượng đã có mã cài đặt} & \textbf{Mục đích/liên kết} & \textbf{Định nghĩa cuối} \\
+\midrule\endhead
+\texttt{vw\_MemberPlanStatus} & Suy loại, hạn và trạng thái gói; T03/T16; RB-HV-02/RB-HV-03 & \path{database/migrations/012_future_member_plans.sql} \\
+\texttt{vw\_MemberSummary} & Hồ sơ, gói, thống kê năm và lần vào gần nhất; T16; RB-DT-04 & \path{database/migrations/013_checkin_fixes.sql} \\
+\texttt{vw\_CheckinHistory} & Lịch sử lượt vào/ra; T04/T11; RB-KC-03 & \path{database/migrations/009_checkins.sql} \\
+\texttt{vw\_AccessGateSummary} & Cửa và số lượt trong ngày; RB-KC-02/RB-KC-03 & \path{database/migrations/017_checkin_optimization.sql} \\
+\texttt{vw\_BranchOccupancy} & Số lượt đang mở theo chi nhánh; S1/S3; RB-KC-02 & \path{database/migrations/009_checkins.sql} \\
+\bottomrule\end{longtable}
 Trong cơ sở dữ liệu thực nghiệm, nhóm chạy \texttt{00\_refresh\_daily.sql} tại
 \texttt{database/benchmark/TV4/scripts/revenue} để tạo và nạp lại
 \texttt{BRANCH\_DAILY\_REVENUE}. Script cộng tiền hàng theo hóa đơn, trừ giảm giá rồi nhóm theo ngày thanh toán và chi nhánh. Khi hóa đơn thay đổi, cần chạy lại script trước khi dùng bảng này để lập báo cáo. API tài chính hiện tính trực tiếp từ hóa đơn.
@@ -40,8 +79,42 @@ của từng chi nhánh. Bảng được cập nhật bằng \texttt{usp\_Refres
 Migration này cũng định nghĩa lại \texttt{vw\_AccessGateSummary} với gợi ý
 \texttt{FORCESEEK} để tìm theo chi nhánh thay vì quét bảng.
 
+Các view trên là view thông thường; dữ liệu được suy khi truy vấn. \texttt{MEMBER\_YEAR\_STAT} là bảng tổng hợp năm thuộc schema 001, được cập nhật trong giao dịch thanh toán tại \path{server/src/repositories/invoiceRepository.js}.
+\par Bảng \texttt{BRANCH\_DAILY\_REVENUE} được tạo/làm mới trong \path{database/benchmark/TV4/scripts/revenue/00_refresh_daily.sql}. PK cụm là (paid\_day, branch\_id); các cột còn lại là invoices và net\_revenue. Phạm vi là DB benchmark TV4, chưa xác nhận là nguồn đọc của API ứng dụng. Script xóa/nạp lại trong một giao dịch; chưa có lịch refresh tự động được xác nhận.
 \subsection{Cài đặt stored procedure và function}
-Các stored procedure quản lý hội viên thuộc 003; nhân sự và PT bắt đầu từ 004; chi nhánh
+\begin{longtable}{@{}P{0.31\linewidth}P{0.31\linewidth}P{0.3\linewidth}@{}}
+\toprule
+\textbf{Đối tượng đã có mã cài đặt} & \textbf{Mục đích/liên kết} & \textbf{Định nghĩa cuối} \\
+\midrule\endhead
+\texttt{usp\_RefreshMemberPlanStatus} & Làm mới trạng thái lưu của gói khi đọc chi tiết; RB-HV-02/RB-HV-03 & \path{database/migrations/012_future_member_plans.sql} \\
+\texttt{usp\_CreateMember} & Tạo hồ sơ hội viên; RB-HV-01/RB-HV-04; S4/S10 & \path{database/migrations/003_members_plans.sql} \\
+\texttt{usp\_UpdateMember} & Cập nhật hồ sơ; RB-HV-01/RB-HV-04 & \path{database/migrations/003_members_plans.sql} \\
+\texttt{usp\_DeleteMember} & Xóa hội viên khi được phép; RB-HV-01/RB-HV-02 & \path{database/migrations/003_members_plans.sql} \\
+\texttt{usp\_CreateStaff} & Tạo nhân viên/phân công/lương; S5; RB-NS-01/RB-NS-02/RB-NS-06 & \path{database/migrations/004_staff_pt.sql} \\
+\texttt{usp\_UpdateStaff} & Cập nhật hồ sơ và thêm mức lương; T18; RB-NS-02/RB-NS-04 & \path{database/migrations/004_staff_pt.sql} \\
+\texttt{usp\_TransferStaff} & Điều chuyển theo ngày hiệu lực; T18; RB-NS-01/RB-NS-04 & \path{database/migrations/015_staff_assignment_integrity.sql} \\
+\texttt{usp\_EndStaffAssignment} & Kết thúc phân công; S5; RB-NS-01/RB-NS-06 & \path{database/migrations/004_staff_pt.sql} \\
+\texttt{usp\_DeleteStaff} & Xóa nhân viên theo điều kiện; S5 & \path{database/migrations/004_staff_pt.sql} \\
+\texttt{usp\_CreatePtAppointment} & Kiểm tra và tạo lịch PT; T06; RB-PT-01/RB-PT-02/RB-PT-03/RB-PT-08/RB-PT-09/RB-PT-10 & \path{database/migrations/015_staff_assignment_integrity.sql} \\
+\texttt{usp\_CancelPtAppointment} & Hủy lịch hẹn; S2; RB-PT-03 & \path{database/migrations/004_staff_pt.sql} \\
+\texttt{usp\_CompletePtAppointment} & Hoàn thành lịch, trừ buổi; RB-PT-04/RB-PT-05 & \path{database/migrations/004_staff_pt.sql} \\
+\texttt{usp\_ReviewTrainer} & Ghi đánh giá và tính lại điểm HLV; RB-PT-06/RB-PT-07 & \path{database/migrations/004_staff_pt.sql} \\
+\texttt{usp\_SetBranchServices} & Thay danh sách dịch vụ chi nhánh; RB-CN-02/RB-CN-04 & \path{database/migrations/005_branch_management.sql} \\
+\texttt{usp\_SaveBranch} & Tạo/sửa chi nhánh và liên kết; RB-CN-01/RB-CN-02/RB-CN-04 & \path{database/migrations/011_backfill_branch_staff.sql} \\
+\texttt{usp\_DeleteBranch} & Xóa chi nhánh theo điều kiện; RB-CN-02/RB-CN-04 & \path{database/migrations/005_branch_management.sql} \\
+\texttt{usp\_CreateAccessGate} & Tạo cửa kiểm soát; RB-KC-02/RB-KC-03 & \path{database/migrations/009_checkins.sql} \\
+\texttt{usp\_GateCheckIn} & Kiểm tra và ghi lượt vào; T03/T04; RB-KC-02/RB-KC-03/RB-KC-08 & \path{database/migrations/014_report_cross_branch_rules.sql} \\
+\texttt{usp\_GateCheckOut} & Ghi lượt ra; RB-KC-03/RB-KC-08 & \path{database/migrations/013_checkin_fixes.sql} \\
+\texttt{usp\_AssignBranchManager} & Bổ sung quản lý chi nhánh; RB-CN-02 & \path{database/migrations/011_backfill_branch_staff.sql} \\
+\texttt{usp\_EnsureBranchSalesStaff} & Bổ sung nhân viên bán hàng; RB-CN-02 & \path{database/migrations/011_backfill_branch_staff.sql} \\
+\texttt{usp\_GetPtCommissions} & Tính hoa hồng theo phân công/ngày dạy; T19; RB-NS-03; quy tắc đã chốt & \path{database/migrations/016_pt_commission_calculation.sql} \\
+\texttt{usp\_GetOccupancyByHour} & Số lượt vào và người có mặt đầu giờ; T07 & \path{database/migrations/017_checkin_optimization.sql} \\
+\texttt{usp\_RefreshCheckinHourlyStat} & Tính dữ liệu tổng hợp các ngày đã qua; T07 & \path{database/migrations/017_checkin_optimization.sql} \\
+\texttt{usp\_GetCheckins} & Tra lượt check-in theo bộ lọc; T11 & \path{database/migrations/017_checkin_optimization.sql} \\
+\texttt{usp\_GetInactiveMembers} & Tra hội viên lâu chưa quay lại; T17 & \path{database/migrations/017_checkin_optimization.sql} \\
+\bottomrule\end{longtable}
+
+Các thủ tục quản lý hội viên thuộc 003; nhân sự và PT bắt đầu từ 004; chi nhánh
 thuộc 005, 010, 011; cổng thuộc 009, 013, 014. Định nghĩa cuối của
 \texttt{usp\_GateCheckIn} ở 014; \texttt{usp\_TransferStaff} và
 \texttt{usp\_CreatePtAppointment} ở 015. Migration 017 thêm \texttt{usp\_GetOccupancyByHour},
@@ -50,13 +123,49 @@ thuộc 005, 010, 011; cổng thuộc 009, 013, 014. Định nghĩa cuối của
 trong các migration hiện có; không liệt kê hàm SQL Server có sẵn như đối tượng
 do nhóm cài đặt.
 
+Không tìm thấy CREATE FUNCTION trong migration 001--017. Hàm SQL Server có sẵn không được liệt kê là function do nhóm cài đặt.
+\par Thủ tục hoa hồng 016 nhận khoảng ngày bao gồm hai đầu và branch\_id tùy chọn, chụp dữ liệu vào bảng tạm trước khi kiểm tra/tổng hợp. Thiếu hoặc nhiều phân công HLV, hay thiếu đơn giá, làm phép tính bị từ chối. Quy tắc phân bổ theo phân công HLV có hiệu lực tại ngày dạy là chuẩn đã chốt; kiểm thử thực thi trên SQL Server vẫn cần bằng chứng.
 \subsection{Cài đặt trigger}
-\texttt{trg\_WorkAssignment\_NoOverlap} trong 015 chạy sau INSERT/UPDATE,
-khóa theo nhân viên và kiểm tra chồng lấn, kể cả ghi nhiều dòng. Trigger bảo vệ
-ghi mới/cập nhật; dữ liệu chồng lấn đã tồn tại cần được kiểm tra riêng.
+\begin{longtable}{@{}P{0.31\linewidth}P{0.31\linewidth}P{0.3\linewidth}@{}}
+\toprule
+\textbf{Đối tượng đã có mã cài đặt} & \textbf{Mục đích/liên kết} & \textbf{Định nghĩa cuối} \\
+\midrule\endhead
+\texttt{trg\_WorkAssignment\_NoOverlap} & Chặn phân công chồng lấn sau ghi; T18; RB-NS-01 & \path{database/migrations/015_staff_assignment_integrity.sql} \\
+\bottomrule\end{longtable}
 
-\subsection{Cài đặt transaction và kiểm soát đồng thời}
-Các stored procedure xử lý check-in và đặt lịch PT dùng transaction kết hợp với application lock. Khi check-in, hệ thống khóa theo chi nhánh. Khi đặt lịch PT, hệ thống khóa theo hội viên và khung giờ.
+Trigger chạy AFTER INSERT/UPDATE, lấy các nhân viên bị ảnh hưởng từ inserted và kiểm tra cả ghi nhiều dòng. Nó không sửa dữ liệu chồng lấn tồn tại trước khi cài đặt và không ngăn mọi thay đổi lịch sử không chồng lấn.
+\subsection{Cài đặt giao dịch và kiểm soát đồng thời}
+\begin{longtable}{@{}P{0.24\linewidth}P{0.5\linewidth}P{0.18\linewidth}@{}}
+\toprule
+\textbf{Luồng/nguồn} & \textbf{Cơ chế hiện có} & \textbf{Liên kết} \\
+\midrule\endhead
+Cổng -- 014 & Application lock theo chi nhánh, kiểm tra lượt mở và sức chứa, ghi CHECKIN trong giao dịch. Unique open-member chặn lượt mở thứ hai. & T03/T04; RB-KC-02/RB-KC-03 \\
+Đặt PT -- 015 & UPDLOCK/HOLDLOCK trên gói và phân công; application lock theo hội viên/ngày/giờ; kiểm tra lịch và unique slot. & T06; RB-PT-01/RB-PT-02/RB-PT-03 \\
+Điều chuyển -- 015 & TRY/CATCH rollback; đóng phân công cũ và thêm mới; kiểm tra hồi tố/lịch, trigger khóa theo nhân viên. & T18; RB-NS-01/RB-NS-04 \\
+Thanh toán -- invoiceRepository & Transaction dùng chung cho hóa đơn, tồn/gói và điểm; khóa hóa đơn/thống kê và các dữ liệu liên quan trước khi cập nhật. & T09; RB-HD-03/RB-HD-06/RB-HD-07/RB-HD-08/RB-HV-06/RB-DT-01/RB-DT-02 \\
+Tổng hợp doanh thu -- TV4 & Xóa/nạp lại bảng benchmark trong giao dịch, TABLOCKX, rollback khi lỗi. & T08; 11.5 \\
+\bottomrule\end{longtable}
 
-Khi xác nhận thanh toán, hệ thống sử dụng transaction với Isolation Level là \texttt{SERIALIZABLE}. Hóa đơn được khóa bằng \texttt{UPDLOCK} và \texttt{HOLDLOCK} nhằm tránh xử lý trùng khi có nhiều yêu cầu thanh toán đồng thời. Các thao tác cập nhật hóa đơn, tồn kho, gói tập và điểm tích lũy được thực hiện trong cùng một transaction để đảm bảo tính nguyên tử.
+Đường ứng dụng phải gọi thủ tục/giao dịch đúng để hưởng các kiểm tra liên bảng. Các khóa trong mã chưa chứng minh kết quả hai phiên sau commit. Thủ tục đặt PT dùng XACT\_ABORT nhưng chưa có TRY/CATCH rollback tường minh; cần kiểm chứng dọn giao dịch và xử lý deadlock trong phần thử nghiệm. Xem Mục 11.7 cho trạng thái bằng chứng.
+
+\par\medskip\noindent\textbf{Phạm vi bảo đảm các ràng buộc liên bảng.}
+Chương 7 đặc tả quy tắc nghiệp vụ; danh mục đối tượng ở trên không đồng nghĩa
+mọi quy tắc đều đã được bảo đảm đầy đủ. Đối chiếu các đường ghi hiện có cho thấy:
+\begin{longtable}{@{}P{0.23\linewidth}P{0.69\linewidth}@{}}
+\toprule
+\textbf{Ràng buộc} & \textbf{Phạm vi cài đặt hiện hành} \\
+\midrule\endhead
+RB-CN-02/RB-CN-08 & Có thủ tục bổ sung quản lý, nhân viên và xử lý check-out; chưa có kiểm tra đầy đủ điều kiện mở và giao dịch phối hợp tạm đóng, xử lý lịch PT, điều chuyển toàn bộ nhân viên. \\
+RB-CN-04 & Thủ tục gỡ dịch vụ cảnh báo khi có gói còn hiệu lực trong hệ thống; chưa kiểm tra riêng lịch PT của chi nhánh bị gỡ. \\
+RB-HV-03 & CHECK chỉ bảo đảm số lượt NULL hoặc không âm; giới hạn theo từng loại gói phụ thuộc đường cấp và sử dụng gói, không được CHECK liên bảng bảo vệ trước mọi lệnh ghi trực tiếp. \\
+RB-HD-02/RB-HD-04/RB-HD-05; RB-KC-05/RB-KC-07 & Các giao dịch ứng dụng tạo chi tiết, nhập tồn và chặn xác nhận lại hóa đơn đã trả. Chưa có trigger bảo vệ toàn bộ tính bất biến, sự tồn tại chi tiết và phân loại dòng trước mọi lệnh ghi trực tiếp. \\
+RB-HD-06 & Giá được đọc lại khi thanh toán; hạng áp dụng đã được ghi khi lập hóa đơn và dùng để tính giảm giá. Việc xác định lại hạng tại thời điểm thanh toán không được suy diễn từ bước cập nhật giá. \\
+RB-DT-05/RB-DT-06 & Có UQ/CHECK ngưỡng và FK từ hóa đơn đến hạng; chưa có cơ chế bảo vệ đầy đủ thứ tự các hạng hoặc phiên bản ngưỡng đã áp dụng trước thao tác cập nhật trực tiếp. \\
+RB-PT-04/RB-PT-06 & Thủ tục hoàn thành kiểm tra HLV, trạng thái, giờ kết thúc và số buổi; chưa đối chiếu lượt check-in bao phủ buổi tập. Thủ tục đánh giá kiểm tra chủ gói, lịch hoàn thành, điểm và tính duy nhất; chưa kiểm tra hạn 7 ngày. \\
+RB-NS-04 & Điều chuyển chặn một số thay đổi hồi tố; trigger chống chồng lấn không bảo vệ mọi lệnh sửa/xóa trực tiếp lịch sử phân công, lương, lịch hoàn thành và đơn giá. \\
+RB-NS-05 & Có dữ liệu lịch sử lương và phân công; chưa có thủ tục tổng hợp đầy đủ lương cơ bản theo ngày hiệu lực. Thủ tục hoa hồng không thay thế phép tính này. \\
+\bottomrule\end{longtable}
+Các kết quả kiểm chứng được trình bày riêng tại Chương 11; việc có mã kiểm tra
+không được dùng thay cho bằng chứng thực nghiệm.
+
 \endgroup

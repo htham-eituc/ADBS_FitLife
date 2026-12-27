@@ -17,7 +17,7 @@ export const staffApi={
 };
 export const ptApi={
  appointments:(filter:{branch_id?:number;member_id?:number;trainer_id?:number}={})=>request<Appointment[]>('/pt/appointments?'+new URLSearchParams(Object.entries(filter).map(([k,v])=>[k,String(v)]))),
- availability:(branch_id:number,appt_date:string)=>request<Slot[]>(`/pt/availability?branch_id=${branch_id}&appt_date=${appt_date}`),
+ availability:(branch_id:number,appt_date:string,member_id?:number)=>request<Slot[]>(`/pt/availability?branch_id=${branch_id}&appt_date=${appt_date}${member_id ? `&member_id=${member_id}` : ''}`),
  book:(v:{member_plan_id:number;trainer_id:number;branch_id:number;appt_date:string;start_time:string})=>request<{appointment_id:number}>('/pt/appointments',{method:'POST',body:json(v)}),
  cancel:(id:number)=>request<void>(`/pt/appointments/${id}/cancel`,{method:'POST'}),
  complete:(id:number,trainer_id:number)=>request<void>(`/pt/appointments/${id}/complete`,{method:'POST',body:json({trainer_id})}),

@@ -78,8 +78,9 @@ async function getMemberPlans(memberId) {
         member_plan_id, plan_code, plan_name, service_name, plan_type,
         CONVERT(CHAR(10), start_date, 23) AS start_date,
         CONVERT(CHAR(10), end_date, 23) AS end_date,
-        duration_months, remaining_sessions, status
-      FROM dbo.vw_MemberPlanStatus
+        duration_months, remaining_sessions, status,
+        (SELECT COUNT(*) FROM dbo.PT_APPOINTMENT a WHERE a.member_plan_id = v.member_plan_id AND a.status = N'Đã đặt') AS booked_sessions
+      FROM dbo.vw_MemberPlanStatus v
       WHERE member_id = @member_id
       ORDER BY CASE WHEN status = N'Còn hiệu lực' THEN 0 ELSE 1 END, start_date DESC, member_plan_id DESC;
     `);

@@ -45,6 +45,13 @@ function plan(body) {
   return { error: null };
 }
 
+function planType(serviceName, body) {
+  if (serviceName === 'Spa' && (body.duration_months != null || body.session_count != null)) return { error: 'Vé Spa không có thời hạn hay số buổi PT.' };
+  if (serviceName === 'PT' && (!isPositiveId(body.duration_months) || !isPositiveId(body.session_count))) return { error: 'Gói PT cần thời hạn và số buổi nguyên dương.' };
+  if (!['Spa', 'PT'].includes(serviceName) && (![3, 6, 12].includes(body.duration_months) || body.session_count != null)) return { error: 'Gói tập cần thời hạn 3, 6 hoặc 12 tháng và không có số buổi PT.' };
+  return { error: null };
+}
+
 function amenity(body) {
   if (!isObject(body) || !isText(body.name, 150) || !validDescription(body.description) || !Array.isArray(body.branches)) {
     return { error: 'Tên, mô tả hoặc chi nhánh tiện ích không hợp lệ.' };
@@ -76,4 +83,4 @@ function validatePlanCode(value) {
   return { error: null, value };
 }
 
-module.exports = { service, plan, amenity, validateCatalogId, validatePlanCode };
+module.exports = { service, plan, planType, amenity, validateCatalogId, validatePlanCode };

@@ -44,7 +44,7 @@ export default function Payroll(){
   {staffError&&<p role="alert" className="text-red-600">Không tải được danh sách nhân viên: {staffError}</p>}
   <PtCommissionBreakdown rows={rows} trainerId={selected} loading={loading} error={error}/>
   <div className="flex flex-wrap items-end gap-4">
-   <FlowbiteField label="Mức mỗi buổi của tháng (áp dụng toàn hệ thống)" id="commission-rate"><FlowbiteInput id="commission-rate" className={`${inputControlClass} w-44`} type="number" min="0" value={rate} onChange={e=>setRate(e.target.value)}/></FlowbiteField>
+   <FlowbiteField label="Mức mỗi buổi của tháng (áp dụng toàn hệ thống)" id="commission-rate"><FlowbiteInput id="commission-rate" className={`${inputControlClass} w-44`} type="number" min="0" step="0.01" value={rate} onChange={e=>setRate(e.target.value)}/></FlowbiteField>
    <Button onClick={save} disabled={busy||loading||rate===''||!Number.isFinite(Number(rate))||Number(rate)<0||year<1||year>9999||month<1||month>12}>Lưu mức</Button>
   </div>
  </div>;

@@ -41,6 +41,7 @@ export type MemberPlan = {
   end_date: string | null;
   duration_months: number | null;
   remaining_sessions: number | null;
+  booked_sessions: number;
   status: "Còn hiệu lực" | "Đã dùng hết" | "Hết hạn" | "Chưa bắt đầu";
 };
 
