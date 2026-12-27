@@ -1,7 +1,8 @@
 % !TeX root = ../main.tex
 \section{Đặc tả ràng buộc toàn vẹn}
-Mỗi ràng buộc được trình bày theo bối cảnh, nội dung, biểu thức hình thức, bảng tầm ảnh hưởng và cơ chế thực thi liên quan. Cơ chế thực thi nêu cách bảo đảm quy tắc trong thiết kế; phạm vi cài đặt và bằng chứng kiểm chứng được trình bày tại Chương 10 và 11.
-Trong bảng, I, D, U là thêm, xóa và cập nhật; dấu + cho biết thao tác có thể tạo vi phạm của quy tắc đang xét, dấu --- cho biết không trực tiếp tạo vi phạm. Cột cuối của bảng liệt kê các thuộc tính xác định phạm vi cập nhật; tác động được xét trên dữ liệu và quy tắc nghiệp vụ, kể cả thao tác bị khóa ngoại hoặc cơ chế khác từ chối. Với quy tắc tại thời điểm sự kiện, các quan hệ cung cấp điều kiện được đọc tại lúc thực hiện; thay đổi về sau không tự làm sự kiện trước đó vi phạm. Việc sửa lại dữ liệu của chính sự kiện được xét riêng trong cột U. Các quy tắc bảo vệ lịch sử áp dụng theo phạm vi nêu trong nội dung.
+Chương này trình bày các ràng buộc liên bảng và theo thời gian của những kịch bản chính; các điều kiện đơn giản của thuộc tính và khóa nằm tại Chương 6. Mỗi ràng buộc gồm bối cảnh, nội dung, phát biểu hình thức, bảng tầm ảnh hưởng và cơ chế thực thi.
+
+Trong bảng tầm ảnh hưởng, I, D, U lần lượt là thêm, xóa và cập nhật; dấu + chỉ thao tác có thể gây vi phạm, dấu --- chỉ thao tác không trực tiếp gây vi phạm. Cột cuối ghi các thuộc tính liên quan khi cập nhật. Với quy tắc xét tại thời điểm phát sinh, thay đổi về sau không tự làm sự kiện trước đó vi phạm; việc sửa dữ liệu của sự kiện được xét riêng.
 
 \par Quy ước hình thức: $P(m,y)$ là các giao dịch điểm của hội viên $m$
 trong năm $y$; $H(m,y)$ là hóa đơn đã thanh toán của hội viên đó trong năm.
@@ -15,7 +16,7 @@ NULL biểu thị chưa có giá trị. $CongThang(d,n)$ và $CongNam(d,n)$ lầ
 \let\rbunderscore\_
 \renewcommand{\_}{\rbunderscore\allowbreak}
 % Giữ chỗ: sang trang nếu không còn đủ #1 dòng
-\newcommand{\rbneed}[1]{\par\penalty-100 \dimen0=\pagegoal \advance\dimen0 -\pagetotal \ifdim#1\baselineskip>\dimen0 \ifdim\dimen0>0pt \vfil\fi\break\fi}
+\newcommand{\rbneed}[1]{}
 \newcommand{\rbhead}[3]{%
   \rbneed{#1}%
   \subsubsection*{#2\hspace{0.6em}#3}\phantomsection\label{rb:#2}%
@@ -40,123 +41,7 @@ NULL biểu thị chưa có giá trị. $CongThang(d,n)$ và $CongNam(d,n)$ lầ
   \begin{rbinfo}\item[Cơ chế thực thi] #1\end{rbinfo}\addvspace{6pt}}
 
 \rbneed{25}
-\subsection{Ràng buộc chi nhánh và danh mục}
-
-\rbhead{19}{RB-CN-01}{Giờ hoạt động, sức chứa và trạng thái}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{BRANCH}.
-  \item[Nội dung] Giờ mở cửa nhỏ hơn giờ đóng cửa, sức chứa dương và trạng thái thuộc miền cho phép.
-  \item[Phát biểu hình thức] $b.open\_time<b.close\_time\land b.capacity>0$;\newline $b.status\in\{\text{Mở cửa},\text{Tạm đóng}\}$, với mọi chi nhánh $b$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{BRANCH} & \yes & \no & \yes & \raggedright \texttt{open\_time}, \texttt{close\_time}, \texttt{capacity}, \texttt{status} \tabularnewline
-\end{rbimpact}
-\rbenforce{Các điều kiện kiểm tra của bảng \texttt{BRANCH}.}
-
-\rbhead{20}{RB-CN-02}{Điều kiện mở chi nhánh}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{BRANCH}, \texttt{BRANCH\_SERVICE}, \texttt{ACCESS\_GATE}, \texttt{WORK\_ASSIGNMENT}.
-  \item[Nội dung] Chi nhánh đang mở có ít nhất một dịch vụ, một cửa kiểm soát và đúng một quản lý có phân công hiệu lực tại ngày xét.
-  \item[Phát biểu hình thức] $b.status=\text{Mở cửa}\Rightarrow |DichVu(b)|\geq1\land |Cua(b)|\geq1$\newline $\land\;|QuanLyHieuLuc(b,d)|=1$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{BRANCH} & \yes & \no & \yes & \raggedright \texttt{branch\_id}, \texttt{status} \tabularnewline
-  \texttt{BRANCH\_SERVICE} & \no & \yes & \yes & \raggedright \texttt{branch\_id}, \texttt{service\_id} \tabularnewline
-  \texttt{ACCESS\_GATE} & \no & \yes & \yes & \raggedright \texttt{branch\_id}, \texttt{gate\_no} \tabularnewline
-  \texttt{WORK\_ASSIGNMENT} & \yes & \yes & \yes & \raggedright \texttt{branch\_id}, \texttt{staff\_id}, \texttt{position}, \texttt{start\_date}, \texttt{end\_date} \tabularnewline
-\end{rbimpact}
-\rbenforce{Kiểm tra liên bảng khi mở chi nhánh và thay đổi dịch vụ, cửa hoặc quản lý.}
-
-\rbhead{20}{RB-CN-03}{Giá bán gói và sản phẩm}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{SERVICE\_PLAN}, \texttt{PRODUCT}.
-  \item[Nội dung] Giá bán của mỗi gói dịch vụ và sản phẩm lớn hơn 0.
-  \item[Phát biểu hình thức] $\forall p\in SERVICE\_PLAN:\;p.price>0$; $\forall q\in PRODUCT:\;q.price>0$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{SERVICE\_PLAN} & \yes & \no & \yes & \raggedright \texttt{price} \tabularnewline
-  \texttt{PRODUCT} & \yes & \no & \yes & \raggedright \texttt{price} \tabularnewline
-\end{rbimpact}
-\rbenforce{điều kiện kiểm tra trên giá bán.}
-
-\rbhead{20}{RB-CN-04}{Hiệu lực dịch vụ và tiện ích tại chi nhánh}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{BRANCH\_SERVICE}, \texttt{BRANCH\_AMENITY}, \texttt{SERVICE\_PLAN}, \texttt{MEMBER\_PLAN}, \texttt{PT\_APPOINTMENT}.
-  \item[Nội dung] Một dịch vụ hoặc tiện ích được cung cấp tại chi nhánh khi cặp mã tương ứng tồn tại. Trước khi gỡ dịch vụ có gói đã bán hoặc lịch PT đã đặt liên quan, hệ thống yêu cầu xác nhận cảnh báo.
-  \item[Phát biểu hình thức] $CungCap(b,s)\Leftrightarrow(b,s)\in BRANCH\_SERVICE$; tương tự với tiện ích. Quy tắc cảnh báo được xét tại thời điểm gỡ dịch vụ; các quan hệ gói và lịch PT cung cấp dữ liệu xác định phụ thuộc. $GoDichVu(b,s)\land DangDuocSuDung(b,s)\Rightarrow DaXacNhanCanhBao$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{BRANCH\_SERVICE} & \no & \yes & \yes & \raggedright \texttt{branch\_id}, \texttt{service\_id} \tabularnewline
-  \texttt{BRANCH\_AMENITY} & \no & \no & \no & \raggedright \no \tabularnewline
-  \texttt{SERVICE\_PLAN} & \no & \no & \no & \raggedright \no \tabularnewline
-  \texttt{MEMBER\_PLAN} & \no & \no & \no & \raggedright \no \tabularnewline
-  \texttt{PT\_APPOINTMENT} & \no & \no & \no & \raggedright \no \tabularnewline
-\end{rbimpact}
-\rbenforce{Khóa ngoại của quan hệ liên kết; kiểm tra phụ thuộc và xác nhận trong giao dịch quản lý danh mục.}
-
-\rbhead{20}{RB-CN-05}{Thời hạn gói thông thường}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{TERM\_PLAN}.
-  \item[Nội dung] Gói Gym, Yoga và GroupX có thời hạn 3, 6 hoặc 12 tháng.
-  \item[Phát biểu hình thức] $\forall p\in TERM\_PLAN:\;p.duration\_months\in\{3,6,12\}$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{TERM\_PLAN} & \yes & \no & \yes & \raggedright \texttt{duration\_months} \tabularnewline
-\end{rbimpact}
-\rbenforce{điều kiện kiểm tra trên thời hạn gói.}
-
-\rbhead{20}{RB-CN-06}{Thời hạn và số buổi gói PT}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{PT\_PLAN}.
-  \item[Nội dung] Gói PT có thời hạn và số buổi là số nguyên dương.
-  \item[Phát biểu hình thức] $\forall p\in PT\_PLAN:\;p.duration\_months>0\land p.session\_count>0$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{PT\_PLAN} & \yes & \no & \yes & \raggedright \texttt{duration\_months}, \texttt{session\_count} \tabularnewline
-\end{rbimpact}
-\rbenforce{Kiểu INT và điều kiện kiểm tra trên thời hạn, số buổi.}
-
-\rbhead{20}{RB-CN-07}{Đặc tính vé Spa}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{SPA\_TICKET}, \texttt{MEMBER\_PLAN}, \texttt{TERM\_PLAN}, \texttt{PT\_PLAN}.
-  \item[Nội dung] Vé Spa lẻ có một lượt sử dụng, không có thời hạn. Khi cấp vé, số lượt ban đầu là 1; ngày hết hạn không được xác định.
-  \item[Phát biểu hình thức] $p\in Spa\Rightarrow LuotBanDau(p)=1\land\operatorname{isNull}(HanSuDung(p))$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{SPA\_TICKET} & \yes & \yes & \yes & \raggedright \texttt{plan\_code} \tabularnewline
-  \texttt{MEMBER\_PLAN} & \yes & \no & \yes & \raggedright \texttt{plan\_code}, \texttt{remaining\_sessions} \tabularnewline
-  \texttt{TERM\_PLAN} & \yes & \no & \yes & \raggedright \texttt{plan\_code} \tabularnewline
-  \texttt{PT\_PLAN} & \yes & \no & \yes & \raggedright \texttt{plan\_code} \tabularnewline
-\end{rbimpact}
-\rbenforce{Phân loại gói, giao dịch cấp gói và cách xác định thời hạn; số lượt sau sử dụng tuân theo RB-HV-03 và RB-KC-04.}
-
-\rbhead{20}{RB-CN-08}{Xử lý nghiệp vụ khi tạm đóng chi nhánh}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{BRANCH}, \texttt{PT\_APPOINTMENT}, \texttt{WORK\_ASSIGNMENT}, \texttt{CHECKIN}.
-  \item[Nội dung] Trước khi tạm đóng, phải xử lý các lịch PT đã đặt và điều chuyển nhân viên liên quan. Chi nhánh tạm đóng vẫn cho phép hội viên đang ở bên trong check-out.
-  \item[Phát biểu hình thức] $TamDong(b)\Rightarrow DaXuLyLichPT(b)\land DaDieuChuyenNhanVien(b)$.\newline $DangTrongChiNhanh(m,b)\Rightarrow ChoPhepCheckOut(m,b)$, kể cả khi $b$ tạm đóng.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{BRANCH} & \no & \no & \yes & \raggedright \texttt{status} \tabularnewline
-  \texttt{PT\_APPOINTMENT} & \no & \no & \no & \raggedright \no \tabularnewline
-  \texttt{WORK\_ASSIGNMENT} & \no & \no & \no & \raggedright \no \tabularnewline
-  \texttt{CHECKIN} & \no & \no & \no & \raggedright \no \tabularnewline
-\end{rbimpact}
-\rbenforce{Trước khi chuyển trạng thái, kiểm tra việc xử lý lịch PT và phân công; vẫn cho phép ghi nhận lượt ra của hội viên đang ở bên trong.}
-
-\rbneed{25}
 \subsection{Ràng buộc hội viên và gói sở hữu}
-
-\rbhead{20}{RB-HV-01}{Duy nhất thông tin nhận dạng}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{MEMBER}.
-  \item[Nội dung] Số điện thoại, email, CCCD và mã thẻ của hội viên không NULL; từng thuộc tính duy nhất trên toàn bộ hội viên.
-  \item[Phát biểu hình thức] Đặt $K=\{phone,email,national\_id,card\_code\}$.\newline $\forall m\in MEMBER,\forall k\in K:\neg\operatorname{isNull}(m.k)$.\newline $\forall a,b\in MEMBER,\forall k\in K:a\ne b\Rightarrow a.k\ne b.k$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{MEMBER} & \yes & \no & \yes & \raggedright \texttt{phone}, \texttt{email}, \texttt{national\_id}, \texttt{card\_code} \tabularnewline
-\end{rbimpact}
-\rbenforce{Không NULL và duy nhất trên từng thuộc tính định danh.}
 
 \rbhead{20}{RB-HV-02}{Thời hạn gói sở hữu}
 \begin{rbinfo}
@@ -184,17 +69,6 @@ NULL biểu thị chưa có giá trị. $CongThang(d,n)$ và $CongNam(d,n)$ lầ
   \texttt{SPA\_TICKET} & \yes & \yes & \yes & \raggedright \texttt{plan\_code} \tabularnewline
 \end{rbimpact}
 \rbenforce{điều kiện số lượt cho phép NULL hoặc số không âm; điều kiện theo từng loại gói là điều kiện liên bảng.}
-
-\rbhead{20}{RB-HV-04}{Độ tuổi và giới tính hội viên}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{MEMBER}.
-  \item[Nội dung] Hội viên đủ 16 tuổi tại ngày đăng ký; giới tính thuộc miền Nam, Nữ, Khác.
-  \item[Phát biểu hình thức] $dob\leq CongNam(reg\_date,-16)$; $gender\in\{\text{Nam},\text{Nữ},\text{Khác}\}$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{MEMBER} & \yes & \no & \yes & \raggedright \texttt{dob}, \texttt{reg\_date}, \texttt{gender} \tabularnewline
-\end{rbimpact}
-\rbenforce{điều kiện kiểm tra độ tuổi, giới tính; kiểm tra khi tạo và cập nhật hội viên.}
 
 \rbhead{20}{RB-HV-05}{Không chồng lấn gói cùng dịch vụ}
 \begin{rbinfo}
@@ -238,20 +112,6 @@ NULL biểu thị chưa có giá trị. $CongThang(d,n)$ và $CongNam(d,n)$ lầ
 \end{rbimpact}
 \rbenforce{điều kiện kiểm tra giảm giá không âm; giao dịch hóa đơn kiểm tra tổng tiền.}
 
-\rbhead{20}{RB-HD-02}{Bất biến hóa đơn đã thanh toán}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{INVOICE}, \texttt{INVOICE\_LINE}, \texttt{PLAN\_LINE}, \texttt{PRODUCT\_LINE}.
-  \item[Nội dung] Sau khi thanh toán, thông tin hóa đơn và các dòng chi tiết không được sửa hoặc xóa; không thêm dòng mới vào hóa đơn đã thanh toán.
-  \item[Phát biểu hình thức] $DaThanhToan(h)\Rightarrow TrangThaiSau(h,ChiTiet(h))=TrangThaiDaGhiNhan(h,ChiTiet(h))$ đối với mọi thao tác sửa, xóa hoặc thêm chi tiết sau thanh toán.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{INVOICE} & \no & \yes & \yes & \raggedright \texttt{invoice\_id}, \texttt{member\_id}, \texttt{branch\_id}, \texttt{staff\_id}, \texttt{applied\_tier\_id}, \texttt{created\_at}, \texttt{status}, \texttt{payment\_method}, \texttt{discount}, \texttt{paid\_at} \tabularnewline
-  \texttt{INVOICE\_LINE} & \yes & \yes & \yes & \raggedright \texttt{invoice\_id}, \texttt{line\_no}, \texttt{quantity}, \texttt{unit\_price}, \texttt{invoice\_line\_type} \tabularnewline
-  \texttt{PLAN\_LINE} & \yes & \yes & \yes & \raggedright \texttt{invoice\_id}, \texttt{line\_no}, \texttt{plan\_code} \tabularnewline
-  \texttt{PRODUCT\_LINE} & \yes & \yes & \yes & \raggedright \texttt{invoice\_id}, \texttt{line\_no}, \texttt{product\_id} \tabularnewline
-\end{rbimpact}
-\rbenforce{Kiểm tra trạng thái trên các đường ghi hóa đơn và chi tiết.}
-
 \rbhead{20}{RB-HD-03}{Thanh toán thành công duy nhất và đủ tiền}
 \begin{rbinfo}
   \item[Bối cảnh] \texttt{INVOICE}, \texttt{PAYMENT\_TXN}, \texttt{INVOICE\_LINE}.
@@ -264,31 +124,6 @@ NULL biểu thị chưa có giá trị. $CongThang(d,n)$ và $CongNam(d,n)$ lầ
   \texttt{INVOICE\_LINE} & \yes & \yes & \yes & \raggedright \texttt{invoice\_id}, \texttt{quantity}, \texttt{unit\_price} \tabularnewline
 \end{rbimpact}
 \rbenforce{Bảo đảm mỗi hóa đơn có tối đa một giao dịch thanh toán thành công và kiểm tra số tiền khi xác nhận.}
-
-\rbhead{20}{RB-HD-04}{Tính hợp lệ của dòng hóa đơn}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{INVOICE\_LINE}, \texttt{PLAN\_LINE}, \texttt{PRODUCT\_LINE}.
-  \item[Nội dung] Mỗi dòng có số lượng nguyên dương, đơn giá dương và thuộc đúng một loại: dòng gói hoặc dòng sản phẩm. Loại khai báo phải khớp quan hệ chi tiết.
-  \item[Phát biểu hình thức] $l.quantity>0\land l.unit\_price>0$.\newline $l.invoice\_line\_type=\text{PLAN\_LINE}\Leftrightarrow(k(l)\in K_{PLAN}\land k(l)\notin K_{PRODUCT})$; tương tự cho PRODUCT\_LINE. $k(l)=(invoice\_id,line\_no)$; $K$ là tập khóa của quan hệ chi tiết tương ứng.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{INVOICE\_LINE} & \yes & \yes & \yes & \raggedright \texttt{invoice\_id}, \texttt{line\_no}, \texttt{quantity}, \texttt{unit\_price}, \texttt{invoice\_line\_type} \tabularnewline
-  \texttt{PLAN\_LINE} & \yes & \yes & \yes & \raggedright \texttt{invoice\_id}, \texttt{line\_no} \tabularnewline
-  \texttt{PRODUCT\_LINE} & \yes & \yes & \yes & \raggedright \texttt{invoice\_id}, \texttt{line\_no} \tabularnewline
-\end{rbimpact}
-\rbenforce{điều kiện kiểm tra miền dữ liệu, khóa ngoại ghép và giao dịch ghi đúng loại dòng.}
-
-\rbhead{20}{RB-HD-05}{Hóa đơn có chi tiết}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{INVOICE}, \texttt{INVOICE\_LINE}.
-  \item[Nội dung] Mỗi hóa đơn có ít nhất một dòng chi tiết; mỗi dòng tham chiếu một hóa đơn tồn tại.
-  \item[Phát biểu hình thức] $\forall h\in INVOICE:\;|ChiTiet(h)|\geq1$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{INVOICE} & \yes & \yes & \yes & \raggedright \texttt{invoice\_id} \tabularnewline
-  \texttt{INVOICE\_LINE} & \yes & \yes & \yes & \raggedright \texttt{invoice\_id} \tabularnewline
-\end{rbimpact}
-\rbenforce{Khóa ngoại và giao dịch tạo hóa đơn cùng chi tiết.}
 
 \rbhead{20}{RB-HD-06}{Xác nhận giá khi thanh toán}
 \begin{rbinfo}
@@ -335,31 +170,8 @@ NULL biểu thị chưa có giá trị. $CongThang(d,n)$ và $CongNam(d,n)$ lầ
 \end{rbimpact}
 \rbenforce{Khóa dòng tồn, điều kiện kiểm tra số lượng và giao dịch thanh toán nguyên tử.}
 
-\rbhead{20}{RB-HD-09}{Trạng thái và thông tin thanh toán}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{INVOICE}.
-  \item[Nội dung] Hóa đơn chờ thanh toán có phương thức và ngày thanh toán NULL. Hóa đơn đã thanh toán có phương thức Tiền mặt, Chuyển khoản hoặc Mô phỏng, ngày thanh toán không trước ngày lập.
-  \item[Phát biểu hình thức] $h.status=\text{Chờ thanh toán}\Rightarrow\operatorname{isNull}(h.payment\_method)\land\operatorname{isNull}(h.paid\_at)$.\newline $h.status=\text{Đã thanh toán}\Rightarrow h.payment\_method\in\{\text{Tiền mặt},\text{Chuyển khoản},\text{Mô phỏng}\}$\newline $\land\;\neg\operatorname{isNull}(h.paid\_at)\land h.paid\_at\geq h.created\_at$.\newline $h.status\in\{\text{Chờ thanh toán},\text{Đã thanh toán}\}$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{INVOICE} & \yes & \no & \yes & \raggedright \texttt{status}, \texttt{payment\_method}, \texttt{created\_at}, \texttt{paid\_at} \tabularnewline
-\end{rbimpact}
-\rbenforce{Không NULL của trạng thái và điều kiện thanh toán.}
-
 \rbneed{25}
 \subsection{Ràng buộc điểm tích lũy và hạng hội viên}
-
-\rbhead{20}{RB-DT-01}{Tính duy nhất của giao dịch điểm}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{INVOICE}, \texttt{POINT\_TRANSACTION}.
-  \item[Nội dung] Mỗi hóa đơn được ghi nhận tối đa một giao dịch điểm.
-  \item[Phát biểu hình thức] $\forall h\in\mathrm{INVOICE}:$\newline $\left|\{p\in\mathrm{POINT\_TRANSACTION}\mid p.\mathrm{invoice\_id}=h.\mathrm{invoice\_id}\}\right|\leq1.$
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{INVOICE} & \no & \no & \no & \raggedright \no \tabularnewline
-  \texttt{POINT\_TRANSACTION} & \yes & \no & \yes & \raggedright \texttt{invoice\_id} \tabularnewline
-\end{rbimpact}
-\rbenforce{Bảo đảm duy nhất giao dịch điểm theo hóa đơn; khóa ngoại tham chiếu hóa đơn.}
 
 \rbhead{21}{RB-DT-02}{Công thức tính điểm tích lũy}
 \begin{rbinfo}
@@ -399,29 +211,6 @@ NULL biểu thị chưa có giá trị. $CongThang(d,n)$ và $CongNam(d,n)$ lầ
   \texttt{TIER} & \yes & \yes & \yes & \raggedright \texttt{tier\_id}, \texttt{min\_annual\_spend} \tabularnewline
 \end{rbimpact}
 \rbenforce{thông tin hạng hội viên xác định hạng từ chi tiêu và ngưỡng; PK, UQ và điều kiện kiểm tra của \texttt{TIER} xác định miền dữ liệu.}
-
-\rbhead{19}{RB-DT-05}{Thứ tự ngưỡng hạng}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{TIER}.
-  \item[Nội dung] Ngưỡng Silver bằng 0 và nhỏ hơn ngưỡng Gold; ngưỡng Gold nhỏ hơn ngưỡng Platinum.
-  \item[Phát biểu hình thức] $threshold_{Silver}=0<threshold_{Gold}<threshold_{Platinum}$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{TIER} & \yes & \yes & \yes & \raggedright \texttt{tier\_name}, \texttt{min\_annual\_spend} \tabularnewline
-\end{rbimpact}
-\rbenforce{tính duy nhất ngưỡng hạng và điều kiện ngưỡng hạng; thứ tự Gold--Platinum là điều kiện liên dòng.}
-
-\rbhead{20}{RB-DT-06}{Không thay đổi hồi tố ngưỡng đã dùng}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{TIER}, \texttt{INVOICE}.
-  \item[Nội dung] Ngưỡng hạng đã được sử dụng không được thay đổi hồi tố.
-  \item[Phát biểu hình thức] Nếu ngưỡng $t$ đã được áp dụng thì giá trị đã áp dụng của $t$ không thay đổi.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{TIER} & \no & \yes & \yes & \raggedright \texttt{tier\_id}, \texttt{min\_annual\_spend} \tabularnewline
-  \texttt{INVOICE} & \no & \no & \no & \raggedright \no \tabularnewline
-\end{rbimpact}
-\rbenforce{Khóa ngoại \texttt{INVOICE.applied\_tier\_id}; kiểm soát thay đổi ngưỡng đã áp dụng theo lịch sử hóa đơn.}
 
 \rbneed{25}
 \subsection{Ràng buộc tồn kho và check-in}
@@ -464,42 +253,6 @@ NULL biểu thị chưa có giá trị. $CongThang(d,n)$ và $CongNam(d,n)$ lầ
 \end{rbimpact}
 \rbenforce{Bảo đảm mỗi hội viên có tối đa một lượt đang mở.}
 
-\rbhead{21}{RB-KC-04}{Sử dụng vé Spa}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{SPA\_USAGE}, \texttt{MEMBER\_PLAN}, \texttt{CHECKIN}.
-  \item[Nội dung] Quét cổng không trừ lượt Spa; mỗi vé Spa lẻ được ghi nhận sử dụng tối đa một lần và trừ đúng một lượt khi sử dụng.
-  \item[Phát biểu hình thức] $|\{u\in SPA\_USAGE\mid u.member\_plan\_id=p.member\_plan\_id\}|\leq1$ đối với mỗi vé $p$.\newline $SuDungSpa(p)\Rightarrow remaining_{truoc}=1\land remaining_{sau}=0$;\newline $QuetCong(p)\Rightarrow remaining_{sau}=remaining_{truoc}$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{SPA\_USAGE} & \yes & \yes & \yes & \raggedright \texttt{member\_plan\_id}, \texttt{used\_at} \tabularnewline
-  \texttt{MEMBER\_PLAN} & \yes & \yes & \yes & \raggedright \texttt{member\_plan\_id}, \texttt{plan\_code}, \texttt{remaining\_sessions} \tabularnewline
-  \texttt{CHECKIN} & \yes & \no & \yes & \raggedright \texttt{member\_id}, \texttt{check\_in\_time} \tabularnewline
-\end{rbimpact}
-\rbenforce{PK \texttt{SPA\_USAGE.member\_plan\_id}; việc ghi nhận lượt vào không trừ lượt tại cổng.}
-
-\rbhead{20}{RB-KC-05}{Phiếu nhập có chi tiết}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{STOCK\_RECEIPT}, \texttt{STOCK\_RECEIPT\_LINE}.
-  \item[Nội dung] Mỗi phiếu nhập có ít nhất một dòng sản phẩm; mỗi dòng thuộc một phiếu nhập tồn tại.
-  \item[Phát biểu hình thức] $\forall r\in STOCK\_RECEIPT:\;|\{l\in STOCK\_RECEIPT\_LINE\mid l.receipt\_id=r.receipt\_id\}|\geq1$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{STOCK\_RECEIPT} & \yes & \yes & \yes & \raggedright \texttt{receipt\_id} \tabularnewline
-  \texttt{STOCK\_RECEIPT\_LINE} & \yes & \yes & \yes & \raggedright \texttt{receipt\_id} \tabularnewline
-\end{rbimpact}
-\rbenforce{Khóa ngoại và giao dịch tạo phiếu cùng các dòng chi tiết.}
-
-\rbhead{20}{RB-KC-06}{Miền dữ liệu dòng nhập kho}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{STOCK\_RECEIPT\_LINE}.
-  \item[Nội dung] Số lượng nhập là số nguyên dương; giá nhập lớn hơn 0.
-  \item[Phát biểu hình thức] $\forall l\in STOCK\_RECEIPT\_LINE:\;l.quantity>0\land l.import\_price>0$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{STOCK\_RECEIPT\_LINE} & \yes & \no & \yes & \raggedright \texttt{quantity}, \texttt{import\_price} \tabularnewline
-\end{rbimpact}
-\rbenforce{Kiểu dữ liệu và điều kiện kiểm tra số lượng, giá nhập.}
-
 \rbhead{20}{RB-KC-07}{Cộng tồn khi nhập kho}
 \begin{rbinfo}
   \item[Bối cảnh] \texttt{STOCK\_RECEIPT}, \texttt{STOCK\_RECEIPT\_LINE}, \texttt{STOCK}.
@@ -512,18 +265,6 @@ NULL biểu thị chưa có giá trị. $CongThang(d,n)$ và $CongNam(d,n)$ lầ
   \texttt{STOCK} & \yes & \yes & \yes & \raggedright \texttt{branch\_id}, \texttt{product\_id}, \texttt{quantity} \tabularnewline
 \end{rbimpact}
 \rbenforce{Giao dịch nguyên tử ghi phiếu, chi tiết và cập nhật tồn.}
-
-\rbhead{20}{RB-KC-08}{Cửa và thời điểm vào ra}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{CHECKIN}, \texttt{ACCESS\_GATE}.
-  \item[Nội dung] Cửa vào, cửa ra thuộc chi nhánh của lượt. Cửa ra và giờ ra cùng NULL hoặc cùng có giá trị; khi có giờ ra thì không trước giờ vào.
-  \item[Phát biểu hình thức] $(c.branch\_id,c.entry\_gate\_no)\in ACCESS\_GATE$;\newline $\operatorname{isNull}(c.exit\_gate\_no)\Leftrightarrow\operatorname{isNull}(c.check\_out\_time)$. Khi đã ra:\newline $(c.branch\_id,c.exit\_gate\_no)\in ACCESS\_GATE\land c.check\_out\_time\geq c.check\_in\_time$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{CHECKIN} & \yes & \no & \yes & \raggedright \texttt{branch\_id}, \texttt{entry\_gate\_no}, \texttt{exit\_gate\_no}, \texttt{check\_in\_time}, \texttt{check\_out\_time} \tabularnewline
-  \texttt{ACCESS\_GATE} & \no & \yes & \yes & \raggedright \texttt{branch\_id}, \texttt{gate\_no} \tabularnewline
-\end{rbimpact}
-\rbenforce{Khóa ngoại ghép và điều kiện kiểm tra cửa ra, thời điểm ra.}
 
 \rbneed{25}
 \subsection{Ràng buộc lịch hẹn PT và đánh giá}
@@ -564,19 +305,6 @@ NULL biểu thị chưa có giá trị. $CongThang(d,n)$ và $CongNam(d,n)$ lầ
 \end{rbimpact}
 \rbenforce{Kiểm tra tính duy nhất theo HLV và theo gói; việc đặt lịch PT khóa theo hội viên và giờ, rồi kiểm tra lịch trên các gói.}
 
-\rbhead{20}{RB-PT-04}{Điều kiện hoàn thành buổi PT}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{PT\_APPOINTMENT}, \texttt{MEMBER\_PLAN}, \texttt{CHECKIN}.
-  \item[Nội dung] Chỉ xác nhận hoàn thành sau khi buổi tập kết thúc và có lượt check-in của đúng hội viên tại chi nhánh tổ chức bao phủ trọn buổi. Ký hiệu t là thời điểm bắt đầu buổi tập; hội viên được suy từ gói sở hữu.
-  \item[Phát biểu hình thức] $HoanThanh(a)\Rightarrow HienTai\geq t+60\text{ phút}\land\exists c\in CHECKIN:$\newline $c.member\_id=HoiVien(a)\land c.branch\_id=a.branch\_id$\newline $\land\;c.check\_in\_time\leq t\land(\operatorname{isNull}(c.check\_out\_time)\lor c.check\_out\_time\geq t+60\text{ phút})$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{PT\_APPOINTMENT} & \yes & \no & \yes & \raggedright \texttt{member\_plan\_id}, \texttt{branch\_id}, \texttt{appt\_date}, \texttt{start\_time}, \texttt{status}, \texttt{completed\_at} \tabularnewline
-  \texttt{MEMBER\_PLAN} & \no & \yes & \yes & \raggedright \texttt{member\_id} \tabularnewline
-  \texttt{CHECKIN} & \no & \yes & \yes & \raggedright \texttt{member\_id}, \texttt{branch\_id}, \texttt{check\_in\_time}, \texttt{check\_out\_time} \tabularnewline
-\end{rbimpact}
-\rbenforce{Kiểm tra liên bảng và thời điểm trong giao dịch xác nhận hoàn thành.}
-
 \rbhead{20}{RB-PT-05}{Trừ buổi khi hoàn thành}
 \begin{rbinfo}
   \item[Bối cảnh] \texttt{PT\_APPOINTMENT}, \texttt{MEMBER\_PLAN}.
@@ -588,19 +316,6 @@ NULL biểu thị chưa có giá trị. $CongThang(d,n)$ và $CongNam(d,n)$ lầ
   \texttt{MEMBER\_PLAN} & \yes & \yes & \yes & \raggedright \texttt{remaining\_sessions} \tabularnewline
 \end{rbimpact}
 \rbenforce{Giao dịch trong việc hoàn thành lịch PT, kiểm tra trạng thái và số buổi còn lại.}
-
-\rbhead{20}{RB-PT-06}{Đánh giá buổi PT}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{TRAINER\_REVIEW}, \texttt{PT\_APPOINTMENT}, \texttt{MEMBER\_PLAN}.
-  \item[Nội dung] Mỗi buổi đã hoàn thành có tối đa một đánh giá của hội viên sở hữu gói; điểm là số nguyên 1--5. Đánh giá được gửi từ thời điểm hoàn thành đến hết khoảng 7 ngày sau đó.
-  \item[Phát biểu hình thức] $|DanhGia(a)|\leq1$; $r\in DanhGia(a)\Rightarrow a.status=\text{Đã hoàn thành}$\newline $\land\;NguoiGui(r)=HoiVien(a)\land 1\leq r.rating\leq5$\newline $\land\;a.completed\_at\leq r.reviewed\_at\leq a.completed\_at+7\text{ ngày}$. $NguoiGui(r)$ là hội viên thực hiện đánh giá.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{TRAINER\_REVIEW} & \yes & \no & \yes & \raggedright \texttt{appointment\_id}, \texttt{rating}, \texttt{reviewed\_at} \tabularnewline
-  \texttt{PT\_APPOINTMENT} & \no & \yes & \yes & \raggedright \texttt{member\_plan\_id}, \texttt{status}, \texttt{completed\_at} \tabularnewline
-  \texttt{MEMBER\_PLAN} & \no & \yes & \yes & \raggedright \texttt{member\_id} \tabularnewline
-\end{rbimpact}
-\rbenforce{PK, FK, điều kiện kiểm tra của \texttt{TRAINER\_REVIEW}; kiểm tra hội viên và thời điểm trong giao dịch đánh giá.}
 
 \rbhead{20}{RB-PT-07}{Điểm trung bình huấn luyện viên}
 \begin{rbinfo}
@@ -668,17 +383,6 @@ NULL biểu thị chưa có giá trị. $CongThang(d,n)$ và $CongNam(d,n)$ lầ
 \end{rbimpact}
 \rbenforce{Kiểm tra các khoảng phân công của từng nhân viên bị ảnh hưởng khi thêm hoặc cập nhật.}
 
-\rbhead{20}{RB-NS-02}{Lịch sử mức lương}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{SALARY\_HISTORY}.
-  \item[Nội dung] Mức lương cơ bản dương; cùng nhân viên không có hai mức lương bắt đầu hiệu lực cùng ngày.
-  \item[Phát biểu hình thức] $s.base\_salary>0$; $\forall h,d:\;|\{s\in SALARY\_HISTORY\mid s.staff\_id=h\land s.effective\_date=d\}|\leq1$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{SALARY\_HISTORY} & \yes & \no & \yes & \raggedright \texttt{staff\_id}, \texttt{effective\_date}, \texttt{base\_salary} \tabularnewline
-\end{rbimpact}
-\rbenforce{điều kiện kiểm tra lương dương và khóa chính ghép theo nhân viên, ngày hiệu lực.}
-
 \rbhead{20}{RB-NS-03}{Tính và phân bổ hoa hồng PT}
 \begin{rbinfo}
   \item[Bối cảnh] \texttt{COMMISSION\_RATE}, \texttt{PT\_APPOINTMENT}, \texttt{WORK\_ASSIGNMENT}.
@@ -717,16 +421,5 @@ NULL biểu thị chưa có giá trị. $CongThang(d,n)$ và $CongNam(d,n)$ lầ
   \texttt{WORK\_ASSIGNMENT} & \yes & \yes & \yes & \raggedright \texttt{staff\_id}, \texttt{branch\_id}, \texttt{start\_date}, \texttt{end\_date} \tabularnewline
 \end{rbimpact}
 \rbenforce{Tra mức lương và phân công theo ngày; tổng hợp thu nhập khi lập báo cáo.}
-
-\rbhead{20}{RB-NS-06}{Khoảng ngày phân công hợp lệ}
-\begin{rbinfo}
-  \item[Bối cảnh] \texttt{WORK\_ASSIGNMENT}.
-  \item[Nội dung] Nếu phân công có ngày kết thúc thì ngày đó không trước ngày bắt đầu. Ngày kết thúc NULL biểu thị khoảng còn mở.
-  \item[Phát biểu hình thức] $\operatorname{isNull}(w.end\_date)\lor w.start\_date\leq w.end\_date$.
-\end{rbinfo}
-\begin{rbimpact}
-  \texttt{WORK\_ASSIGNMENT} & \yes & \no & \yes & \raggedright \texttt{start\_date}, \texttt{end\_date} \tabularnewline
-\end{rbimpact}
-\rbenforce{điều kiện kiểm tra khoảng ngày phân công.}
 
 \endgroup

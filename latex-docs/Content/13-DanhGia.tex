@@ -1,0 +1,47 @@
+% !TeX root = ../main.tex
+\section{Đánh giá kết quả đồ án}
+\begingroup\small\sloppy
+\subsection{Mức độ đáp ứng yêu cầu đề bài}
+Nhóm đã thực hiện đồ án qua các giai đoạn phân tích nghiệp vụ, thiết kế cơ sở dữ liệu, cài đặt và thực nghiệm. Báo cáo tổng hợp quy trình, chức năng, mô hình dữ liệu, ràng buộc, thiết kế vật lý, ứng dụng minh họa và kết quả đánh giá các giải pháp.
+
+\subsection{Kết quả từng thành viên}
+\noindent\textbf{Giai đoạn phân tích và thiết kế luận lý}\par\smallskip
+\begin{longtable}{@{}p{.13\linewidth}p{.22\linewidth}p{.43\linewidth}p{.12\linewidth}@{}}
+\toprule
+\textbf{MSSV} & \textbf{Họ và tên} & \textbf{Nhiệm vụ được phân công} & \textbf{Đánh giá} \\
+\midrule\endhead
+24127238 & Ngô Huỳnh Thắm & Khởi tạo công cụ làm việc nhóm; soạn mô hình ER và mô tả chi tiết dữ liệu. & 100\% \\
+24127128 & Nguyễn Cao Thông & Soạn các ràng buộc liên quan đến mô hình, thiết kế mức luận lý. & 100\% \\
+24127055 & Nguyễn Hoàng Bảo Khánh & Soạn đặc tả quy trình nghiệp vụ. & 100\% \\
+24127248 & Nguyễn Trần Phương Thúy & Soạn danh sách chức năng và các ràng buộc chức năng. & 100\% \\
+\bottomrule\end{longtable}
+
+\noindent\textbf{Giai đoạn thiết kế vật lý và thực nghiệm}\par\smallskip
+Bảng dưới đây tổng hợp nhiệm vụ trong giai đoạn thiết kế vật lý và thực nghiệm; các thành viên phối hợp xây dựng và hoàn thiện sản phẩm chung. Nội dung đánh giá thể hiện kết quả theo phần việc được giao.
+\begin{longtable}{@{}p{.13\linewidth}p{.20\linewidth}p{.39\linewidth}p{.19\linewidth}@{}}
+\toprule
+\textbf{MSSV} & \textbf{Họ và tên} & \textbf{Nhiệm vụ được phân công} & \textbf{Kết quả} \\
+\midrule\endhead
+24127055 & Nguyễn Hoàng Bảo Khánh & Check-in, lịch sử ra vào, phân vùng và dữ liệu tổng hợp theo giờ; truy vấn hội viên lâu chưa quay lại. & Có giải pháp, thực nghiệm và hình minh họa. \\
+24127238 & Ngô Huỳnh Thắm & Đặt lịch PT, truy vấn lịch hẹn, hiệu suất huấn luyện viên và hoa hồng. & Có kết quả truy vấn và minh họa đặt lịch, hoa hồng. \\
+24127128 & Nguyễn Cao Thông & Tra cứu gói, phân công và lịch sử lương; điều chuyển nhân sự và báo cáo tồn kho. & Có kiểm thử chức năng, kế hoạch thực thi và số liệu tra cứu. \\
+24127248 & Nguyễn Trần Phương Thúy & Báo cáo doanh thu, điểm và hạng hội viên, gói và sản phẩm bán chạy. & Có truy vấn, số đo trước/sau và đối chiếu kết quả. \\
+\bottomrule\end{longtable}
+
+\subsection{Kết quả nhóm}
+\begin{longtable}{@{}p{.22\linewidth}p{.70\linewidth}@{}}
+\toprule \textbf{Giai đoạn} & \textbf{Kết quả thực hiện} \\
+\midrule\endhead
+Phân tích & Mô tả hệ thống, các quy trình nghiệp vụ, chức năng và tần suất giao dịch dự kiến. \\
+Thiết kế quan niệm và luận lý & Xây dựng mô hình ER, lược đồ quan hệ, đặc tả bảng và ràng buộc toàn vẹn. \\
+Thiết kế vật lý & Lựa chọn chỉ mục, phân vùng dữ liệu check-in, dữ liệu tổng hợp và cơ chế giao dịch cho các kịch bản trọng tâm. \\
+Cài đặt & Xây dựng lược đồ SQL Server, các đối tượng truy xuất, API và giao diện minh họa các chức năng nghiệp vụ. \\
+Thực nghiệm và đánh giá & Đo và so sánh truy vấn, kiểm tra ràng buộc và tình huống đặt lịch đồng thời; kết quả và phạm vi được trình bày tại Chương 11. \\
+\bottomrule\end{longtable}
+
+\subsection{Công cụ quản lý và phối hợp}
+Nhóm sử dụng kho Git để quản lý mã nguồn, tập lệnh cơ sở dữ liệu, tài liệu và bằng chứng thực nghiệm. Các thay đổi được tổ chức theo nhánh và tích hợp vào kho chung; báo cáo được biên soạn bằng LaTeX.
+
+\subsection{Hạn chế và hướng phát triển}
+Các phép đo phản ánh dữ liệu và môi trường thử nghiệm, chưa đại diện cho tải đồng thời lớn. Có thể tiếp tục đánh giá chi phí bảo trì chỉ mục và hiệu năng dưới tải nhiều người dùng. Khi vận hành lâu dài, cần duy trì các mốc phân vùng và lịch làm mới dữ liệu tổng hợp, đồng thời hoàn thiện xác thực và phân quyền backend.
+\endgroup

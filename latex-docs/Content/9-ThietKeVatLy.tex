@@ -241,7 +241,7 @@ Các cơ chế trên đã có trong mã nguồn. Kết quả thử đặt lịch
 \midrule\endhead
 1 -- Check-in & S1; T03/T04 & Chỉ mục tra gói và chỉ mục lượt đang mở theo chi nhánh. Đã đo bước tra gói và toàn lượt check-in. & 11.1; Hình~\ref{fig:tv3-s1-before}--\ref{fig:tv3-s1-after}\\
 2 -- Trùng lịch & S2; T05/T06 & Khóa và chỉ mục duy nhất theo khung giờ. Hai phiên UI đồng thời: một lịch thành công, một yêu cầu bị từ chối. & 10.7; 11.4\\
-3 -- Log và báo cáo & S3; T07/T08 & Chỉ mục hóa đơn theo trạng thái và ngày thanh toán; phân vùng \texttt{CHECKIN} theo tháng; đã đo occupancy. Tổng hợp doanh thu đang thử bằng \texttt{00\_refresh\_daily.sql}. & 11.2; mục S3 của nhóm\\
+3 -- Log và báo cáo & S3; T07/T08 & Chỉ mục hóa đơn theo trạng thái và ngày thanh toán; phân vùng \texttt{CHECKIN} theo tháng; đã đo occupancy. Tổng hợp doanh thu được khảo sát trên dữ liệu thực nghiệm. & 11.2; mục S3 của nhóm\\
 4 -- Điểm và hạng & S4; T09/T10 & Thống kê năm và transaction thanh toán; đã khảo sát các đường đọc điểm, chi tiêu và hạng. & 11.1; mục S4 của nhóm\\
 5 -- Nhân sự và lương & S5; T01/T18/T19 & Lịch sử phân công, lương và kiểm tra chồng lấn; hoa hồng tính theo ngày dạy và phân công đang hiệu lực. Kiểm thử hoa hồng ghi nhận 5 PASS (Mục~\ref{sec:s5-correctness}); ví dụ lương cơ bản là phép tính tham chiếu. & 11.3; Hình~\ref{fig:tv3-staff-after}\\
 \bottomrule

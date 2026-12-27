@@ -9,13 +9,12 @@ Một bảng liên tục cho toàn bộ cấu trúc dữ liệu, không chia m�
 
 ## Chương 7. Đặc tả ràng buộc toàn vẹn
 
-7.1. Ràng buộc chi nhánh và danh mục  
-7.2. Ràng buộc hội viên và gói sở hữu  
-7.3. Ràng buộc hóa đơn và thanh toán  
-7.4. Ràng buộc điểm tích lũy và hạng hội viên  
-7.5. Ràng buộc tồn kho và check-in  
-7.6. Ràng buộc lịch hẹn PT và đánh giá  
-7.7. Ràng buộc nhân sự, lương và hoa hồng
+7.1. Ràng buộc hội viên và gói sở hữu  
+7.2. Ràng buộc hóa đơn và thanh toán  
+7.3. Ràng buộc điểm tích lũy và hạng hội viên  
+7.4. Ràng buộc tồn kho và check-in  
+7.5. Ràng buộc lịch hẹn PT và đánh giá  
+7.6. Ràng buộc nhân sự, lương và hoa hồng
 
 Mỗi ràng buộc gồm mã, bối cảnh (các quan hệ), nội dung, phát biểu hình thức khi phù hợp, bảng tầm ảnh hưởng và cơ chế thực thi. Mỗi quan hệ có một dòng; chỉ rõ các thuộc tính liên quan đến thao tác cập nhật. Mô tả cài đặt chi tiết và kết quả kiểm chứng thuộc Chương 10 và 11.
 
@@ -48,7 +47,7 @@ Mỗi giải pháp nêu đối tượng, truy vấn phục vụ, lý do lựa ch
 
 ## Chương 10. Cài đặt cơ sở dữ liệu
 
-10.1. Cài đặt lược đồ và thứ tự migration  
+10.1. Cài đặt lược đồ  
 10.2. Cài đặt chỉ mục  
 10.3. Cài đặt phân vùng  
 10.4. Cài đặt view và dữ liệu tổng hợp  
@@ -56,7 +55,7 @@ Mỗi giải pháp nêu đối tượng, truy vấn phục vụ, lý do lựa ch
 10.6. Cài đặt trigger  
 10.7. Cài đặt giao dịch và kiểm soát đồng thời
 
-Mỗi đối tượng gồm tên, mục đích, kịch bản hoặc ràng buộc liên quan, trạng thái và đường dẫn script. Chỉ trình bày đối tượng đã cài đặt; script dài đưa vào phụ lục.
+Mỗi đối tượng gồm tên, mục đích và kịch bản hoặc ràng buộc liên quan. Trình bày câu SQL trực tiếp khi phù hợp, không đưa đường dẫn cục bộ hoặc mã migration vào báo cáo.
 
 ## Chương 11. Thực nghiệm và đánh giá
 
@@ -81,7 +80,7 @@ Mỗi thực nghiệm gồm mã truy vấn, điều kiện, quy mô dữ liệu,
 12.8. Quản lý nhân sự, lương và hoa hồng  
 12.9. Báo cáo và thống kê
 
-Mỗi chức năng gồm mô tả ngắn, hình giao diện và kết quả thực hiện. Chỉ trình bày các chức năng đã cài đặt.
+Mỗi mục trình bày ngắn chức năng đã cài đặt, sử dụng các hình giao diện hiện có và chỉ mô tả kết quả trong phạm vi ảnh hoặc bằng chứng đã cung cấp. Không yêu cầu bổ sung ảnh cho Chương 12.
 
 ## Chương 13. Đánh giá kết quả đồ án
 
