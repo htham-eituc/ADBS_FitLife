@@ -112,7 +112,37 @@ Hai ảnh Messages dưới đây là các lần chạy SSMS riêng; thời gian 
 \caption{Messages của lần gọi S1 sau tối ưu, trong giao dịch rollback.}
 \end{figure}
 
-Tài liệu nhóm còn mô tả một phép thử để chi nhánh 2 ghi dở rồi quét ở chi nhánh 1: trước tối ưu có chờ, sau tối ưu ghi nhận 3 ms. Đây là một tình huống riêng, không chứng minh mọi trường hợp đồng thời không chờ; cần bổ sung script và ảnh của phép thử để đối chiếu độc lập.
+Nhóm thử thêm trường hợp hai chi nhánh quét thẻ cùng lúc. Chi nhánh 2 ghi một lượt rồi giữ giao dịch 20 giây chưa commit. Trong lúc đó, 100 hội viên khác nhau lần lượt quét ở chi nhánh 1, lượt nào bị khóa quá 100 ms thì tính là phải chờ.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+\textbf{Phương án} & \textbf{Qua ngay} & \textbf{Phải chờ}\\
+\midrule
+Trước tối ưu & 0 & 100\\
+Bổ sung chỉ mục, chi nhánh 2 quét hội viên 50000 & 82 & 18\\
+Bổ sung chỉ mục, chi nhánh 2 quét hội viên 42500 & 18 & 82\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Trước tối ưu, lượt nào cũng phải chờ vì bước đếm quét cả bảng và gặp dòng chi nhánh 2 đang ghi dở. Sau tối ưu, bước đếm chỉ đọc các dòng của chi nhánh 1 nên không còn bị chặn. Phần chờ còn lại đến từ bước kiểm tra hội viên có lượt đang mở hay không. Bước này dùng \tvoneid{UPDLOCK, HOLDLOCK} trên \tvoneid{UX_CHECKIN_open_member} nên khóa cả khoảng mã giữa hai hội viên đang ở trong, và hội viên có mã nằm trong khoảng đó phải đợi. Nhóm giữ nguyên khóa này để một hội viên không vào được hai nơi cùng lúc. Trong phép thử, giao dịch bị giữ lâu có chủ đích; bình thường một lượt quét chỉ mất khoảng 1 ms.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{Assets/TV1/checkin/screenshots/TV1-S1-two-branches-before.png}
+\caption{Trước tối ưu: cả 100 lượt quét ở chi nhánh 1 đều phải chờ chi nhánh 2.}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{Assets/TV1/checkin/screenshots/TV1-S1-two-branches-after.png}
+\caption{Sau tối ưu, chi nhánh 2 quét hội viên 50000: 82 lượt qua ngay, 18 lượt phải chờ.}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{Assets/TV1/checkin/screenshots/TV1-S1-two-branches-after-42500.png}
+\caption{Sau tối ưu, chi nhánh 2 quét hội viên 42500: 18 lượt qua ngay, 82 lượt phải chờ.}
+\end{figure}
 \endgroup
 
 % !TeX root = ../../main.tex
