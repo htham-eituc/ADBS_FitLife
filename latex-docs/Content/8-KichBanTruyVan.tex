@@ -41,7 +41,7 @@ Mã T01 và T02 giữ phần TV3 đã viết; T03--T17 bổ sung các nhánh cò
 \end{kbinfo}
 \kbquery{T04}{Tiếp nhận lượt vào}
 \begin{kbinfo}
-  \item[Nội dung] Phần kiểm tra tại chi nhánh của usp\_GateCheckIn đọc trạng thái cửa, giờ mở/đóng, lượt đang mở và sức chứa; khóa theo chi nhánh rồi thêm CHECKIN. Nhóm này dùng kết quả kiểm tra hội viên/gói T03; kết quả trả về qua vw\_CheckinHistory.
+  \item[Nội dung] Stored procedure usp\_GateCheckIn đọc trạng thái cửa, giờ mở/đóng, lượt đang mở và sức chứa; khóa theo chi nhánh rồi thêm CHECKIN. Nhóm này dùng kết quả kiểm tra hội viên/gói T03; kết quả trả về qua vw\_CheckinHistory.
 \end{kbinfo}
 \begin{center}
 \textbf{Ma trận tham chiếu truy vấn/quan hệ}\par\nobreak\vskip 4pt
@@ -89,7 +89,7 @@ T04 & X & X \\
 \end{kbinfo}
 \kbquery{T06}{Kiểm tra và tạo lịch PT}
 \begin{kbinfo}
-  \item[Nội dung] usp\_CreatePtAppointment trong migration 015 kiểm tra gói, số buổi, ngày hẹn, phân công HLV, chi nhánh cung cấp PT và trùng lịch. Khóa theo hội viên/khung giờ kết hợp các khóa đọc trước khi thêm PT\_APPOINTMENT.
+  \item[Nội dung] Stored procedure usp\_CreatePtAppointment trong migration 015 kiểm tra gói, số buổi, ngày hẹn, phân công HLV, chi nhánh cung cấp PT và trùng lịch. Khóa theo hội viên/khung giờ kết hợp các khóa đọc trước khi thêm PT\_APPOINTMENT.
 \end{kbinfo}
 \begin{center}
 \textbf{Ma trận tham chiếu truy vấn/quan hệ}\par\nobreak\vskip 4pt
@@ -116,17 +116,16 @@ T06 & X & X & X \\
 \bottomrule\end{tabular*}\par\smallskip
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] Thủ tục migration 015 cho phép HLV có phân công hiệu lực tại chi nhánh khác đến dạy, nhưng truy vấn availability vẫn yêu cầu w.branch\_id bằng chi nhánh chọn. Cần thống nhất hai đường này. Chỉ mục duy nhất và khóa có thể mô tả ngay; hiệu quả chống trùng đồng thời cần bằng chứng hai phiên.
+  \item[Đánh giá] Stored procedure trong migration 015 cho phép HLV có phân công hiệu lực tại chi nhánh khác đến dạy, nhưng truy vấn availability vẫn yêu cầu w.branch\_id bằng chi nhánh chọn. Cần thống nhất hai đường này. Chỉ mục duy nhất và khóa có thể mô tả ngay; hiệu quả chống trùng đồng thời cần bằng chứng hai phiên.
 \end{kbinfo}
 \subsection{S3 -- Báo cáo occupancy và doanh thu}
-\kbpending{Chờ TV4 bổ sung plan, số đo và đối soát doanh thu.}
 \begin{kbinfo}
 \item[Tác nhân] Nhân viên quản lý chi nhánh hoặc công ty.
 \item[Mô tả] Theo dõi số người tại chi nhánh theo giờ và doanh thu theo kỳ.
 \end{kbinfo}
 \kbquery{T07}{Thống kê occupancy}
 \begin{kbinfo}
-  \item[Nội dung] operations trong reportRepository gọi usp\_GetOccupancyByHour (migration 017) để lấy 24 mốc giờ của ngày chọn; mỗi mốc gồm số lượt vào trong giờ và số người có mặt tại đầu giờ theo chi nhánh. Số người có mặt được xác định bằng thời điểm vào/ra bao phủ mốc giờ. Ngày đã tổng hợp đọc từ CHECKIN\_HOURLY\_STAT, ngày chưa có thì tính từ CHECKIN.
+  \item[Nội dung] operations trong reportRepository gọi stored procedure usp\_GetOccupancyByHour (migration 017) để lấy 24 mốc giờ của ngày chọn; mỗi mốc gồm số lượt vào trong giờ và số người có mặt tại đầu giờ theo chi nhánh. Số người có mặt được xác định bằng thời điểm vào/ra bao phủ mốc giờ. Ngày đã tổng hợp đọc từ CHECKIN\_HOURLY\_STAT, ngày chưa có thì tính từ CHECKIN.
 \end{kbinfo}
 \kbquery{T08}{Tổng hợp doanh thu}
 \begin{kbinfo}
@@ -150,17 +149,17 @@ T08 & X & --- \\
 \bottomrule\end{tabular*}\par\smallskip
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] T07 đo số lượt vào trong giờ và số người ở đầu giờ, chưa tính trung bình hoặc cực đại trong giờ. Báo cáo một ngày của 12 chi nhánh giảm từ 15,7 giây xuống dưới 1 ms nhờ bảng tổng hợp (Mục~\ref{sec:tvone-s3}). T08 tính doanh thu sau giảm giá hóa đơn; số liệu hiệu năng và đối soát trình bày tại Chương 11.
+  \item[Đánh giá] T07 đo số lượt vào trong giờ và số người ở đầu giờ, chưa tính trung bình hoặc cực đại trong giờ. Báo cáo một ngày của 12 chi nhánh giảm từ 15,7 giây xuống dưới 1 ms nhờ bảng tổng hợp (Mục~\ref{sec:tvone-s3}). T08 trừ giảm giá một lần trên từng hóa đơn. Cả ba phương án cho cùng số hóa đơn và doanh thu theo kỳ, chi nhánh (Mục~\ref{sec:tvfour-s3}).
 \end{kbinfo}
 \subsection{S4 -- Thanh toán, tích điểm và xét hạng}
-\kbpending{Chờ TV4 bổ sung đối soát và bằng chứng giao dịch đồng thời.}
+\kbpending{Cần kiểm tra hai phiên thanh toán đồng thời cho cùng một hội viên.}
 \begin{kbinfo}
 \item[Tác nhân] Nhân viên bán hàng và quản lý.
 \item[Mô tả] Thanh toán hóa đơn, cập nhật điểm và tra hạng hội viên.
 \end{kbinfo}
 \kbquery{T09}{Thanh toán và cập nhật điểm}
 \begin{kbinfo}
-  \item[Nội dung] confirmPayment là một giao dịch gồm khóa và kiểm tra hóa đơn, kiểm tra lại giá/dịch vụ, cập nhật dòng hàng và giảm giá; khi thanh toán thành công thì ghi PAYMENT\_TXN, trừ tồn hoặc cấp gói, ghi POINT\_TRANSACTION và cập nhật MEMBER\_YEAR\_STAT. Điểm bằng phần nguyên tiền thực trả chia 100.000; thanh toán thất bại không đi vào nhánh cộng điểm. Ma trận gồm các bảng của giao dịch xác nhận, chưa tính truy vấn tải lại chi tiết hóa đơn sau giao dịch.
+  \item[Nội dung] \texttt{confirmPayment} thực hiện một transaction gồm các bước khóa và kiểm tra hóa đơn, kiểm tra lại giá dịch vụ, cập nhật đơn giá và giảm giá. Khi thanh toán thành công, hệ thống ghi PAYMENT\_TXN, trừ tồn kho hoặc cấp gói, ghi POINT\_TRANSACTION và cập nhật MEMBER\_YEAR\_STAT. Mỗi hóa đơn được cộng một điểm cho mỗi 100.000 đồng thực trả, bỏ phần dư. Thanh toán thất bại không được cộng điểm. Ma trận chỉ gồm các bảng được truy cập trong transaction, không tính bước tải lại chi tiết hóa đơn sau đó.
 \end{kbinfo}
 \kbquery{T10}{Tra điểm, lịch sử và hạng}
 \begin{kbinfo}
@@ -219,7 +218,7 @@ T10 & X \\
 \bottomrule\end{tabular*}\par\smallskip
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] T09 gồm nhiều thao tác đọc/ghi, nên phải đánh giá ở mức giao dịch. T10 chủ yếu tra theo member\_id/năm và ngưỡng hạng; bảng thống kê năm hỗ trợ tránh cộng lại toàn bộ hóa đơn khi đọc hạng. Cần kiểm chứng tính đúng, không cộng điểm hai lần và đồng thời; hiện chưa có số đo để kết luận hiệu năng.
+  \item[Đánh giá] T10 trả về 64 điểm cho hội viên 60001 trong năm 2026, khớp với hai lần tích điểm, mỗi lần 32 điểm. Mục~\ref{sec:tvfour-s4} đối chiếu thêm tổng chi tiêu và số hội viên từng hạng. Nhóm đã đo hiệu năng truy vấn đọc dữ liệu ở T10, nhưng chưa đo hiệu năng xử lý thanh toán ở T09.
 \end{kbinfo}
 \subsection{S5 -- Điều chuyển nhân sự và tính lương, hoa hồng}
 \kbpending{Cần hoàn thiện truy vấn tổng lương và quy thuộc hoa hồng đúng quy tắc báo cáo.}
@@ -236,7 +235,7 @@ T10 & X \\
 \end{kbinfo}
 \kbquery{T18}{Điều chuyển và cập nhật lương}
 \begin{kbinfo}
-  \item[Nội dung] usp\_TransferStaff đóng phân công cũ và thêm phân công mới trong giao dịch, kiểm tra lịch PT và vai trò; có thể thêm TRAINER khi chuyển sang HLV. usp\_UpdateStaff cập nhật hồ sơ và thêm mức lương theo effective\_date.
+  \item[Nội dung] Stored procedure usp\_TransferStaff đóng phân công cũ và thêm phân công mới trong cùng một transaction, kiểm tra lịch PT và vai trò; có thể thêm TRAINER khi chuyển sang HLV. Stored procedure usp\_UpdateStaff cập nhật hồ sơ và thêm mức lương theo effective\_date.
 \end{kbinfo}
 \kbquery{T19}{Tính hoa hồng hiện hành}
 \begin{kbinfo}
@@ -280,7 +279,7 @@ T19 & X \\
 \end{kbinfo}
 \kbquery{T11}{Tra lịch sử check-in}
 \begin{kbinfo}
-  \item[Nội dung] getCheckins gọi usp\_GetCheckins (migration 017), lọc tùy chọn theo chi nhánh, hội viên, ngày, giờ và trạng thái lượt mở; lấy TOP theo giới hạn và sắp xếp thời gian vào giảm dần, sau đó mới nối MEMBER và BRANCH.
+  \item[Nội dung] getCheckins gọi stored procedure usp\_GetCheckins (migration 017), lọc tùy chọn theo chi nhánh, hội viên, ngày, giờ và trạng thái lượt mở; lấy TOP theo giới hạn và sắp xếp thời gian vào giảm dần, sau đó mới nối MEMBER và BRANCH.
 \end{kbinfo}
 \kbquery{T12}{Tra lịch PT}
 \begin{kbinfo}
@@ -314,7 +313,6 @@ T12 & X & X \\
   \item[Đánh giá] Trước đây T11 phải quét toàn bộ CHECKIN vì lọc theo ngày đã đổi sang chuỗi và chưa có chỉ mục theo hội viên. Sau tối ưu, danh sách theo khung giờ còn 8,8 ms, lịch sử một hội viên còn 3,0 ms (Mục~\ref{sec:tvone-s6}). T12 có bộ lọc tùy chọn và chưa giới hạn số dòng; cần đánh giá theo quy mô lịch thực tế. Không bổ sung chỉ mục cho T12 khi chưa có bằng chứng.
 \end{kbinfo}
 \subsection{S7 -- Gói và sản phẩm bán chạy}
-\kbpending{Chờ đối soát và số liệu thực nghiệm TV4; cần xác nhận cách tính doanh thu gộp.}
 \begin{kbinfo}
 \item[Tác nhân] Nhân viên quản lý.
 \item[Mô tả] Thống kê mặt hàng bán chạy và doanh thu gói trong sáu tháng.
@@ -352,7 +350,7 @@ T14 & --- \\
 \bottomrule\end{tabular*}\par\smallskip
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] Doanh thu mặt hàng bằng quantity nhân unit\_price, chưa phân bổ giảm giá hóa đơn; vì vậy gọi là doanh thu gộp. T14 trả toàn bộ xếp hạng. Có thể phân tích join, lọc paid\_at, nhóm và sắp xếp ngay; cần đo và đối soát với hóa đơn nguồn trước khi khẳng định lợi ích tối ưu.
+  \item[Đánh giá] T13 và T14 cộng tiền từng dòng hàng trước khi trừ giảm giá hóa đơn. Một hóa đơn có thể gồm cả gói và sản phẩm nên nhóm chưa phân bổ khoản giảm giá cho từng mặt hàng. T14 trả toàn bộ danh sách xếp hạng. Khi đo, nhóm lấy 10 dòng đầu và cố định kỳ báo cáo để đối chiếu hai lần chạy (Mục~\ref{sec:tvfour-s7}).
 \end{kbinfo}
 \subsection{S8 -- Báo cáo tồn kho chi nhánh}
 \begin{kbinfo}
@@ -426,7 +424,7 @@ T15 & X \\
 \end{kbinfo}
 \kbquery{T17}{Hội viên lâu ngày chưa quay lại}
 \begin{kbinfo}
-  \item[Nội dung] MemberCare gọi /members/inactive với số ngày do người dùng chọn, mặc định 30. Thủ tục usp\_GetInactiveMembers (migration 017) lấy lần check-in gần nhất của từng hội viên và lọc ngay trong cơ sở dữ liệu. Nếu chưa từng check-in, dùng reg\_date làm mốc.
+  \item[Nội dung] MemberCare gọi /members/inactive với số ngày do người dùng chọn, mặc định 30. Stored procedure usp\_GetInactiveMembers (migration 017) lấy lần check-in gần nhất của từng hội viên và lọc ngay trong cơ sở dữ liệu. Nếu chưa từng check-in, dùng reg\_date làm mốc.
 \end{kbinfo}
 \begin{center}
 \textbf{Ma trận tham chiếu truy vấn/quan hệ}\par\nobreak\vskip 4pt
@@ -460,7 +458,7 @@ T17 & --- & X \\
 \bottomrule\end{tabular*}\par\smallskip
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] TV3 đã đo bộ lọc trạng thái của T16 trên 120.000 dòng MEMBER\_PLAN, trả 467 hội viên ở lần chụp. Bộ lọc giao diện 7 ngày khác bộ lọc trạng thái dưới 14 ngày của benchmark. Cần thống nhất ngưỡng và phạm vi đo của T16 trước khi so sánh kết quả. Với T17, trước đây giao diện tải cả 60.000 hội viên rồi tự lọc, mất 3.879 ms. Thủ tục mới lọc sẵn trong cơ sở dữ liệu nên còn 44,0 ms (Mục~\ref{sec:tvone-s10}).
+  \item[Đánh giá] TV3 đã đo bộ lọc trạng thái của T16 trên 120.000 dòng MEMBER\_PLAN, trả 467 hội viên ở lần chụp. Bộ lọc giao diện 7 ngày khác bộ lọc trạng thái dưới 14 ngày của benchmark. Cần thống nhất ngưỡng và phạm vi đo của T16 trước khi so sánh kết quả. Với T17, trước đây giao diện tải cả 60.000 hội viên rồi tự lọc, mất 3.879 ms. Stored procedure mới lọc sẵn trong cơ sở dữ liệu nên còn 44,0 ms (Mục~\ref{sec:tvone-s10}).
 \end{kbinfo}
 \subsection{Tổng hợp tần suất truy xuất và đánh giá workload}
 \kbpending{Chờ tổng hợp tần suất và kết quả từ các thành viên còn lại.}
@@ -481,4 +479,22 @@ T11 & Lịch sử tập của một hội viên & 600 & Tại quầy \\
 T17 & Hội viên lâu ngày chưa quay lại & 360 & Toàn hệ thống \\
 \bottomrule\end{tabular*}
 \end{center}
+
+Theo QT03, QT04 và QT11, nhóm ước lượng số lượt thanh toán, tra hạng và xem báo cáo như sau. Mỗi tháng, một chi nhánh xem doanh thu khoảng 30 lần và xem danh sách mặt hàng bán chạy khoảng 15 lần.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lYrl@{}}
+\toprule
+\textbf{Truy vấn} & \textbf{Nghiệp vụ} & \textbf{Lượt/tháng} & \textbf{Phạm vi} \\
+\midrule
+T08 & Xem doanh thu theo kỳ & 360 & 12 chi nhánh \\
+T08 & So sánh doanh thu giữa các chi nhánh & 90 & Toàn hệ thống \\
+T09 & Cập nhật điểm và chi tiêu khi thanh toán & 15.000 & Tại quầy \\
+T10 & Thống kê phân bố hạng hội viên & 60 & Toàn hệ thống \\
+T13 & Xem gói và sản phẩm bán chạy & 180 & 12 chi nhánh \\
+T14 & Xếp hạng gói theo doanh thu sáu tháng & 60 & Toàn hệ thống \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Một lượt xem T13 có thể gồm cả danh sách gói và danh sách sản phẩm. Tần suất của T10 trong bảng chỉ tính báo cáo phân bố hạng. Nhóm chưa có số liệu riêng cho lượt hội viên tra cứu lịch sử điểm.
 \endgroup

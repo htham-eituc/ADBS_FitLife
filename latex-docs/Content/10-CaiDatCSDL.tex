@@ -4,7 +4,7 @@
 \subsection{Cài đặt lược đồ và thứ tự migration}
 Các script nằm trong \texttt{database/migrations}, áp dụng theo thứ tự
 001 đến 017. Migration 001 tạo 34 bảng; các migration tiếp theo bổ sung thuộc tính,
-giá trị mặc định, chỉ mục, view và thủ tục. Khi một đối tượng được định nghĩa
+giá trị mặc định, chỉ mục, view và stored procedure. Khi một đối tượng được định nghĩa
 lại, báo cáo sử dụng định nghĩa có hiệu lực sau migration cuối cùng.
 
 \subsection{Cài đặt chỉ mục}
@@ -28,7 +28,11 @@ khoảng 33 giây, vì vậy nên cài đặt khi ứng dụng không hoạt đ�
 \texttt{vw\_MemberSummary} trong 013 tổng hợp hồ sơ, gói, điểm/hạng và lần
 check-in gần nhất. Migration 009 tạo các view lịch sử, cửa và occupancy.
 \texttt{MEMBER\_YEAR\_STAT} là bảng thống kê lưu sẵn, được cập nhật trong
-giao dịch thanh toán của ứng dụng.
+transaction xác nhận thanh toán của \texttt{confirmPayment}.
+
+Trong cơ sở dữ liệu thực nghiệm, nhóm chạy \texttt{00\_refresh\_daily.sql} tại
+\texttt{database/benchmark/TV4/scripts/revenue} để tạo và nạp lại
+\texttt{BRANCH\_DAILY\_REVENUE}. Script cộng tiền hàng theo hóa đơn, trừ giảm giá rồi nhóm theo ngày thanh toán và chi nhánh. Khi hóa đơn thay đổi, cần chạy lại script trước khi dùng bảng này để lập báo cáo. API tài chính hiện tính trực tiếp từ hóa đơn.
 
 \texttt{CHECKIN\_HOURLY\_STAT} trong 017 lưu số lượt vào và số người có mặt đầu giờ
 của từng chi nhánh. Bảng được cập nhật bằng \texttt{usp\_RefreshCheckinHourlyStat};
@@ -37,7 +41,7 @@ Migration này cũng định nghĩa lại \texttt{vw\_AccessGateSummary} với g
 \texttt{FORCESEEK} để tìm theo chi nhánh thay vì quét bảng.
 
 \subsection{Cài đặt stored procedure và function}
-Các thủ tục quản lý hội viên thuộc 003; nhân sự và PT bắt đầu từ 004; chi nhánh
+Các stored procedure quản lý hội viên thuộc 003; nhân sự và PT bắt đầu từ 004; chi nhánh
 thuộc 005, 010, 011; cổng thuộc 009, 013, 014. Định nghĩa cuối của
 \texttt{usp\_GateCheckIn} ở 014; \texttt{usp\_TransferStaff} và
 \texttt{usp\_CreatePtAppointment} ở 015. Migration 017 thêm \texttt{usp\_GetOccupancyByHour},
@@ -51,10 +55,8 @@ do nhóm cài đặt.
 khóa theo nhân viên và kiểm tra chồng lấn, kể cả ghi nhiều dòng. Trigger bảo vệ
 ghi mới/cập nhật; dữ liệu chồng lấn đã tồn tại cần được kiểm tra riêng.
 
-\subsection{Cài đặt giao dịch và kiểm soát đồng thời}
-Các thủ tục dùng giao dịch và khóa để giữ điều kiện kiểm tra đến khi ghi dữ
-liệu. Check-in dùng application lock theo chi nhánh; PT dùng application lock
-theo hội viên/slot. Thanh toán trong \texttt{invoiceRepository} dùng giao dịch
-SQL Server để cập nhật dữ liệu liên quan. Phần này mô tả cơ chế hiện có; kiểm
-thử đồng thời được ghi riêng tại Mục 11.7.
+\subsection{Cài đặt transaction và kiểm soát đồng thời}
+Các stored procedure xử lý check-in và đặt lịch PT dùng transaction kết hợp với application lock. Khi check-in, hệ thống khóa theo chi nhánh. Khi đặt lịch PT, hệ thống khóa theo hội viên và khung giờ.
+
+Khi xác nhận thanh toán, hệ thống sử dụng transaction với Isolation Level là \texttt{SERIALIZABLE}. Hóa đơn được khóa bằng \texttt{UPDLOCK} và \texttt{HOLDLOCK} nhằm tránh xử lý trùng khi có nhiều yêu cầu thanh toán đồng thời. Các thao tác cập nhật hóa đơn, tồn kho, gói tập và điểm tích lũy được thực hiện trong cùng một transaction để đảm bảo tính nguyên tử.
 \endgroup
