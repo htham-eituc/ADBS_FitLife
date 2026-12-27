@@ -1,5 +1,77 @@
-﻿/* TV1 - tối ưu bảng CHECKIN: chia theo tháng, 3 index, 1 bảng tổng hợp theo giờ, 3 thủ tục đọc, sửa 1 view.
-   Chạy sau 014 (có 015, 016 hay chưa đều được), chạy lại nhiều lần không sao. Không sửa usp_GateCheckIn. */
+/* FitLife Hub submission: existing performance optimizations.
+   Run AFTER 001_create_schema.sql and 002_finalize_schema.sql.
+   Includes the former 008 reporting indexes, the 015 package lookup index,
+   and 017 CHECKIN partitioning, indexes, hourly summary and read procedures.
+   Required for the current app's optimized check-in/report/member-care reads.
+   Installs no benchmark-only candidate indexes or revenue-summary experiments.
+   Rebuilds CHECKIN: install while application writes are stopped.
+   Run with sqlcmd -b, or stop at the first error in SSMS. */
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+SET ANSI_NULLS ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET QUOTED_IDENTIFIER ON;
+SET NUMERIC_ROUNDABORT OFF;
+IF OBJECT_ID(N'dbo.usp_GetPtCommissions',N'P') IS NULL
+ OR OBJECT_ID(N'dbo.vw_AccessGateSummary',N'V') IS NULL
+    THROW 50002, 'Apply 002_finalize_schema.sql before 003_optimized_schema.sql.', 1;
+GO
+
+/* 1. Billing, member-invoice and loyalty history indexes */
+SET XACT_ABORT ON;
+BEGIN TRY
+ BEGIN TRANSACTION;
+ IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.INVOICE') AND name='IX_INVOICE_report_paid')
+  CREATE INDEX IX_INVOICE_report_paid ON dbo.INVOICE(status,paid_at,branch_id) INCLUDE(invoice_id,discount);
+ IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.INVOICE') AND name='IX_INVOICE_member_history')
+  CREATE INDEX IX_INVOICE_member_history ON dbo.INVOICE(member_id,created_at) INCLUDE(branch_id,status);
+ IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.POINT_TRANSACTION') AND name='IX_POINT_TRANSACTION_history')
+  CREATE INDEX IX_POINT_TRANSACTION_history ON dbo.POINT_TRANSACTION(invoice_id,created_at) INCLUDE(points);
+ COMMIT;
+END TRY
+BEGIN CATCH
+ IF XACT_STATE()<>0 ROLLBACK;
+ THROW;
+END CATCH;
+GO
+
+/* 2. Member-plan package lookup index (validate any same-named existing index) */
+/* Package lookup: S1 benchmark reduced MEMBER_PLAN reads from 386 to 3.
+   A same-named but different index is an error, not a successful migration. */
+DECLARE @existing_index_id INT = (
+    SELECT index_id FROM sys.indexes
+    WHERE object_id=OBJECT_ID(N'dbo.MEMBER_PLAN') AND name=N'IX_MEMBER_PLAN_member_start'
+);
+IF @existing_index_id IS NULL
+    CREATE INDEX IX_MEMBER_PLAN_member_start
+        ON dbo.MEMBER_PLAN(member_id, start_date)
+        INCLUDE(plan_code, status, remaining_sessions);
+ELSE IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes i
+    WHERE i.object_id=OBJECT_ID(N'dbo.MEMBER_PLAN') AND i.index_id=@existing_index_id
+      AND i.type=2 AND i.is_unique=0 AND i.is_disabled=0 AND i.has_filter=0
+      AND (SELECT COUNT(*) FROM sys.index_columns ic
+           WHERE ic.object_id=i.object_id AND ic.index_id=i.index_id) = 5
+      AND NOT EXISTS (
+          SELECT expected.column_name, expected.key_ordinal, expected.is_included
+          FROM (VALUES (N'member_id',1,0),(N'start_date',2,0),
+                       (N'plan_code',0,1),(N'status',0,1),(N'remaining_sessions',0,1))
+               expected(column_name,key_ordinal,is_included)
+          EXCEPT
+          SELECT c.name,ic.key_ordinal,CONVERT(INT,ic.is_included_column)
+          FROM sys.index_columns ic JOIN sys.columns c
+            ON c.object_id=ic.object_id AND c.column_id=ic.column_id
+          WHERE ic.object_id=i.object_id AND ic.index_id=i.index_id
+            AND ic.is_descending_key=0
+      )
+)
+    THROW 50002, N'Chỉ mục IX_MEMBER_PLAN_member_start hiện có không đúng định nghĩa yêu cầu.', 1;
+GO
+
+/* 3. CHECKIN monthly partitions, read indexes, summary and optimized readers */
 SET ANSI_NULLS, QUOTED_IDENTIFIER, ANSI_PADDING, ANSI_WARNINGS, ARITHABORT, CONCAT_NULL_YIELDS_NULL ON;
 SET NUMERIC_ROUNDABORT OFF;
 SET XACT_ABORT ON;
@@ -178,7 +250,7 @@ BEGIN
 END;
 GO
 
-/* 5. VIEW danh sách cửa của file 009: nội dung giữ nguyên, chỉ thêm FORCESEEK.
+/* 5. VIEW danh sách cửa của 002_finalize_schema.sql: nội dung giữ nguyên, chỉ thêm FORCESEEK.
    Bảng giờ xếp theo chi nhánh, nếu để SQL Server tự quét từ đầu để xem cửa đã có ai đi qua chưa
    thì chi nhánh cuối phải đọc qua hết các chi nhánh trước. Tìm thẳng theo chi nhánh thì gặp ngay. */
 CREATE OR ALTER VIEW dbo.vw_AccessGateSummary
@@ -198,3 +270,5 @@ GO
 /* 6. Tính sẵn các ngày đã có trong CHECKIN. */
 EXEC dbo.usp_RefreshCheckinHourlyStat;
 GO
+GO
+

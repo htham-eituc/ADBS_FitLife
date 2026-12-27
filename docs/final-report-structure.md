@@ -100,7 +100,7 @@ Mỗi mục trình bày ngắn chức năng đã cài đặt, sử dụng các h
 
 ## Quyết định rà soát hiện hành
 
-- Migration 016 là chuẩn đã chốt cho hoa hồng: tính theo tháng ngày dạy và chi nhánh công tác có phân công HLV hiệu lực tại ngày dạy; đơn giá tháng áp dụng chung. Năm ca kiểm thử hoa hồng đã đạt PASS theo kết quả người dùng cung cấp. Ví dụ lương cơ bản theo ngày cũng đạt PASS, nhưng không được coi là chức năng tổng lương đã triển khai trong ứng dụng.
+- 002_finalize_schema.sql (trước đây là migration 016) là chuẩn đã chốt cho hoa hồng: tính theo tháng ngày dạy và chi nhánh công tác có phân công HLV hiệu lực tại ngày dạy; đơn giá tháng áp dụng chung. Năm ca kiểm thử hoa hồng đã đạt PASS theo kết quả người dùng cung cấp. Ví dụ lương cơ bản theo ngày cũng đạt PASS, nhưng không được coi là chức năng tổng lương đã triển khai trong ứng dụng.
 - Logic DB làm chuẩn cho trạng thái hạn gói và điều kiện HLV liên chi nhánh. UI chăm sóc dùng trực tiếp trạng thái DB; API tìm slot xét phân công HLV hiệu lực và điều kiện chi nhánh tổ chức. Bộ kiểm thử nhân sự ghi nhận 10 PASS, gồm đặt lịch liên chi nhánh và các điều kiện phân công. Hai phiên UI đồng thời đã được người dùng xác nhận, với bộ ảnh trước/sau trong commit 2d13584; không yêu cầu bổ sung ảnh để hoàn thành các phần này.
-- Các mục phân vùng trình bày thiết kế, cài đặt và thực nghiệm CHECKIN theo migration 017 và bằng chứng hiện có.
+- Các mục phân vùng trình bày thiết kế, cài đặt và thực nghiệm CHECKIN theo 003_optimized_schema.sql phần 3 (trước đây là migration 017) và bằng chứng hiện có.
 - Phụ lục A/B đang được cân nhắc lược bỏ phần trùng; chưa quyết định thay đổi mục lục chính hoặc xóa phụ lục.

@@ -1,14 +1,19 @@
 # Kế hoạch thiết kế vật lý nâng cao và bằng chứng đánh giá
 
+> Tài liệu kế hoạch ghi lại baseline và các đề xuất trước thực nghiệm. Bản nộp
+> hiện có CHECKIN partition/index/hourly summary tại 003_optimized_schema.sql
+> phần 3; định nghĩa chức năng cuối cùng nằm trong 002_finalize_schema.sql.
+> Các đoạn “chưa có” bên dưới mô tả baseline, không phải trạng thái sau cài 003.
+
 Tài liệu này đối chiếu 5 vấn đề và các truy vấn gợi ý trong `2627-CSDLNC-DA.CLC.pdf` với migration và repository hiện có. Bộ kích thước kiểm thử được ghi tại [schema-generate-size.md](schema-generate-size.md). Đề yêu cầu xây dựng 8–10 kịch bản có tần suất, kiểm thử dữ liệu lớn cho một số bảng và chụp bằng chứng có/không áp dụng giải pháp.
 
 ## Phần nhóm đã có trong mã nguồn
 
 | Hạng mục | Phần đã làm | Trạng thái cần lưu ý |
 |---|---|---|
-| 1. Nghẽn check-in | `009_checkins.sql`: `usp_GateCheckIn`, `usp_GateCheckOut`, `vw_CheckinHistory`, `vw_BranchOccupancy`; xác thực cổng, chi nhánh, gói hợp lệ, sức chứa và lượt đang mở. `001_create_schema.sql` có `UX_CHECKIN_open_member`. | Chưa có chỉ mục truy vấn lịch sử theo thời gian/chi nhánh và chưa có phân vùng `CHECKIN`. View occupancy đếm trực tiếp từ log. Check-in khóa tuần tự theo chi nhánh bằng `sp_getapplock`. |
-| 2. Xung đột đặt PT | `001_create_schema.sql` có `UX_PT_APPOINTMENT_trainer_slot`; `004_staff_pt.sql` có `UX_PT_APPOINTMENT_member_slot`, `usp_CreatePtAppointment` và các thủ tục hủy/hoàn tất. | Hai unique filtered index là hàng rào cuối chống trùng lịch. Khóa ứng dụng trong procedure theo khóa hội viên; xung đột cùng HLV giữa hai hội viên khác nhau được chặn bởi unique index. |
-| 3. Log và báo cáo | `008_billing_reports.sql` tạo `IX_INVOICE_report_paid`, `IX_INVOICE_member_history`, `IX_POINT_TRANSACTION_history`. `reportRepository.js` có doanh thu theo thời gian/chi nhánh và gói bán chạy 6 tháng. | Không tạo index trùng. Chưa có phân vùng `CHECKIN` hoặc bảng tổng hợp occupancy/doanh thu; occupancy hiện đếm trực tiếp từ log. |
+| 1. Nghẽn check-in | `002_finalize_schema.sql`: `usp_GateCheckIn`, `usp_GateCheckOut`, `vw_CheckinHistory`, `vw_BranchOccupancy`; xác thực cổng, chi nhánh, gói hợp lệ, sức chứa và lượt đang mở. `001_create_schema.sql` có `UX_CHECKIN_open_member`. | Chưa có chỉ mục truy vấn lịch sử theo thời gian/chi nhánh và chưa có phân vùng `CHECKIN`. View occupancy đếm trực tiếp từ log. Check-in khóa tuần tự theo chi nhánh bằng `sp_getapplock`. |
+| 2. Xung đột đặt PT | `001_create_schema.sql` có `UX_PT_APPOINTMENT_trainer_slot`; `002_finalize_schema.sql` có `UX_PT_APPOINTMENT_member_slot`, `usp_CreatePtAppointment` và các thủ tục hủy/hoàn tất. | Hai unique filtered index là hàng rào cuối chống trùng lịch. Khóa ứng dụng trong procedure theo khóa hội viên; xung đột cùng HLV giữa hai hội viên khác nhau được chặn bởi unique index. |
+| 3. Log và báo cáo | `003_optimized_schema.sql` tạo `IX_INVOICE_report_paid`, `IX_INVOICE_member_history`, `IX_POINT_TRANSACTION_history`. `reportRepository.js` có doanh thu theo thời gian/chi nhánh và gói bán chạy 6 tháng. | Không tạo index trùng. Chưa có phân vùng `CHECKIN` hoặc bảng tổng hợp occupancy/doanh thu; occupancy hiện đếm trực tiếp từ log. |
 | 4. Hội viên thân thiết | `MEMBER_YEAR_STAT` lưu điểm/chi tiêu theo `(member_id, year)`; `POINT_TRANSACTION` lưu điểm từng hóa đơn. `invoiceRepository.js` tăng thống kê năm trong transaction. | Cơ chế cập nhật tăng dần đã có; cần đối chiếu quy tắc năm dương lịch với yêu cầu 12 tháng và kiểm tra giao dịch đồng thời. |
 | 5. Lịch sử nhân sự | `WORK_ASSIGNMENT` có PK `(staff_id, start_date)`, `UX_WORK_ASSIGNMENT_active`; `usp_TransferStaff` đóng phân công cũ và thêm phân công mới. `usp_CreatePtAppointment` kiểm tra phân công tại ngày hẹn. | PK hiện tại hỗ trợ tra cứu nhân viên theo thời điểm. Ghi trực tiếp ngoài procedure vẫn có thể tạo khoảng ngày chồng lấn. |
 
@@ -59,7 +64,7 @@ Nếu thời gian của lượt check-in đơn vượt 50 ms, xem actual plan v�
 
 **Truy vấn cần đo.** Đếm lượt vào và số người hiện diện theo giờ/chi nhánh; lọc hóa đơn đã thanh toán theo `paid_at` rồi tổng hợp doanh thu; lọc 6 tháng gần nhất, nối `INVOICE`–`INVOICE_LINE`–`PLAN_LINE` và nhóm theo gói.
 
-**Nhóm đã làm.** `008_billing_reports.sql` đã có `IX_INVOICE_report_paid(status, paid_at, branch_id) INCLUDE(invoice_id, discount)` và `IX_INVOICE_member_history(member_id, created_at) INCLUDE(branch_id, status)`. PK `(invoice_id, line_no)` của `INVOICE_LINE` phục vụ lấy dòng hóa đơn theo hóa đơn. Đây là các index cần giữ và benchmark, không nhân bản. Hiện chưa có partition hoặc bảng tổng hợp. Câu báo cáo finance đã dùng điều kiện ngày dạng nửa mở (`>= @from`, `< DATEADD(day,1,@to)`), thuận lợi hơn việc bọc cột ngày trong hàm.
+**Nhóm đã làm.** `003_optimized_schema.sql` đã có `IX_INVOICE_report_paid(status, paid_at, branch_id) INCLUDE(invoice_id, discount)` và `IX_INVOICE_member_history(member_id, created_at) INCLUDE(branch_id, status)`. PK `(invoice_id, line_no)` của `INVOICE_LINE` phục vụ lấy dòng hóa đơn theo hóa đơn. Đây là các index cần giữ và benchmark, không nhân bản. Hiện chưa có partition hoặc bảng tổng hợp. Câu báo cáo finance đã dùng điều kiện ngày dạng nửa mở (`>= @from`, `< DATEADD(day,1,@to)`), thuận lợi hơn việc bọc cột ngày trong hàm.
 
 **Đề xuất.** Phân vùng tháng cho `CHECKIN` như vấn đề 1. Dùng bảng tổng hợp occupancy theo chi nhánh/giờ nếu truy vấn raw log chưa đạt mục tiêu; chỉ tổng hợp các bucket đã kết thúc hoặc chấp nhận độ trễ rõ ràng. Với doanh thu, trước tiên đo index `IX_INVOICE_report_paid` hiện có trên bộ benchmark 90.000 hóa đơn (15.000/tháng × 6 tháng). Nếu báo cáo tổng hợp toàn kỳ vẫn đọc quá nhiều dòng, thử bảng `BRANCH_DAILY_REVENUE` được làm mới theo batch/đối soát từ invoice đã thanh toán; mức ngày hỗ trợ cộng gộp thành tháng/quý/năm. Không thêm partition cho `INVOICE` khi chưa có bằng chứng về lợi ích lọc thời gian/quản trị lưu trữ; partition không thay thế index hay tổng hợp.
 
@@ -69,7 +74,7 @@ Nếu thời gian của lượt check-in đơn vượt 50 ms, xem actual plan v�
 
 **Truy vấn cần đo.** Khi xác nhận thanh toán: lấy chi tiêu năm hiện tại, tạo giao dịch thanh toán/điểm, cập nhật thống kê năm và trả hạng trước/sau; truy vấn thống kê năm, lịch sử điểm và phân bổ tier.
 
-**Nhóm đã làm.** Luồng `confirmPayment` trong `server/src/repositories/invoiceRepository.js` lấy dòng `MEMBER_YEAR_STAT` hiện tại, sau đó `recordPayment` tăng `points` và `spending` trong cùng transaction với `INVOICE` và `POINT_TRANSACTION`; nó không tính lại SUM hóa đơn 12 tháng. `MEMBER_YEAR_STAT` có PK `(member_id, year)`, hỗ trợ đọc/cập nhật đúng hội viên-năm. `POINT_TRANSACTION.invoice_id` unique ngăn ghi điểm lặp cho một hóa đơn. `IX_POINT_TRANSACTION_history` đã có trong migration 008.
+**Nhóm đã làm.** Luồng `confirmPayment` trong `server/src/repositories/invoiceRepository.js` lấy dòng `MEMBER_YEAR_STAT` hiện tại, sau đó `recordPayment` tăng `points` và `spending` trong cùng transaction với `INVOICE` và `POINT_TRANSACTION`; nó không tính lại SUM hóa đơn 12 tháng. `MEMBER_YEAR_STAT` có PK `(member_id, year)`, hỗ trợ đọc/cập nhật đúng hội viên-năm. `POINT_TRANSACTION.invoice_id` unique ngăn ghi điểm lặp cho một hóa đơn. `IX_POINT_TRANSACTION_history` đã có trong 003_optimized_schema.sql phần 1.
 
 **Quy tắc thời gian cần chốt.** Repository đang dùng `YEAR(GETDATE())`, tức năm dương lịch. Nếu yêu cầu nghiệp vụ là rolling 12 tháng tính từ ngày thanh toán, tổng của năm dương lịch không tương đương ở thời điểm đầu/cuối năm; cần đổi cách khóa/tổng hợp trước khi chốt báo cáo hạng.
 
@@ -85,7 +90,7 @@ Nếu thời gian của lượt check-in đơn vượt 50 ms, xem actual plan v�
 
 **Đề xuất.** Không thêm index phụ vào `WORK_ASSIGNMENT` hay `SALARY_HISTORY` ở quy mô vài nghìn dòng; khóa chính hiện tại đã khớp truy vấn lịch sử theo một nhân viên. Benchmark 6 tháng tạo khoảng 18.000 lịch PT, nên chưa mặc định thêm index báo cáo; chỉ thử chỉ mục có lọc dưới đây khi actual plan và số liệu lớn hơn chứng minh cần thiết:
 
-**Cài đặt S5.** Migration 016 bổ sung `usp_GetPtCommissions` dùng chung cho API
+**Cài đặt S5.** 002_finalize_schema.sql bao gồm `usp_GetPtCommissions` dùng chung cho API
 `GET /api/pt/commissions` và script TV2 `02-measure.sql`: tháng theo `appt_date`,
 chi nhánh theo phân công HLV có hiệu lực, chỉ tính buổi hoàn thành, nhân mức
 hoa hồng mỗi buổi của tháng tương ứng. Thiếu/trùng phân công hoặc thiếu mức
@@ -150,7 +155,7 @@ Các phương án dưới đây chỉ cài/đánh giá một lần cho mỗi đ�
 | A1 | Xác thực hội viên/gói và lượt đang mở: unique `MEMBER.card_code`, `IX_MEMBER_PLAN_member_start`, `UX_CHECKIN_open_member`, chỉ mục filtered `IX_CHECKIN_open_branch`. | S1, S10 | Unique card và `UX_CHECKIN_open_member` đã có; hai index còn lại là đề xuất cần đo. TV1 sở hữu đường check-in; TV3 sở hữu tra cứu gói/hạn gói. |
 | A2 | Log check-in: `IX_CHECKIN_branch_time`, `IX_CHECKIN_member_time`; phân vùng tháng và bảng tổng hợp giờ chỉ phục vụ truy vấn lịch sử/báo cáo có lọc thời gian. | S3, S6, S10 | Chưa cài index thời gian, partition hoặc bảng tổng hợp. S10 dùng đường tra cứu hội viên gần nhất; S1 không được tính là lợi ích của partition. |
 | A3 | Chặn trùng lịch: unique filtered indexes theo HLV-slot/hội viên-slot và phần kiểm tra slot trong `usp_CreatePtAppointment`. | S2 | Hai index và procedure đã có; không tạo lại index duy nhất. TV2 sở hữu phần này. |
-| A4 | Báo cáo hóa đơn: `IX_INVOICE_report_paid` và PK `(invoice_id, line_no)` để lọc hóa đơn rồi lấy dòng hàng. | S3, S7 | Index hiện có trong migration 008; đo trước khi cân nhắc index khác. |
+| A4 | Báo cáo hóa đơn: `IX_INVOICE_report_paid` và PK `(invoice_id, line_no)` để lọc hóa đơn rồi lấy dòng hàng. | S3, S7 | Index hiện có trong 003_optimized_schema.sql phần 1; đo trước khi cân nhắc index khác. |
 | A5 | Loyalty: PK `MEMBER_YEAR_STAT(member_id, year)`, `POINT_TRANSACTION` và cập nhật tăng dần trong transaction thanh toán. | S4 | Đã có trong schema và repository; kiểm tra tính đúng và thời gian cập nhật. |
 | A6 | Lịch sử/báo cáo PT và hoa hồng: `PT_APPOINTMENT`, nối `TRAINER_REVIEW` cho điểm đánh giá và `WORK_ASSIGNMENT` để xác định chi nhánh theo ngày tập. Đường đọc lịch sử theo hội viên khác đường tổng hợp theo chi nhánh/ngày. | S5, S6, S9 | PK `TRAINER_REVIEW(appointment_id)` đã có; index PT riêng cho từng đường truy vấn chỉ thử khi plan/row count chứng minh cần. TV2 sở hữu truy vấn; TV3 cung cấp lịch sử phân công. |
 | A7 | Tồn kho theo chi nhánh/sản phẩm bằng PK `STOCK(branch_id, product_id)`. | S8 | Đã có; không thêm index phụ cho bảng nhỏ nếu chưa có bằng chứng. TV3 sở hữu báo cáo tồn kho. |

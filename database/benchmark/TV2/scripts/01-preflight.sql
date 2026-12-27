@@ -55,5 +55,5 @@ SELECT member_plan_id, appt_date, start_time, COUNT(*) AS duplicates
 FROM dbo.PT_APPOINTMENT WHERE status<>N'Hủy'
 GROUP BY member_plan_id, appt_date, start_time HAVING COUNT(*)>1;
 
--- Preserve the actual installed procedure, which may differ from old migration 004.
+-- Preserve the actual installed procedure, installed by 002_finalize_schema.sql.
 SELECT OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_CreatePtAppointment')) AS booking_procedure;

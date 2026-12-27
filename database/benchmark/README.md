@@ -10,8 +10,12 @@ apply proposed benchmark indexes or execute the before/after measurements.
 
 ## Before running
 
-Use a **dedicated FitLife benchmark database** with migrations `001` through
-`013` already applied. The seed scripts require it to be empty and do not
+Use a **dedicated FitLife benchmark database** with `001_create_schema.sql` and
+`002_finalize_schema.sql` already applied. Apply `003_optimized_schema.sql` for
+the complete app or an optimized benchmark copy, after loading the data. To
+isolate an optimization, follow the scenario guide and apply only its section
+on a disposable copy. After loading past check-ins on an already optimized
+database, rebuild CHECKIN_HOURLY_STAT as documented in the migration guide. The seed scripts require it to be empty and do not
 delete or reset anything. If it contains disposable data, the optional
 `00_delete_existing_data.sql` deletes **all FitLife rows**, including application
 and sample data. It is not restricted to benchmark-generated rows. Never use it

@@ -1,4 +1,4 @@
-/* Disposable, populated benchmark only; migration 016 required.
+/* Disposable, populated benchmark only; migration 002_finalize_schema.sql required.
    Each case rolls back its fixtures. No sequences/indexes/triggers changed.
    Do not run inside an existing transaction. */
 SET NOCOUNT ON;
@@ -8,7 +8,7 @@ IF @ExpectedDatabase=N'REPLACE_WITH_TEST_DATABASE' OR DB_NAME()<>@ExpectedDataba
     THROW 51000, 'Set the exact disposable benchmark database name.', 1;
 IF @@TRANCOUNT<>0 THROW 51000, 'Run without an existing transaction.', 1;
 IF OBJECT_ID(N'dbo.usp_GetPtCommissions',N'P') IS NULL
-    THROW 51000, 'Apply migration 016 first.', 1;
+    THROW 51000, 'Apply migration 002_finalize_schema.sql first.', 1;
 DECLARE @plan int=(SELECT TOP (1) member_plan_id FROM dbo.MEMBER_PLAN ORDER BY member_plan_id);
 IF @plan IS NULL THROW 51000, 'A populated benchmark with a member plan is required.', 1;
 IF EXISTS (SELECT 1 FROM dbo.BRANCH WHERE branch_id BETWEEN -210000003 AND -210000001)

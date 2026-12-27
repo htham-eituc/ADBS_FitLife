@@ -1,4 +1,4 @@
-/* Small COMMITTED S5 demo, dedicated benchmark DB only; migrations 001-016.
+/* Small COMMITTED S5 demo, dedicated benchmark DB only; migrations 001 and 002_finalize_schema.sql.
    Uses EXISTING staff_id 1 (must already be an HLV); transfers that employee.
    December 5-9: 5 completed sessions at source branch.
    December 15: transfer using usp_TransferStaff.
@@ -31,7 +31,7 @@ IF @DemoYear IS NULL OR @DemoYear<>YEAR(@today) OR MONTH(@today)<>12 OR DAY(@tod
     THROW 51000, 'Run during December of DemoYear, on/after Dec 18, to respect transfer/completion dates.', 1;
 IF @DefaultRate IS NULL OR @DefaultRate<0 THROW 51000, 'Default rate must be nonnegative.', 1;
 IF OBJECT_ID(N'dbo.usp_GetPtCommissions',N'P') IS NULL
-    THROW 51000, 'Apply migration 016 first.', 1;
+    THROW 51000, 'Apply migration 002_finalize_schema.sql first.', 1;
 DECLARE @Start date=DATEFROMPARTS(@DemoYear,12,1), @Transfer date=DATEFROMPARTS(@DemoYear,12,15);
 DECLARE @End date=EOMONTH(@Start), @ServiceId int;
 SELECT @ServiceId=service_id FROM dbo.SERVICE WHERE name=N'PT';

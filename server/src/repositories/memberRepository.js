@@ -1,6 +1,6 @@
 const { sql, poolPromise } = require('../config/database');
 
-// Thêm, sửa, xóa hội viên đều gọi stored procedure trong migration 003;
+// Thêm, sửa, xóa hội viên đều gọi stored procedure trong 002_finalize_schema.sql;
 // các procedure trả về đúng một dòng của dbo.vw_MemberSummary.
 function memberInputs(request, member) {
   return request

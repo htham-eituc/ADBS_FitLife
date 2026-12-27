@@ -13,7 +13,7 @@ SELECT DB_NAME() AS database_name, @today AS server_date, @member_id AS member_i
 SET STATISTICS IO ON;
 SET STATISTICS TIME ON;
 
-/* S1: the eligible-package predicate used by usp_GateCheckIn after migration 014.
+/* S1: the eligible-package predicate used by usp_GateCheckIn in 002_finalize_schema.sql.
    This does not measure the full check-in transaction or its <50 ms target. */
 SELECT @member_id AS member_id,
        CASE WHEN EXISTS (

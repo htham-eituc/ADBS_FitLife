@@ -1,5 +1,11 @@
 # TV1: Tối ưu check-in (S1, S3, S6, S10)
 
+> Submission mapping: historical migration numbers below refer to the original
+> measured runs. Functional changes now live in `002_finalize_schema.sql`;
+> former 008 indexes are in `003_optimized_schema.sql` section 1, former
+> 015 package index in section 2, and former 017 CHECKIN optimization in
+> section 3. Captured results have not been rerun or relabelled.
+
 Đo ngày 26/12/2026 trên SQL Server 2022, với hai database có dữ liệu giống hệt nhau, dựng từ migration 001 đến 014 và bộ seed chung của nhóm. `FitLifeShort_Before` giữ nguyên, `FitLifeShort_After` cài thêm migration 017. Mỗi bên có 60.000 hội viên, 12 chi nhánh và 2.160.000 lượt check-in từ tháng 6 đến tháng 11.
 
 ## 1. Kịch bản
@@ -45,7 +51,7 @@ S1 chậm vì thiếu index, cần 12 dòng mà phải đọc 2.160.000 dòng, c
 
 ## 4. Giải pháp
 
-Tất cả nằm trong [migration 017](../../migrations/017_checkin_optimization.sql).
+Tất cả nằm trong [migration 017](../../migrations/003_optimized_schema.sql).
 
 | Giải pháp | Dùng cho | Lý do |
 |:------------------------------|:------|:--------------------------------------|

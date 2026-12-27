@@ -1,4 +1,4 @@
-/* S5 correctness; requires migration 016. Capture Results, not timings/plans.
+/* S5 correctness; requires migration 002_finalize_schema.sql. Capture Results, not timings/plans.
    Same calculation used by GET /api/pt/commissions. */
 SET NOCOUNT ON;
 SET STATISTICS IO OFF;
@@ -11,7 +11,7 @@ IF @ExpectedDatabase=N'REPLACE_WITH_TEST_DATABASE' OR DB_NAME()<>@ExpectedDataba
 IF @BranchId IS NULL OR @BranchId=0 OR @From IS NULL OR @ToExclusive IS NULL OR @From>=@ToExclusive
     THROW 51000, 'Set branch and date range using preflight results.', 1;
 IF OBJECT_ID(N'dbo.usp_GetPtCommissions',N'P') IS NULL
-    THROW 51000, 'Apply migration 016 first.', 1;
+    THROW 51000, 'Apply migration 002_finalize_schema.sql first.', 1;
 DECLARE @ToInclusive date=DATEADD(day,-1,@ToExclusive);
 SELECT DB_NAME() AS database_name, SYSDATETIME() AS captured_at,
        @BranchId AS assignment_branch_id, @From AS date_from, @ToExclusive AS date_to_exclusive;

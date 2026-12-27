@@ -106,11 +106,14 @@ Original inventory evidence:
 
 ## Combined migration and remaining work
 
-Migration 015 contains the package index and staff changes.
+The original captures used migration 015. In the submission, the same staff
+safeguards and booking/transfer definitions are in 002_finalize_schema.sql;
+the package index is in 003_optimized_schema.sql section 2. Captured results
+retain their original dates and labels.
 
 Before sharing or deployment, review the migration with the team, check for
 existing overlapping assignments using the query in the migration instructions,
 and coordinate the salary/commission attribution rule with TV2. Direct edits to
 past non-overlapping assignment rows and retroactive salary-history edits are not
-blocked by migration 015. Further committed-outcome concurrency testing on an
+blocked by the assignment rules in 002. Further committed-outcome concurrency testing on an
 isolated database and repeated timing runs would strengthen the evidence.

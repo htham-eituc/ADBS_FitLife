@@ -1,17 +1,16 @@
 # Demo Branch / Services / Amenities — phần 01
 
-> Migration 010 tự tạo một quản lý riêng cho chi nhánh mới trong cùng transaction. Migration 011 bổ sung nhân viên bán hàng và bù các vai trò còn thiếu ở chi nhánh hiện có. Nhân viên đang được phân công không bị chuyển; hồ sơ tự tạo cần HR cập nhật thông tin thật và lương. Sửa chi nhánh không tự tạo thêm nhân sự.
+> 002_finalize_schema.sql tạo quản lý và nhân viên bán hàng cho chi nhánh mới trong cùng transaction, đồng thời bù vai trò còn thiếu ở chi nhánh hiện có. Nhân viên đang được phân công không bị chuyển; hồ sơ tự tạo cần HR cập nhật thông tin thật và lương. Sửa chi nhánh không tự tạo thêm nhân sự.
 
 ## 1. Chuẩn bị
 
-DB cần migrations 001 → 002 → 003 → 004_staff_pt.sql → **005_branch_management.sql**.
-Không chạy lại seed hoặc reset DB hiện tại. Migration 005 đã được áp dụng trên
-DB local `fitline_hub_test` trong phiên làm việc này. Nếu đã chạy bản branch management cũ,
-chạy lại cùng file để cập nhật stored procedures và bỏ điều kiện cửa/nhân sự/PT
-khi đổi trạng thái. Không reset hoặc sửa dữ liệu đã có. Máy khác chạy:
+Cài database mới theo thứ tự 001_create_schema.sql → 002_finalize_schema.sql →
+003_optimized_schema.sql; xem hướng dẫn migration. Không chạy lại 001/002 hoặc seed
+trên DB hiện tại đã cài chuỗi migration cũ. Ví dụ cài mới (sau 001 và seed tùy chọn):
 
 ```powershell
-sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/005_branch_management.sql
+sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/002_finalize_schema.sql
+sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/003_optimized_schema.sql
 ```
 
 Kiểm tra `.env` trỏ đúng DB; quyền tài khoản ứng dụng được liệt kê trong
@@ -122,7 +121,7 @@ Integration test dùng `.env.product-test`, bắt buộc DB `fitline_hub_test` v
 SQL app login. Test tạo bản ghi có tiền tố BRANCH-TEST-, đối chiếu SQL rồi dọn
 fixture; không sửa seed/index hay dữ liệu nhân sự/lịch PT có sẵn.
 
-Stored procedures thêm trong migration 004:
+Stored procedures thêm trong 002_finalize_schema.sql:
 
 - `usp_SaveBranch`: tạo/sửa nhiều bảng, kiểm tra dữ liệu, giờ và trạng thái,
   cảnh báo gỡ dịch vụ, khởi tạo tồn kho.
@@ -135,8 +134,8 @@ Truy vấn đọc và CRUD tiện ích vẫn ở repository. Các API plans, gat
 
 ## 8. Navbar hội viên và đồng bộ ảnh dịch vụ
 
-1. Máy khác chạy thêm `006_service_images.sql`; `002` đã có cột `SERVICE.image_url`
-   nên không chạy lại `002`. Máy local phiên này đã được áp dụng `005`.
+1. Database cài mới theo đủ ba migration đã có `SERVICE.image_url` và ảnh mặc định.
+   Database đã chạy chuỗi migration cũ không chạy lại `002_finalize_schema.sql`.
 2. Quản lý → Danh mục → Dịch vụ → Chỉnh sửa → chọn ảnh JPG/PNG/WebP (tối đa 5 MB).
 3. Đợi tải ảnh xong, xem ảnh preview rồi bấm **Lưu**. Tải file chỉ tạo URL ảnh;
    bấm Lưu mới cập nhật dịch vụ trong DB. Có thể nhập URL hoặc Bỏ ảnh.
@@ -151,7 +150,7 @@ Truy vấn đọc và CRUD tiện ích vẫn ở repository. Các API plans, gat
 SELECT service_id, name, description, image_url FROM dbo.SERVICE;
 ```
 
-Ảnh có sẵn của UI được điền vào DB bằng migration 005 nếu URL đang trống.
+Ảnh có sẵn của UI được điền vào DB trong 002_finalize_schema.sql nếu URL đang trống.
 Ảnh upload mới nằm trong `server/uploads/services/`; DB lưu URL `/uploads/services/...`.
 Giữ thư mục uploads khi khởi động lại hoặc triển khai. Không lưu binary ảnh vào DB.
 Tiện ích ở phía hội viên dùng tên/mô tả/icon theo loại (nước uống: chai nước,
@@ -166,5 +165,5 @@ Trang `/member/facilities` dùng thẻ ảnh theo lưới 3 cột desktop, tên/
 và nút **Đi tới cửa hàng**. Bộ chọn Tất cả dịch vụ / Lớp nhóm / PT 1-1 lọc dịch vụ;
 Lớp nhóm gồm Yoga và GroupX. Nút Bộ lọc mở lựa chọn chi nhánh và ô tìm kiếm.
 Liên kết cửa hàng giữ lại chi nhánh đang xem, đi tới `/member/orders`.
-Migration 006 đã rút gọn mô tả dịch vụ/tiện ích và nhận diện cả nội dung do phiên
-bản trước của 006 tạo ra; mô tả tùy chỉnh khác vẫn được giữ.
+002_finalize_schema.sql giữ mô tả ngắn cuối cùng cho dịch vụ/tiện ích và nhận diện
+nội dung mặc định do các phiên bản trước tạo ra; mô tả tùy chỉnh khác vẫn được giữ.

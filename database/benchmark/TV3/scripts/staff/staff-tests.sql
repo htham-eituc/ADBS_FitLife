@@ -7,7 +7,7 @@ IF OBJECT_ID('dbo.usp_CreatePtAppointment', 'P') IS NULL
    OR OBJECT_ID('dbo.usp_TransferStaff', 'P') IS NULL
    OR OBJECT_ID('dbo.trg_WorkAssignment_NoOverlap', 'TR') IS NULL
    OR OBJECT_DEFINITION(OBJECT_ID('dbo.usp_CreatePtAppointment')) NOT LIKE '%hosting branch must offer PT%'
-    THROW 51000, 'Apply migrations 001-015 first.', 1;
+    THROW 51000, 'Apply migrations 001 and 002_finalize_schema.sql first.', 1;
 IF EXISTS (SELECT 1 FROM dbo.BRANCH WHERE branch_id IN (-200000001,-200000002,-200000003))
  OR EXISTS (SELECT 1 FROM dbo.STAFF WHERE staff_id = -200000001)
  OR EXISTS (SELECT 1 FROM dbo.MEMBER WHERE member_id = -200000001

@@ -159,7 +159,7 @@ validationRules.js shares pure field checks. Product creation inserts the catalo
 
 ### Database and startup
 
-Only migration 001 and 002 are required; see ../database/migrations/README.md. 002 adds images/generated IDs, including receipt IDs. Receipt/stock consistency is handled in the repository transaction using the original tables; no audit table, threshold columns or request keys are required.
+Fresh complete-app setup requires 001_create_schema.sql, 002_finalize_schema.sql and 003_optimized_schema.sql; see ../database/migrations/README.md. 002 includes images/generated IDs, receipt IDs and final business rules; 003 installs the optimized check-in/report readers. Receipt/stock consistency is handled in the repository transaction using the original tables; no audit table, threshold columns or request keys are required.
 
 The active local server/.env and server/.env.product-test point to fitline_hub_test. The previous default config is retained locally in the ignored server/.env.before-product-fix file; FitLifeHubDB itself is unchanged. Use a database with migration 002 applied: the current Product API reads image_url. On another machine copy .env.product-test.example, fill local credentials and keep it out of Git. The SQL login needs Product/Stock/receipt CRUD, SELECT on referenced tables and UPDATE on ProductIdSequence/StockReceiptIdSequence. The application is a role-switching demo, not an authentication system.
 
@@ -203,7 +203,7 @@ Specification reference: the supplied FitLife logical-design report, QT01 (repor
 The selected member's database phone identifies their invoices. The navbar member
 picker loads profiles from GET /api/members and registers new members through
 POST /api/members, using the same usp_CreateMember procedure as the front desk.
-Migration 003 and its documented procedure/view permissions are required. Only database members are selectable; the frontend demo account has been removed.
+Migration 002_finalize_schema.sql and its documented procedure/view permissions are required. Only database members are selectable; the frontend demo account has been removed.
 Old browser-only profiles are not imported. When no saved selection exists, the
 first member returned by the API is used; an empty database shows the member picker
 instead of a fabricated profile.
@@ -258,7 +258,7 @@ GRANT UPDATE ON OBJECT::dbo.MemberPlanIdSequence TO [app_user];
 
 ## Branch, branch services and amenities (module 01)
 
-Apply migrations 001-004, then 005_branch_management.sql. `/admin/catalog?tab=branches`, `services`
+For fresh setup apply migrations 001, 002_finalize_schema.sql and 003_optimized_schema.sql. `/admin/catalog?tab=branches`, `services`
 and `amenities` provide the new management tabs alongside Products.
 GET/POST `/api/branches`, GET/PUT/DELETE `/api/branches/:branchId` use the new
 branch route/validator/controller/service/repository layers. SQL-heavy branch
@@ -300,7 +300,7 @@ with quantities per branch. It does not return staff/member counts or management
 assignments. The member page filters by selected branch, supports search and shows
 closed/empty/error states. Focus/catalog-change events refresh the data.
 
-SERVICE.image_url is already in migration 002. Migration 005 fills only missing
+SERVICE.image_url is already in migration 002. Migration 002_finalize_schema.sql fills only missing
 URLs from the existing UI package assets; existing custom images are preserved.
 POST `/api/services/image` validates raw JPG/PNG/WebP bytes (5 MB max), stores them
 under `server/uploads/services`, and returns the URL. PUT `/api/services/:id`
