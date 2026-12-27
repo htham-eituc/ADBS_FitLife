@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useResource } from '@/hooks/use-resource';
 import { useActiveBranch, selectBranch } from '@/data/active-branch';
 import type { Options } from '@/api/catalog';
@@ -20,6 +20,25 @@ const reportLabels:Record<string,string>={all:'Tất cả báo cáo',revenue:'Do
 const columnLabels:Record<string,string>={report:'Báo cáo',invoices:'Số hóa đơn',revenue:'Doanh thu',discount:'Giảm giá',branch_id:'Mã chi nhánh',branch_name:'Chi nhánh',day:'Ngày',kind:'Loại',item_id:'Mã mặt hàng',name:'Tên',quantity:'Số lượng',gross_revenue:'Doanh thu trước giảm giá',plan_code:'Mã gói',txn_id:'Mã giao dịch',invoice_id:'Mã hóa đơn',member_id:'Mã hội viên',member_name:'Hội viên',amount:'Số tiền',result:'Kết quả',txn_time:'Thời gian giao dịch',payment_method:'Phương thức thanh toán',tier_id:'Mã hạng',tier_name:'Hạng hội viên',min_annual_spend:'Ngưỡng chi tiêu năm',discount_pct:'Ưu đãi (%)',members:'Số hội viên',capacity:'Sức chứa',hour:'Giờ',entries:'Lượt vào',inside_at_start:'Người có mặt đầu giờ',status:'Trạng thái',product_id:'Mã sản phẩm',trainer_id:'Mã huấn luyện viên',trainer_name:'Huấn luyện viên',completed_sessions:'Buổi hoàn thành',average_rating:'Điểm đánh giá trung bình'};
 const paymentResultLabel=(value:string)=>({success:'Thành công',succeeded:'Thành công',paid:'Đã thanh toán',failed:'Thất bại',failure:'Thất bại',pending:'Đang xử lý',refunded:'Đã hoàn tiền',cancelled:'Đã hủy',canceled:'Đã hủy'} as Record<string,string>)[value.trim().toLocaleLowerCase('en')]??value;
 const paymentMethodLabel=(value:string|null)=>value?(({cash:'Tiền mặt',card:'Thẻ',banktransfer:'Chuyển khoản',bank_transfer:'Chuyển khoản','bank transfer':'Chuyển khoản'} as Record<string,string>)[value.trim().toLocaleLowerCase('en')]??value):'—';
+function PaymentTable({ payments }: { payments: FinanceReport['payments'] }) {
+ const pageSize = 50;
+ const [page, setPage] = useState(1);
+ const pages = Math.ceil(payments.length / pageSize);
+ const current = Math.min(page, pages);
+ const start = (current - 1) * pageSize;
+ if (!payments.length) return <p>Không có giao dịch thanh toán phù hợp với bộ lọc.</p>;
+ return <>
+    <InfoTable headers={['Mã giao dịch','Mã hóa đơn','Hội viên','Chi nhánh','Thời gian','Số tiền','Kết quả','Phương thức']}>{payments.slice(start, start + pageSize).map(p=><tr key={p.txn_id}><InfoCell>{p.txn_id}</InfoCell><InfoCell>#{p.invoice_id}</InfoCell><InfoCell>{p.member_name}</InfoCell><InfoCell>{p.branch_name}</InfoCell><InfoCell>{p.txn_time.replace('T',' ')}</InfoCell><InfoCell>{money(p.amount)}</InfoCell><InfoCell>{paymentResultLabel(p.result)}</InfoCell><InfoCell>{paymentMethodLabel(p.payment_method)}</InfoCell></tr>)}</InfoTable>
+    {pages > 1 && <nav aria-label="Phân trang giao dịch" className="mt-3 flex flex-wrap items-center justify-end gap-3 text-sm">
+     <span aria-live="polite">Trang {current} / {pages} · {payments.length.toLocaleString('vi-VN')} giao dịch</span>
+     <Button type="button" variant="outline" disabled={current === 1} onClick={() => setPage(1)}>Trang đầu</Button>
+     <Button type="button" variant="outline" disabled={current === 1} onClick={() => setPage(current - 1)}>Trang trước</Button>
+     <Button type="button" variant="outline" disabled={current === pages} onClick={() => setPage(current + 1)}>Trang sau</Button>
+     <Button type="button" variant="outline" disabled={current === pages} onClick={() => setPage(pages)}>Trang cuối</Button>
+    </nav>}
+ </>;
+}
+
 export default function FinancialReports({ system=false }: {system?:boolean}) {
  const activeBranch=useActiveBranch();
  const [branch,setBranch]=useState('');
@@ -36,12 +55,16 @@ export default function FinancialReports({ system=false }: {system?:boolean}) {
  const report=useResource<FinanceReport>('/reports/finance?'+query);
  const operations=useResource<Operations>('/reports/operations?'+query);
  const d=report.data;
+ const payments = useMemo(() => {
+  const rows = d?.payments ?? [];
+  return paymentResult ? rows.filter(p => p.result === paymentResult) : rows;
+ }, [d?.payments, paymentResult]);
  const displayedPlans=d?.topPlansSixMonths??[];
  const displayedOccupancy=operations.data?.occupancy??[];
  const exportCsv=()=>{
   const records: {report:string; data:Record<string,unknown>}[]=[];
   const add=(name:string, data:object[])=>{ if(show(name)) for(const item of data) records.push({report:name,data:item as Record<string,unknown>}); };
-  if(d){ add('revenue',[d.summary,...d.branches,...d.daily]); add('product',d.popular.filter(x=>x.kind==='product')); add('plan',d.popular.filter(x=>x.kind==='plan')); add('topPlans',displayedPlans); add('payments',d.payments.filter(p=>!paymentResult||p.result===paymentResult)); add('tiers',d.tiers); }
+  if(d){ add('revenue',[d.summary,...d.branches,...d.daily]); add('product',d.popular.filter(x=>x.kind==='product')); add('plan',d.popular.filter(x=>x.kind==='plan')); add('topPlans',displayedPlans); add('payments',payments); add('tiers',d.tiers); }
   if(operations.data){add('occupancy',displayedOccupancy); add('inventory',operations.data.inventory); add('trainers',operations.data.trainers);}
   const columns=[...new Set(records.flatMap(record=>Object.keys(record.data)))];
   const rows: unknown[][]=[['Báo cáo',...columns.map(column=>columnLabels[column]??column)],...records.map(record=>[reportLabels[record.report]??record.report,...columns.map(column=>column==='kind'?(record.data[column]==='product'?'Sản phẩm':record.data[column]==='plan'?'Gói dịch vụ':record.data[column]??''):(record.data[column]??''))])];
@@ -82,8 +105,7 @@ export default function FinancialReports({ system=false }: {system?:boolean}) {
    {show('topPlans')&&<SectionCard title="Gói dịch vụ có doanh thu cao trong 6 tháng qua" description="Doanh thu gói chưa trừ giảm giá hóa đơn."><InfoTable headers={['Gói dịch vụ','Số lượng','Doanh thu trước giảm giá']}>{displayedPlans.map(r=><tr key={r.plan_code}><InfoCell>{r.name}</InfoCell><InfoCell>{r.quantity}</InfoCell><InfoCell>{money(r.gross_revenue)}</InfoCell></tr>)}</InfoTable>{!displayedPlans.length&&<p>Không có gói dịch vụ nào được thanh toán trong 6 tháng qua tại chi nhánh này.</p>}</SectionCard>}
    {show('payments')&&<SectionCard title="Lịch sử giao dịch thanh toán" description="Tính theo ngày giao dịch; bao gồm mọi kết quả thanh toán, không phụ thuộc trạng thái hóa đơn.">
     <label className="mb-3 flex max-w-sm flex-col gap-2 text-sm font-medium text-gray-900">Kết quả<FlowbiteSelect value={paymentResult} onChange={e=>setPaymentResult(e.target.value)}><option value="">Tất cả kết quả</option>{[...new Set(d.payments.map(p=>p.result))].map(r=><option key={r} value={r}>{paymentResultLabel(r)}</option>)}</FlowbiteSelect></label>
-    <InfoTable headers={['Mã giao dịch','Mã hóa đơn','Hội viên','Chi nhánh','Thời gian','Số tiền','Kết quả','Phương thức']}>{d.payments.filter(p=>!paymentResult||p.result===paymentResult).map(p=><tr key={p.txn_id}><InfoCell>{p.txn_id}</InfoCell><InfoCell>#{p.invoice_id}</InfoCell><InfoCell>{p.member_name}</InfoCell><InfoCell>{p.branch_name}</InfoCell><InfoCell>{p.txn_time.replace('T',' ')}</InfoCell><InfoCell>{money(p.amount)}</InfoCell><InfoCell>{paymentResultLabel(p.result)}</InfoCell><InfoCell>{paymentMethodLabel(p.payment_method)}</InfoCell></tr>)}</InfoTable>
-    {!d.payments.length&&<p>Không có giao dịch thanh toán phù hợp với bộ lọc.</p>}
+    <PaymentTable key={JSON.stringify([query.toString(), paymentResult])} payments={payments}/>
    </SectionCard>}
    {show('tiers')&&<SectionCard title={'Phân bố hạng hội viên - năm '+year}><InfoTable headers={['Hạng hội viên','Ngưỡng chi tiêu năm','Ưu đãi','Số hội viên']}>{d.tiers.map(t=><tr key={t.tier_id}><InfoCell>{t.tier_name}</InfoCell><InfoCell>{money(t.min_annual_spend)}</InfoCell><InfoCell>{t.discount_pct}%</InfoCell><InfoCell>{t.members}</InfoCell></tr>)}</InfoTable></SectionCard>}
   </>}
