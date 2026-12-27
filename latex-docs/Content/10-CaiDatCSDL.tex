@@ -4,7 +4,7 @@
 \let\dbunderscore\_
 \renewcommand{\_}{\dbunderscore\allowbreak}
 \subsection{Cài đặt lược đồ và thứ tự migration}
-Phạm vi danh mục là mã cài đặt trong repository đến migration 017, không tự xác nhận tất cả đối tượng đã được triển khai trên mọi cơ sở dữ liệu. Áp dụng script theo số tăng dần vào DB được chọn; không chạy lại migration cũ sau bản mới mà không áp dụng lại định nghĩa cuối. Danh mục ghi đường dẫn định nghĩa cuối cùng cho từng đối tượng.
+Chương này trình bày các đối tượng cơ sở dữ liệu được cài đặt bằng các migration 001--017. Các tập lệnh được tổ chức theo thứ tự tăng dần; khi một đối tượng được định nghĩa lại, danh mục sử dụng định nghĩa sau cùng và dẫn đến tập lệnh tương ứng.
 \par Migration 001 tạo 34 bảng nghiệp vụ với PK/FK/UQ/CHECK; 002--009 bổ sung thuộc tính, sinh mã và các module. 010--013 cập nhật nhân sự chi nhánh, gói và cổng; 014--016 điều chỉnh quy tắc liên chi nhánh, phân công và hoa hồng. Migration 016 chỉ tạo thủ tục, không thêm bảng nghiệp vụ.
 \begin{longtable}{@{}P{0.55\linewidth}P{0.37\linewidth}@{}}
 \toprule
@@ -30,7 +30,7 @@ Phạm vi danh mục là mã cài đặt trong repository đến migration 017, 
 \bottomrule\end{longtable}
 
 \subsection{Cài đặt chỉ mục}
-Ngoài chỉ mục sinh bởi PK/UQ, các chỉ mục tường minh dưới đây đã có script. Unique có điều kiện là cơ chế toàn vẹn; các chỉ mục còn lại phục vụ đường truy xuất. Chi phí và kết quả đo xem Chương 9 và 11.
+Ngoài các chỉ mục được tạo bởi khóa chính và ràng buộc duy nhất, hệ thống có các chỉ mục tường minh dưới đây. Các chỉ mục duy nhất có điều kiện bảo vệ tính toàn vẹn; các chỉ mục còn lại hỗ trợ truy xuất dữ liệu. Cơ sở lựa chọn và kết quả thực nghiệm được trình bày tại Chương 9 và 11.
 \begin{longtable}{@{}P{0.31\linewidth}P{0.31\linewidth}P{0.3\linewidth}@{}}
 \toprule
 \textbf{Chỉ mục} & \textbf{Khóa/phạm vi} & \textbf{Script} \\
@@ -54,9 +54,17 @@ Migration 017 chuyển khóa chính của
 và hai chỉ mục phụ \texttt{IX\_CHECKIN\_open\_branch}, \texttt{IX\_CHECKIN\_member\_time}. Các lựa chọn được giải thích tại
 Chương 9, kết quả đo trình bày tại Chương 11.
 
-Chỉ mục ứng viên trong \path{database/benchmark/TV2/scripts/04-s6-index-experiment.sql} là thử nghiệm có thể tạo/xóa, chưa được liệt kê như migration triển khai.
+Nhóm giữ các chỉ mục hiện có cho phần lịch sử lịch hẹn PT của S6 và hiệu suất HLV S9; chỉ mục ứng viên trong script thử nghiệm không thuộc cấu hình được chọn. Phần lịch sử check-in của S6 sử dụng các chỉ mục trên \texttt{CHECKIN} đã liệt kê ở trên.
 \subsection{Cài đặt phân vùng}
-% Tạm để trống theo quyết định của nhóm.
+Migration 017 tạo hàm phân vùng \texttt{pf\_CheckinMonth} kiểu RANGE RIGHT
+trên \texttt{DATETIME2(0)} và sơ đồ \texttt{ps\_CheckinMonth}, với các phân vùng
+đều đặt trên filegroup \texttt{PRIMARY}. Có 19 mốc từ 01/06/2026 đến
+01/12/2027, tạo 20 phân vùng; hai phân vùng biên chứa dữ liệu ngoài các mốc.
+
+Chỉ mục cụm duy nhất \texttt{IX\_CHECKIN\_branch\_time} đặt trên sơ đồ này
+theo \texttt{check\_in\_time}; khóa chính \texttt{checkin\_id} được chuyển
+thành không cụm. Hai chỉ mục phụ phục vụ lượt đang mở theo chi nhánh và lịch sử
+theo hội viên đặt trên \texttt{PRIMARY}. Khi dữ liệu phát sinh vượt phạm vi thời gian đã cấu hình, người quản trị cần bổ sung các mốc tháng mới bằng thao tác bảo trì; hiện chưa có tác vụ tự động mở rộng mốc phân vùng.
 
 \subsection{Cài đặt view và dữ liệu tổng hợp}
 \begin{longtable}{@{}P{0.31\linewidth}P{0.31\linewidth}P{0.3\linewidth}@{}}
@@ -69,9 +77,6 @@ Chỉ mục ứng viên trong \path{database/benchmark/TV2/scripts/04-s6-index-e
 \texttt{vw\_AccessGateSummary} & Cửa và số lượt trong ngày; RB-KC-02/RB-KC-03 & \path{database/migrations/017_checkin_optimization.sql} \\
 \texttt{vw\_BranchOccupancy} & Số lượt đang mở theo chi nhánh; S1/S3; RB-KC-02 & \path{database/migrations/009_checkins.sql} \\
 \bottomrule\end{longtable}
-Trong cơ sở dữ liệu thực nghiệm, nhóm chạy \texttt{00\_refresh\_daily.sql} tại
-\texttt{database/benchmark/TV4/scripts/revenue} để tạo và nạp lại
-\texttt{BRANCH\_DAILY\_REVENUE}. Script cộng tiền hàng theo hóa đơn, trừ giảm giá rồi nhóm theo ngày thanh toán và chi nhánh. Khi hóa đơn thay đổi, cần chạy lại script trước khi dùng bảng này để lập báo cáo. API tài chính hiện tính trực tiếp từ hóa đơn.
 
 \texttt{CHECKIN\_HOURLY\_STAT} trong 017 lưu số lượt vào và số người có mặt đầu giờ
 của từng chi nhánh. Bảng được cập nhật bằng \texttt{usp\_RefreshCheckinHourlyStat};
@@ -80,7 +85,7 @@ Migration này cũng định nghĩa lại \texttt{vw\_AccessGateSummary} với g
 \texttt{FORCESEEK} để tìm theo chi nhánh thay vì quét bảng.
 
 Các view trên là view thông thường; dữ liệu được suy khi truy vấn. \texttt{MEMBER\_YEAR\_STAT} là bảng tổng hợp năm thuộc schema 001, được cập nhật trong giao dịch thanh toán tại \path{server/src/repositories/invoiceRepository.js}.
-\par Bảng \texttt{BRANCH\_DAILY\_REVENUE} được tạo/làm mới trong \path{database/benchmark/TV4/scripts/revenue/00_refresh_daily.sql}. PK cụm là (paid\_day, branch\_id); các cột còn lại là invoices và net\_revenue. Phạm vi là DB benchmark TV4, chưa xác nhận là nguồn đọc của API ứng dụng. Script xóa/nạp lại trong một giao dịch; chưa có lịch refresh tự động được xác nhận.
+\par Bảng \texttt{BRANCH\_DAILY\_REVENUE} được tạo/làm mới trong \path{database/benchmark/TV4/scripts/revenue/00_refresh_daily.sql}. PK cụm là (paid\_day, branch\_id); các cột còn lại là invoices và net\_revenue. Phạm vi là DB benchmark nhóm, không phải nguồn đọc của API ứng dụng. Script xóa/nạp lại trong một giao dịch; chưa có lịch refresh tự động được xác nhận.
 \subsection{Cài đặt stored procedure và function}
 \begin{longtable}{@{}P{0.31\linewidth}P{0.31\linewidth}P{0.3\linewidth}@{}}
 \toprule
@@ -89,7 +94,7 @@ Các view trên là view thông thường; dữ liệu được suy khi truy v�
 \texttt{usp\_RefreshMemberPlanStatus} & Làm mới trạng thái lưu của gói khi đọc chi tiết; RB-HV-02/RB-HV-03 & \path{database/migrations/012_future_member_plans.sql} \\
 \texttt{usp\_CreateMember} & Tạo hồ sơ hội viên; RB-HV-01/RB-HV-04; S4/S10 & \path{database/migrations/003_members_plans.sql} \\
 \texttt{usp\_UpdateMember} & Cập nhật hồ sơ; RB-HV-01/RB-HV-04 & \path{database/migrations/003_members_plans.sql} \\
-\texttt{usp\_DeleteMember} & Xóa hội viên khi được phép; RB-HV-01/RB-HV-02 & \path{database/migrations/003_members_plans.sql} \\
+\texttt{usp\_DeleteMember} & Xóa hội viên khi được phép; kiểm tra dữ liệu nghiệp vụ liên quan & \path{database/migrations/003_members_plans.sql} \\
 \texttt{usp\_CreateStaff} & Tạo nhân viên/phân công/lương; S5; RB-NS-01/RB-NS-02/RB-NS-06 & \path{database/migrations/004_staff_pt.sql} \\
 \texttt{usp\_UpdateStaff} & Cập nhật hồ sơ và thêm mức lương; T18; RB-NS-02/RB-NS-04 & \path{database/migrations/004_staff_pt.sql} \\
 \texttt{usp\_TransferStaff} & Điều chuyển theo ngày hiệu lực; T18; RB-NS-01/RB-NS-04 & \path{database/migrations/015_staff_assignment_integrity.sql} \\
@@ -102,11 +107,11 @@ Các view trên là view thông thường; dữ liệu được suy khi truy v�
 \texttt{usp\_SetBranchServices} & Thay danh sách dịch vụ chi nhánh; RB-CN-02/RB-CN-04 & \path{database/migrations/005_branch_management.sql} \\
 \texttt{usp\_SaveBranch} & Tạo/sửa chi nhánh và liên kết; RB-CN-01/RB-CN-02/RB-CN-04 & \path{database/migrations/011_backfill_branch_staff.sql} \\
 \texttt{usp\_DeleteBranch} & Xóa chi nhánh theo điều kiện; RB-CN-02/RB-CN-04 & \path{database/migrations/005_branch_management.sql} \\
-\texttt{usp\_CreateAccessGate} & Tạo cửa kiểm soát; RB-KC-02/RB-KC-03 & \path{database/migrations/009_checkins.sql} \\
+\texttt{usp\_CreateAccessGate} & Tạo cửa kiểm soát; S1; liên quan điều kiện cửa của RB-KC-02 & \path{database/migrations/009_checkins.sql} \\
 \texttt{usp\_GateCheckIn} & Kiểm tra và ghi lượt vào; T03/T04; RB-KC-02/RB-KC-03/RB-KC-08 & \path{database/migrations/014_report_cross_branch_rules.sql} \\
 \texttt{usp\_GateCheckOut} & Ghi lượt ra; RB-KC-03/RB-KC-08 & \path{database/migrations/013_checkin_fixes.sql} \\
 \texttt{usp\_AssignBranchManager} & Bổ sung quản lý chi nhánh; RB-CN-02 & \path{database/migrations/011_backfill_branch_staff.sql} \\
-\texttt{usp\_EnsureBranchSalesStaff} & Bổ sung nhân viên bán hàng; RB-CN-02 & \path{database/migrations/011_backfill_branch_staff.sql} \\
+\texttt{usp\_EnsureBranchSalesStaff} & Bổ sung nhân viên bán hàng; hỗ trợ lập hóa đơn S4 & \path{database/migrations/011_backfill_branch_staff.sql} \\
 \texttt{usp\_GetPtCommissions} & Tính hoa hồng theo phân công/ngày dạy; T19; RB-NS-03; quy tắc đã chốt & \path{database/migrations/016_pt_commission_calculation.sql} \\
 \texttt{usp\_GetOccupancyByHour} & Số lượt vào và người có mặt đầu giờ; T07 & \path{database/migrations/017_checkin_optimization.sql} \\
 \texttt{usp\_RefreshCheckinHourlyStat} & Tính dữ liệu tổng hợp các ngày đã qua; T07 & \path{database/migrations/017_checkin_optimization.sql} \\
@@ -119,12 +124,9 @@ thuộc 005, 010, 011; cổng thuộc 009, 013, 014. Định nghĩa cuối của
 \texttt{usp\_GateCheckIn} ở 014; \texttt{usp\_TransferStaff} và
 \texttt{usp\_CreatePtAppointment} ở 015. Migration 017 thêm \texttt{usp\_GetOccupancyByHour},
 \texttt{usp\_GetCheckins}, \texttt{usp\_GetInactiveMembers} và
-\texttt{usp\_RefreshCheckinHourlyStat}. Chưa xác định function tự định nghĩa
-trong các migration hiện có; không liệt kê hàm SQL Server có sẵn như đối tượng
-do nhóm cài đặt.
+\texttt{usp\_RefreshCheckinHourlyStat}. Các migration hiện hành không định nghĩa hàm người dùng; các hàm SQL Server có sẵn được sử dụng trong truy vấn và thủ tục.
 
-Không tìm thấy CREATE FUNCTION trong migration 001--017. Hàm SQL Server có sẵn không được liệt kê là function do nhóm cài đặt.
-\par Thủ tục hoa hồng 016 nhận khoảng ngày bao gồm hai đầu và branch\_id tùy chọn, chụp dữ liệu vào bảng tạm trước khi kiểm tra/tổng hợp. Thiếu hoặc nhiều phân công HLV, hay thiếu đơn giá, làm phép tính bị từ chối. Quy tắc phân bổ theo phân công HLV có hiệu lực tại ngày dạy là chuẩn đã chốt; kiểm thử thực thi trên SQL Server vẫn cần bằng chứng.
+\par Thủ tục hoa hồng 016 nhận khoảng ngày bao gồm hai đầu và branch\_id tùy chọn, chụp dữ liệu vào bảng tạm trước khi kiểm tra/tổng hợp. Thiếu hoặc nhiều phân công HLV, hay thiếu đơn giá, làm phép tính bị từ chối. Quy tắc phân bổ theo phân công HLV có hiệu lực tại ngày dạy là chuẩn đã chốt; bộ kiểm thử SQL đã chạy và ghi nhận 5 PASS, trình bày tại Mục~\ref{sec:s5-correctness}.
 \subsection{Cài đặt trigger}
 \begin{longtable}{@{}P{0.31\linewidth}P{0.31\linewidth}P{0.3\linewidth}@{}}
 \toprule
@@ -143,10 +145,10 @@ Cổng -- 014 & Application lock theo chi nhánh, kiểm tra lượt mở và s�
 Đặt PT -- 015 & UPDLOCK/HOLDLOCK trên gói và phân công; application lock theo hội viên/ngày/giờ; kiểm tra lịch và unique slot. & T06; RB-PT-01/RB-PT-02/RB-PT-03 \\
 Điều chuyển -- 015 & TRY/CATCH rollback; đóng phân công cũ và thêm mới; kiểm tra hồi tố/lịch, trigger khóa theo nhân viên. & T18; RB-NS-01/RB-NS-04 \\
 Thanh toán -- invoiceRepository & Transaction dùng chung cho hóa đơn, tồn/gói và điểm; khóa hóa đơn/thống kê và các dữ liệu liên quan trước khi cập nhật. & T09; RB-HD-03/RB-HD-06/RB-HD-07/RB-HD-08/RB-HV-06/RB-DT-01/RB-DT-02 \\
-Tổng hợp doanh thu -- TV4 & Xóa/nạp lại bảng benchmark trong giao dịch, TABLOCKX, rollback khi lỗi. & T08; 11.5 \\
+Tổng hợp doanh thu -- nhóm & Xóa/nạp lại bảng benchmark trong giao dịch, TABLOCKX, rollback khi lỗi. & T08; 11.2 \\
 \bottomrule\end{longtable}
 
-Đường ứng dụng phải gọi thủ tục/giao dịch đúng để hưởng các kiểm tra liên bảng. Các khóa trong mã chưa chứng minh kết quả hai phiên sau commit. Thủ tục đặt PT dùng XACT\_ABORT nhưng chưa có TRY/CATCH rollback tường minh; cần kiểm chứng dọn giao dịch và xử lý deadlock trong phần thử nghiệm. Xem Mục 11.7 cho trạng thái bằng chứng.
+Đường ứng dụng phải gọi thủ tục/giao dịch đúng để hưởng các kiểm tra liên bảng. Bộ ảnh hai phiên UI đồng thời của nhóm ghi nhận một lịch thành công và một yêu cầu trùng bị từ chối. Thủ tục đặt PT dùng XACT\_ABORT và không có khối TRY/CATCH rollback tường minh. Phép thử UI không đánh giá riêng việc thu hồi giao dịch hoặc xử lý deadlock; đây là giới hạn của phạm vi thực nghiệm tại Mục 11.4.
 
 \par\medskip\noindent\textbf{Phạm vi bảo đảm các ràng buộc liên bảng.}
 Chương 7 đặc tả quy tắc nghiệp vụ; danh mục đối tượng ở trên không đồng nghĩa
@@ -165,7 +167,6 @@ RB-PT-04/RB-PT-06 & Thủ tục hoàn thành kiểm tra HLV, trạng thái, gi�
 RB-NS-04 & Điều chuyển chặn một số thay đổi hồi tố; trigger chống chồng lấn không bảo vệ mọi lệnh sửa/xóa trực tiếp lịch sử phân công, lương, lịch hoàn thành và đơn giá. \\
 RB-NS-05 & Có dữ liệu lịch sử lương và phân công; chưa có thủ tục tổng hợp đầy đủ lương cơ bản theo ngày hiệu lực. Thủ tục hoa hồng không thay thế phép tính này. \\
 \bottomrule\end{longtable}
-Các kết quả kiểm chứng được trình bày riêng tại Chương 11; việc có mã kiểm tra
-không được dùng thay cho bằng chứng thực nghiệm.
+Các kết quả kiểm chứng tương ứng được trình bày tại Chương 11.
 
 \endgroup

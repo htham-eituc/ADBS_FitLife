@@ -1,7 +1,7 @@
 % !TeX root = ../main.tex
 \section{Kịch bản sử dụng và phân tích truy vấn}
-Mã S1--S10 và T01--T19 dưới đây được sử dụng thống nhất trong báo cáo. T là mã phân tích, không phải tên đối tượng SQL; một mã có thể gồm nhóm thao tác trong giao dịch. Trong ma trận, dấu X cho biết
-truy vấn có tham chiếu đến quan hệ, bao gồm các bảng nền của view. Mã T biểu thị một truy vấn hoặc nhóm thao tác được mô tả; phần đánh giá hiệu năng có số đo chỉ áp dụng cho phép đo được nêu. Chi tiết thực nghiệm thuộc Chương 11.
+Mã S1--S10 và T01--T19 được sử dụng thống nhất trong báo cáo; mỗi mã T biểu thị một truy vấn hoặc nhóm thao tác trong kịch bản. Trong ma trận, dấu X cho biết
+thao tác tác động đến quan hệ, bao gồm các bước kiểm tra điều kiện, xử lý chính và đọc kết quả trả về của nhóm thao tác được mô tả. Không gộp các truy vấn độc lập khác chỉ vì chúng cùng xuất hiện trên một màn hình. C, R, U, D lần lượt là thêm, đọc, cập nhật và xóa; dấu --- thể hiện không phát sinh thao tác đó.
 
 \begingroup
 \small\sloppy
@@ -16,6 +16,10 @@ truy vấn có tham chiếu đến quan hệ, bao gồm các bảng nền của 
     \setlength{\parsep}{0pt}\setlength{\topsep}{4pt}%
     \renewcommand{\makelabel}[1]{\textbf{##1}\hfill}}}{\end{list}}
 \newcommand{\kbneed}[1]{\par\penalty-100 \dimen0=\pagegoal \advance\dimen0 -\pagetotal \ifdim#1\baselineskip>\dimen0 \ifdim\dimen0>0pt \vfil\fi\break\fi}
+% Định dạng chung cho các ma trận CRUD
+\newcolumntype{K}{>{\raggedright\arraybackslash}p{4.4cm}}
+\newcolumntype{Q}{>{\centering\arraybackslash}p{0.5cm}}
+\newcommand{\kbno}{\textcolor{black!30}{---}}
 % Tiêu đề truy vấn
 \newcommand{\kbquery}[2]{%
   \par\addvspace{8pt}%
@@ -28,7 +32,7 @@ Mười kịch bản S1--S10 bao quát check-in, đặt lịch, báo cáo, thanh
 lịch sử hội viên, tồn kho và chăm sóc hội viên. Tần suất trong kế hoạch là dự kiến;
 mã T được ánh xạ theo bảng dưới đây và không đánh lại theo thành viên.
 
-Mã T01 và T02 giữ phần TV3 đã viết; T03--T17 bổ sung các nhánh còn lại, T18--T19 bổ sung nhân sự và hoa hồng. Các nhóm thao tác được ghi rõ trong từng kịch bản.
+Các mã truy vấn và nhóm thao tác được trình bày theo từng kịch bản.
 \begin{center}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
 \toprule Kịch bản & Mã truy vấn/nhóm thao tác & Phạm vi \\
@@ -52,86 +56,76 @@ S10 & T16--T17 & Hạn gói và hội viên vắng lâu \\
 \end{kbinfo}
 \kbquery{T03}{Tra hội viên và gói}\phantomsection\label{query:T03}
 \begin{kbinfo}
-  \item[Nội dung] Tra MEMBER theo card\_code hoặc member\_id; kiểm tra tồn tại gói qua vw\_MemberPlanStatus có trạng thái Còn hiệu lực và start\_date không sau ngày hiện tại. View đọc cả danh mục gói, dịch vụ và lượt Spa.
+  \item[Nội dung] Tra hội viên theo mã thẻ hoặc mã hội viên; kiểm tra gói còn hiệu lực và đã bắt đầu, dựa trên danh mục gói, dịch vụ và lượt Spa.
 \end{kbinfo}
 \kbquery{T04}{Tiếp nhận lượt vào}\phantomsection\label{query:T04}
 \begin{kbinfo}
-  \item[Nội dung] Stored procedure usp\_GateCheckIn đọc trạng thái cửa, giờ mở/đóng, lượt đang mở và sức chứa; khóa theo chi nhánh rồi thêm CHECKIN. Nhóm này dùng kết quả kiểm tra hội viên/gói T03; kết quả trả về qua vw\_CheckinHistory.
+  \item[Nội dung] Kiểm tra cửa, trạng thái và giờ hoạt động của chi nhánh, lượt đang mở và sức chứa; nếu đủ điều kiện thì ghi nhận lượt vào.
 \end{kbinfo}
+\kbneed{16}
 \begin{center}
-\textbf{Ma trận tham chiếu truy vấn/quan hệ}\par\nobreak\vskip 4pt
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
+\setlength{\tabcolsep}{3pt}
+\textbf{Ma trận tham chiếu quan hệ/truy vấn}\par\nobreak\vskip 4pt
+\begin{tabular}{@{}K*{8}{Q}@{}}
 \toprule
-\textbf{Truy vấn} & \texttt{MEMBER} & \texttt{MEMBER\_PLAN} & \texttt{SERVICE\_PLAN} \\
+ & \multicolumn{4}{c}{\textbf{T03}} & \multicolumn{4}{c}{\textbf{T04}} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+\textbf{Quan hệ} & C & R & U & D & C & R & U & D \\
 \midrule
-T03 & X & X & X \\
-T04 & X & --- & --- \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{SERVICE} & \texttt{TERM\_PLAN} & \texttt{PT\_PLAN} \\
-\midrule
-T03 & X & X & X \\
-T04 & --- & --- & --- \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{SPA\_TICKET} & \texttt{SPA\_USAGE} & \texttt{BRANCH} \\
-\midrule
-T03 & X & X & --- \\
-T04 & --- & --- & X \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{ACCESS\_GATE} & \texttt{CHECKIN} \\
-\midrule
-T03 & --- & --- \\
-T04 & X & X \\
-\bottomrule\end{tabular*}\par\smallskip
+\texttt{MEMBER} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{MEMBER\_PLAN} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{SERVICE\_PLAN} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{SERVICE} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{TERM\_PLAN} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{PT\_PLAN} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{SPA\_TICKET} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{SPA\_USAGE} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{BRANCH} & \kbno & \kbno & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{ACCESS\_GATE} & \kbno & \kbno & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{CHECKIN} & \kbno & \kbno & \kbno & \kbno & X & X & \kbno & \kbno \\
+\bottomrule
+\end{tabular}
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] TV3 đo riêng bước tra gói trên 120.000 dòng MEMBER\_PLAN: logical reads giảm từ 386 xuống 3. Trong phép đo một lần gọi SQL của TV1, thời gian trung vị giảm từ 17,0 ms xuống 1,1 ms, dưới ngưỡng 50 ms trong điều kiện thử (Mục~\ref{sec:tvone-s1}). Script dùng giao dịch ngoài rồi rollback; số đo không bao gồm UI/API hoặc commit cuối. Nhóm chưa đo tải nhiều cửa cùng lúc.
+  \item[Đánh giá] T03 và T04 phát sinh theo mỗi lượt quét thẻ; tần suất dự kiến là 360.000 lượt mỗi tháng. Bảng MEMBER\_PLAN có 120.000 dòng trong bộ dữ liệu dùng để khảo sát; CHECKIN tăng theo số lượt vào.
 \end{kbinfo}
 \subsection{S2 -- Đặt lịch PT và ngăn trùng lịch}
-\kbpending{UI/API tìm slot đã theo phân công HLV liên chi nhánh; còn cần kiểm chứng SQL thực tế và hai phiên cùng slot.}
 \begin{kbinfo}
 \item[Tác nhân] Nhân viên lễ tân.
 \item[Mô tả] Kiểm tra gói, phân công HLV và khung giờ trước khi tạo lịch PT.
 \end{kbinfo}
 \kbquery{T05}{Tìm HLV và khung giờ còn trống}\phantomsection\label{query:T05}
 \begin{kbinfo}
-  \item[Nội dung] Route /pt/availability nối TRAINER, STAFF và WORK\_ASSIGNMENT tại chi nhánh được chọn; sinh khung giờ trong giờ hoạt động và loại lịch HLV đã có. Đây là truy vấn tìm lựa chọn trước khi gửi yêu cầu đặt lịch.
+  \item[Nội dung] Tìm HLV có phân công hiệu lực vào ngày hẹn, xác định các khung giờ trong giờ hoạt động và loại những khung giờ đã có lịch của HLV hoặc hội viên.
 \end{kbinfo}
 \kbquery{T06}{Kiểm tra và tạo lịch PT}\phantomsection\label{query:T06}
 \begin{kbinfo}
-  \item[Nội dung] Stored procedure usp\_CreatePtAppointment trong migration 015 kiểm tra gói, số buổi, ngày hẹn, phân công HLV, chi nhánh cung cấp PT và trùng lịch. Khóa theo hội viên/khung giờ kết hợp các khóa đọc trước khi thêm PT\_APPOINTMENT.
+  \item[Nội dung] Kiểm tra gói, số buổi còn lại, ngày hẹn, phân công HLV, dịch vụ PT tại chi nhánh và lịch trùng trước khi ghi nhận lịch hẹn.
 \end{kbinfo}
+\kbneed{14}
 \begin{center}
-\textbf{Ma trận tham chiếu truy vấn/quan hệ}\par\nobreak\vskip 4pt
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
+\setlength{\tabcolsep}{3pt}
+\textbf{Ma trận tham chiếu quan hệ/truy vấn}\par\nobreak\vskip 4pt
+\begin{tabular}{@{}K*{8}{Q}@{}}
 \toprule
-\textbf{Truy vấn} & \texttt{TRAINER} & \texttt{STAFF} & \texttt{WORK\_ASSIGNMENT} \\
+ & \multicolumn{4}{c}{\textbf{T05}} & \multicolumn{4}{c}{\textbf{T06}} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+\textbf{Quan hệ} & C & R & U & D & C & R & U & D \\
 \midrule
-T05 & X & X & X \\
-T06 & X & --- & X \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{BRANCH} & \texttt{PT\_APPOINTMENT} & \texttt{MEMBER\_PLAN} \\
-\midrule
-T05 & X & X & --- \\
-T06 & X & X & X \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{PT\_PLAN} & \texttt{BRANCH\_SERVICE} & \texttt{SERVICE} \\
-\midrule
-T05 & --- & --- & --- \\
-T06 & X & X & X \\
-\bottomrule\end{tabular*}\par\smallskip
+\texttt{TRAINER} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{STAFF} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{WORK\_ASSIGNMENT} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{BRANCH} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{PT\_APPOINTMENT} & \kbno & X & \kbno & \kbno & X & X & \kbno & \kbno \\
+\texttt{MEMBER\_PLAN} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{PT\_PLAN} & \kbno & \kbno & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{BRANCH\_SERVICE} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{SERVICE} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\bottomrule
+\end{tabular}
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] Theo migration 015, API availability xét phân công HLV hiệu lực ở bất kỳ chi nhánh nào; chi nhánh tổ chức phải mở, có PT và hoạt động đủ khung giờ. API loại slot trùng của HLV và hội viên; giao diện không cho chọn gói có số lịch đã đặt đạt số buổi còn lại. Thủ tục DB vẫn kiểm tra lại khi ghi để xử lý thay đổi sau lúc tải danh sách. Hiệu quả chống trùng đồng thời cần bằng chứng hai phiên.
+  \item[Đánh giá] T05 được gọi khi tìm khung giờ, còn T06 phát sinh theo yêu cầu đặt lịch. Khối lượng tra cứu phụ thuộc số lịch của HLV và hội viên trong ngày, cùng số gói và phân công cần xét.
 \end{kbinfo}
 \subsection{S3 -- Báo cáo occupancy và doanh thu}
 \begin{kbinfo}
@@ -140,32 +134,32 @@ T06 & X & X & X \\
 \end{kbinfo}
 \kbquery{T07}{Thống kê occupancy}\phantomsection\label{query:T07}
 \begin{kbinfo}
-  \item[Nội dung] operations trong reportRepository gọi stored procedure usp\_GetOccupancyByHour (migration 017) để lấy 24 mốc giờ của ngày chọn; mỗi mốc gồm số lượt vào trong giờ và số người có mặt tại đầu giờ theo chi nhánh. Số người có mặt được xác định bằng thời điểm vào/ra bao phủ mốc giờ. Ngày đã tổng hợp đọc từ CHECKIN\_HOURLY\_STAT, ngày chưa có thì tính từ CHECKIN.
+  \item[Nội dung] Thống kê theo 24 mốc giờ của ngày chọn, gồm số lượt vào trong giờ và số người có mặt tại đầu giờ theo chi nhánh. Dữ liệu theo giờ đã tổng hợp được dùng khi có; các ngày còn lại được tính từ lượt vào ra.
 \end{kbinfo}
 \kbquery{T08}{Tổng hợp doanh thu}\phantomsection\label{query:T08}
 \begin{kbinfo}
-  \item[Nội dung] finance lọc hóa đơn Đã thanh toán theo paid\_at và chi nhánh tùy chọn, tính tổng dòng hàng trừ discount rồi tổng hợp theo ngày/tháng/quý/năm hoặc chi nhánh. Tập hóa đơn trung gian được lưu trong bảng tạm \#paid.
+  \item[Nội dung] Lọc hóa đơn đã thanh toán theo thời gian và chi nhánh, tính tổng dòng hàng trừ giảm giá rồi tổng hợp doanh thu theo kỳ hoặc chi nhánh.
 \end{kbinfo}
+\kbneed{10}
 \begin{center}
-\textbf{Ma trận tham chiếu truy vấn/quan hệ}\par\nobreak\vskip 4pt
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
+\setlength{\tabcolsep}{3pt}
+\textbf{Ma trận tham chiếu quan hệ/truy vấn}\par\nobreak\vskip 4pt
+\begin{tabular}{@{}K*{8}{Q}@{}}
 \toprule
-\textbf{Truy vấn} & \texttt{BRANCH} & \texttt{CHECKIN} & \texttt{INVOICE} \\
+ & \multicolumn{4}{c}{\textbf{T07}} & \multicolumn{4}{c}{\textbf{T08}} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+\textbf{Quan hệ} & C & R & U & D & C & R & U & D \\
 \midrule
-T07 & X & X & --- \\
-T08 & X & --- & X \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.27\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{INVOICE\_LINE} & \texttt{CHECKIN\_HOURLY\_STAT} \\
-\midrule
-T07 & --- & X \\
-T08 & X & --- \\
-\bottomrule\end{tabular*}\par\smallskip
+\texttt{BRANCH} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{CHECKIN} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{CHECKIN\_HOURLY\_STAT} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{INVOICE} & \kbno & \kbno & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{INVOICE\_LINE} & \kbno & \kbno & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\bottomrule
+\end{tabular}
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] T07 đo số lượt vào trong giờ và số người ở đầu giờ, chưa tính trung bình hoặc cực đại trong giờ. Báo cáo một ngày của 12 chi nhánh giảm từ 15,7 giây xuống dưới 1 ms nhờ bảng tổng hợp (Mục~\ref{sec:tvone-s3}). T08 tính doanh thu sau giảm giá hóa đơn; số liệu hiệu năng và đối soát trình bày tại Chương 11.
-TV4 đã so sánh báo cáo từ hóa đơn, dùng chỉ mục 008 và dùng bảng tổng hợp ngày; xem Chương 11. Chỉ mục giảm reads nhưng thời gian có thể tăng ở lần chụp; bảng tổng hợp đọc ít dòng hơn và cần chi phí làm mới riêng.
+  \item[Đánh giá] T07 dự kiến phục vụ 360 lượt báo cáo mỗi tháng; khối lượng phụ thuộc số lượt CHECKIN, số chi nhánh và khoảng ngày chọn. T08 dự kiến có 360 lượt xem doanh thu chi nhánh và 90 lượt so sánh toàn hệ thống mỗi tháng; khối lượng phụ thuộc số hóa đơn và dòng hóa đơn trong kỳ.
 \end{kbinfo}
 \subsection{S4 -- Thanh toán, tích điểm và xét hạng}
 \begin{kbinfo}
@@ -174,200 +168,162 @@ TV4 đã so sánh báo cáo từ hóa đơn, dùng chỉ mục 008 và dùng b�
 \end{kbinfo}
 \kbquery{T09}{Thanh toán và cập nhật điểm}\phantomsection\label{query:T09}
 \begin{kbinfo}
-  \item[Nội dung] \texttt{confirmPayment} thực hiện một transaction gồm các bước khóa và kiểm tra hóa đơn, kiểm tra lại giá dịch vụ, cập nhật đơn giá và giảm giá. Khi thanh toán thành công, hệ thống ghi PAYMENT\_TXN, trừ tồn kho hoặc cấp gói, ghi POINT\_TRANSACTION và cập nhật MEMBER\_YEAR\_STAT. Mỗi hóa đơn được cộng một điểm cho mỗi 100.000 đồng thực trả, bỏ phần dư. Thanh toán thất bại không được cộng điểm. Ma trận chỉ gồm các bảng được truy cập trong transaction, không tính bước tải lại chi tiết hóa đơn sau đó.
+  \item[Nội dung] Kiểm tra hóa đơn và giá bán, xác nhận thanh toán, cập nhật đơn giá và giảm giá; khi thành công, ghi giao dịch thanh toán, trừ tồn hoặc cấp gói, ghi điểm và cập nhật thống kê năm. Mỗi 100.000 đồng thực trả được tính một điểm, bỏ phần dư. Kết quả trả về gồm hóa đơn, chi tiết, nhân viên lập và các giao dịch thanh toán.
 \end{kbinfo}
 \kbquery{T10}{Tra điểm, lịch sử và hạng}\phantomsection\label{query:T10}
 \begin{kbinfo}
-  \item[Nội dung] loyalty đọc điểm/chi tiêu theo hội viên và năm; chọn hạng có ngưỡng cao nhất không vượt chi tiêu, đồng thời lấy ngưỡng kế tiếp. Lịch sử điểm nối hóa đơn và chi nhánh, lọc created\_at trong năm; finance còn tổng hợp số hội viên theo hạng.
+  \item[Nội dung] Tra điểm và chi tiêu theo hội viên, năm; xác định hạng theo ngưỡng chi tiêu, xem lịch sử điểm và tổng hợp số hội viên theo hạng.
 \end{kbinfo}
+\kbneed{23}
 \begin{center}
-\textbf{Ma trận tham chiếu truy vấn/quan hệ}\par\nobreak\vskip 4pt
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
+\setlength{\tabcolsep}{3pt}
+\textbf{Ma trận tham chiếu quan hệ/truy vấn}\par\nobreak\vskip 4pt
+\begin{tabular}{@{}K*{8}{Q}@{}}
 \toprule
-\textbf{Truy vấn} & \texttt{INVOICE} & \texttt{INVOICE\_LINE} & \texttt{TIER} \\
+ & \multicolumn{4}{c}{\textbf{T09}} & \multicolumn{4}{c}{\textbf{T10}} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+\textbf{Quan hệ} & C & R & U & D & C & R & U & D \\
 \midrule
-T09 & X & X & X \\
-T10 & X & --- & X \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{PRODUCT\_LINE} & \texttt{PLAN\_LINE} & \texttt{BRANCH} \\
-\midrule
-T09 & X & X & X \\
-T10 & --- & --- & X \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{PRODUCT} & \texttt{SERVICE\_PLAN} & \texttt{PT\_PLAN} \\
-\midrule
-T09 & X & X & X \\
-T10 & --- & --- & --- \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{TERM\_PLAN} & \texttt{SPA\_TICKET} \\
-\midrule
-T09 & X & X \\
-T10 & --- & --- \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{BRANCH\_SERVICE} & \texttt{STOCK} & \texttt{MEMBER} \\
-\midrule
-T09 & X & X & X \\
-T10 & --- & --- & X \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{MEMBER\_PLAN} & \texttt{PAYMENT\_TXN} & \texttt{POINT\_TRANSACTION} \\
-\midrule
-T09 & X & X & X \\
-T10 & --- & --- & X \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{MEMBER\_YEAR\_STAT} \\
-\midrule
-T09 & X \\
-T10 & X \\
-\bottomrule\end{tabular*}\par\smallskip
+\texttt{INVOICE} & \kbno & X & X & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{TIER} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{BRANCH} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{MEMBER} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{POINT\_TRANSACTION} & X & \kbno & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{STAFF} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{MEMBER\_YEAR\_STAT} & X & X & X & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{INVOICE\_LINE} & \kbno & X & X & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{PRODUCT\_LINE} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{PLAN\_LINE} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{PRODUCT} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{SERVICE\_PLAN} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{PT\_PLAN} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{TERM\_PLAN} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{SPA\_TICKET} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{BRANCH\_SERVICE} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{STOCK} & \kbno & X & X & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{MEMBER\_PLAN} & X & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{PAYMENT\_TXN} & X & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\bottomrule
+\end{tabular}
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] T10 trả về 64 điểm cho hội viên 60001 trong năm 2026, khớp với hai lần tích điểm, mỗi lần 32 điểm. Mục~\ref{sec:tvfour-s4} đối chiếu thêm tổng chi tiêu và số hội viên từng hạng. Nhóm đã đo hiệu năng truy vấn đọc dữ liệu ở T10, nhưng chưa đo hiệu năng xử lý thanh toán ở T09.
+  \item[Đánh giá] T09 phát sinh theo mỗi lần thanh toán, dự kiến 15.000 lượt mỗi tháng. T10 phục vụ tra cứu điểm, chi tiêu và hạng; riêng báo cáo phân bố hạng dự kiến 60 lượt mỗi tháng. Khối lượng phụ thuộc số hóa đơn, giao dịch điểm và hội viên được xét.
 \end{kbinfo}
 \subsection{S5 -- Điều chuyển nhân sự và tính lương, hoa hồng}
-\kbpending{Quy tắc hoa hồng theo migration 016 đã chốt; tổng lương cơ bản và bằng chứng kiểm thử SQL S5 còn cần hoàn thiện.}
 \begin{kbinfo}
   \item[Tác nhân] Nhân viên quản lý nhân sự và quản lý chi nhánh.
 \end{kbinfo}
 \begin{kbinfo}
-  \item[Mô tả] Điều chuyển, cập nhật mức lương và tra cứu lịch sử; đối soát hoa hồng theo tháng. Phần tổng lương theo quy tắc báo cáo còn cần hoàn thiện.
+  \item[Mô tả] Điều chuyển, cập nhật mức lương, tra cứu lịch sử và đối soát hoa hồng theo tháng. Phạm vi truy vấn gồm mức lương có hiệu lực và hoa hồng; lương cơ bản theo ngày được trình bày như quy tắc tính tại Chương 7.
 \end{kbinfo}
 
 \kbquery{T01}{Tra cứu phân công và mức lương theo ngày}\phantomsection\label{query:T01}
 \begin{kbinfo}
-  \item[Nội dung] Truy vấn benchmark TV3 lấy WORK\_ASSIGNMENT bao phủ ngày tra và mức lương có effective\_date gần nhất không sau ngày đó bằng OUTER APPLY. Đây là truy vấn as-of; staffRepository còn có đường đọc toàn bộ lịch sử và hồ sơ hiện tại.
+  \item[Nội dung] Tra phân công bao phủ ngày cần xem và mức lương có ngày hiệu lực gần nhất không sau ngày đó.
 \end{kbinfo}
 \kbquery{T18}{Điều chuyển và cập nhật lương}\phantomsection\label{query:T18}
 \begin{kbinfo}
-  \item[Nội dung] Stored procedure usp\_TransferStaff đóng phân công cũ và thêm phân công mới trong cùng một transaction, kiểm tra lịch PT và vai trò; có thể thêm TRAINER khi chuyển sang HLV. Stored procedure usp\_UpdateStaff cập nhật hồ sơ và thêm mức lương theo effective\_date.
+  \item[Nội dung] Kết thúc phân công cũ, ghi nhận phân công mới và kiểm tra lịch PT, vai trò liên quan; khi cập nhật hồ sơ có thể ghi thêm mức lương theo ngày hiệu lực. Sau thao tác, đọc lại hồ sơ, chi nhánh công tác và mức lương để trả kết quả.
 \end{kbinfo}
 \kbquery{T19}{Tính hoa hồng hiện hành}\phantomsection\label{query:T19}
 \begin{kbinfo}
-  \item[Nội dung] Route /pt/commissions gọi \texttt{usp\_GetPtCommissions} của migration 016. Thủ tục lọc lịch hoàn thành theo khoảng appt\_date, xác định đúng một phân công HLV hiệu lực tại ngày dạy và đơn giá tháng đó; nhóm theo HLV, tháng và chi nhánh công tác. Thiếu hoặc nhiều phân công, hoặc thiếu đơn giá, làm phép tính bị từ chối.
+  \item[Nội dung] Lọc buổi PT hoàn thành theo ngày dạy; xác định phân công HLV hiệu lực và đơn giá tháng, rồi tổng hợp hoa hồng theo HLV, tháng và chi nhánh công tác. Thiếu hoặc nhiều phân công, hoặc thiếu đơn giá, làm phép tính bị từ chối.
 \end{kbinfo}
+\kbneed{12}
 \begin{center}
-\textbf{Ma trận tham chiếu truy vấn/quan hệ}\par\nobreak\vskip 4pt
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
+\setlength{\tabcolsep}{3pt}
+\textbf{Ma trận tham chiếu quan hệ/truy vấn}\par\nobreak\vskip 4pt
+\begin{tabular}{@{}K*{12}{Q}@{}}
 \toprule
-\textbf{Truy vấn} & \texttt{WORK\_ASSIGNMENT} & \texttt{SALARY\_HISTORY} & \texttt{PT\_APPOINTMENT} \\
+ & \multicolumn{4}{c}{\textbf{T01}} & \multicolumn{4}{c}{\textbf{T18}} & \multicolumn{4}{c}{\textbf{T19}} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
+\textbf{Quan hệ} & C & R & U & D & C & R & U & D & C & R & U & D \\
 \midrule
-T01 & X & X & --- \\
-T18 & X & X & X \\
-T19 & X & --- & X \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{TRAINER} & \texttt{STAFF} & \texttt{BRANCH} \\
-\midrule
-T01 & --- & --- & --- \\
-T18 & X & X & --- \\
-T19 & --- & X & X \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{COMMISSION\_RATE} \\
-\midrule
-T01 & --- \\
-T18 & --- \\
-T19 & X \\
-\bottomrule\end{tabular*}\par\smallskip
+\texttt{WORK\_ASSIGNMENT} & \kbno & X & \kbno & \kbno & X & X & X & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{SALARY\_HISTORY} & \kbno & X & \kbno & \kbno & X & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{PT\_APPOINTMENT} & \kbno & \kbno & \kbno & \kbno & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{TRAINER} & \kbno & \kbno & \kbno & \kbno & X & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{STAFF} & \kbno & \kbno & \kbno & \kbno & \kbno & X & X & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{BRANCH} & \kbno & \kbno & \kbno & \kbno & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{COMMISSION\_RATE} & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\bottomrule
+\end{tabular}
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] TV3 có seek trên hai bảng ở truy vấn as-of; ảnh Messages ghi 8 logical reads mỗi bảng và 0 ms hiển thị, không phải thời gian toàn bộ điều chuyển. Bộ kiểm thử TV3 ghi nhận 10 PASS. Migration 016 là chuẩn đã chốt cho phân bổ hoa hồng theo phân công tại ngày dạy; tổng lương cơ bản còn cần hoàn thiện và script kiểm thử S5 chưa có bằng chứng thực thi SQL Server được xác nhận.
+  \item[Đánh giá] T01 và T18 phát sinh khi tra cứu lịch sử hoặc điều chuyển; T19 phục vụ đối soát hoa hồng theo tháng. Khối lượng phụ thuộc số nhân viên, giai đoạn phân công, mức lương và buổi PT hoàn thành trong kỳ.
 \end{kbinfo}
 \subsection{S6 -- Lịch sử check-in và lịch hẹn PT của hội viên}
-\kbpending{Chờ bằng chứng thực nghiệm cho truy vấn lịch PT.}
 \begin{kbinfo}
 \item[Tác nhân] Nhân viên lễ tân.
 \item[Mô tả] Tra cứu lịch sử check-in và lịch PT của một hội viên.
 \end{kbinfo}
 \kbquery{T11}{Tra lịch sử check-in}\phantomsection\label{query:T11}
 \begin{kbinfo}
-  \item[Nội dung] getCheckins gọi stored procedure usp\_GetCheckins (migration 017), lọc tùy chọn theo chi nhánh, hội viên, ngày, giờ và trạng thái lượt mở; lấy TOP theo giới hạn và sắp xếp thời gian vào giảm dần, sau đó mới nối MEMBER và BRANCH.
+  \item[Nội dung] Tra lượt vào ra theo chi nhánh, hội viên, ngày, giờ và trạng thái; sắp xếp theo thời gian vào giảm dần và giới hạn số kết quả.
 \end{kbinfo}
 \kbquery{T12}{Tra lịch PT}\phantomsection\label{query:T12}
 \begin{kbinfo}
-  \item[Nội dung] Route /pt/appointments lọc theo hội viên, chi nhánh hoặc HLV; trả lịch cùng tên hội viên, HLV, chi nhánh, gói và đánh giá nếu có; sắp xếp ngày/giờ hẹn giảm dần.
+  \item[Nội dung] Tra lịch PT theo hội viên, chi nhánh hoặc HLV; trả thông tin hội viên, HLV, chi nhánh, gói và đánh giá nếu có, sắp xếp theo ngày giờ hẹn giảm dần.
 \end{kbinfo}
+\kbneed{13}
 \begin{center}
-\textbf{Ma trận tham chiếu truy vấn/quan hệ}\par\nobreak\vskip 4pt
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
+\setlength{\tabcolsep}{3pt}
+\textbf{Ma trận tham chiếu quan hệ/truy vấn}\par\nobreak\vskip 4pt
+\begin{tabular}{@{}K*{8}{Q}@{}}
 \toprule
-\textbf{Truy vấn} & \texttt{CHECKIN} & \texttt{MEMBER} & \texttt{BRANCH} \\
+ & \multicolumn{4}{c}{\textbf{T11}} & \multicolumn{4}{c}{\textbf{T12}} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+\textbf{Quan hệ} & C & R & U & D & C & R & U & D \\
 \midrule
-T11 & X & X & X \\
-T12 & --- & X & X \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{PT\_APPOINTMENT} & \texttt{MEMBER\_PLAN} & \texttt{STAFF} \\
-\midrule
-T11 & --- & --- & --- \\
-T12 & X & X & X \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{SERVICE\_PLAN} & \texttt{TRAINER\_REVIEW} \\
-\midrule
-T11 & --- & --- \\
-T12 & X & X \\
-\bottomrule\end{tabular*}\par\smallskip
+\texttt{CHECKIN} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{MEMBER} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{BRANCH} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{PT\_APPOINTMENT} & \kbno & \kbno & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{MEMBER\_PLAN} & \kbno & \kbno & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{STAFF} & \kbno & \kbno & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{SERVICE\_PLAN} & \kbno & \kbno & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{TRAINER\_REVIEW} & \kbno & \kbno & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\bottomrule
+\end{tabular}
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] Trước đây T11 phải quét toàn bộ CHECKIN vì lọc theo ngày đã đổi sang chuỗi và chưa có chỉ mục theo hội viên. Sau tối ưu, danh sách theo khung giờ còn 8,8 ms, lịch sử một hội viên còn 3,0 ms (Mục~\ref{sec:tvone-s6}). T12 có bộ lọc tùy chọn và chưa giới hạn số dòng; cần đánh giá theo quy mô lịch thực tế. Không bổ sung chỉ mục cho T12 khi chưa có bằng chứng.
-Messages TV2 hiện lưu một lần đọc lịch PT: 145 reads trên PT\_APPOINTMENT, 3 trên MEMBER\_PLAN, 2 trên STAFF và 2 trên BRANCH; CPU 15 ms, elapsed 4 ms. Không suy tốc độ điển hình hay mức cải thiện từ lần này.
+  \item[Đánh giá] Danh sách check-in theo khung giờ dự kiến được xem 360 lần mỗi tháng, lịch sử một hội viên 600 lần mỗi tháng. T11 phụ thuộc số lượt CHECKIN trong phạm vi chọn; T12 phụ thuộc số lịch PT của hội viên và khoảng thời gian tra cứu.
 \end{kbinfo}
 \subsection{S7 -- Gói và sản phẩm bán chạy}
-\noindent\textbf{Bằng chứng hiện có:} TV4 có kết quả và plan tại Chương 11; thời gian là các lần chạy riêng lẻ.\par
 \begin{kbinfo}
 \item[Tác nhân] Nhân viên quản lý.
 \item[Mô tả] Thống kê mặt hàng bán chạy và doanh thu gói trong sáu tháng.
 \end{kbinfo}
 \kbquery{T13}{Thống kê mặt hàng bán chạy}\phantomsection\label{query:T13}
 \begin{kbinfo}
-  \item[Nội dung] finance dùng tập hóa đơn đã thanh toán \#paid của T08; nối dòng gói/sản phẩm và danh mục, nhóm số lượng và doanh thu gộp theo mặt hàng; xếp giảm dần theo số lượng rồi doanh thu gộp.
+  \item[Nội dung] Tổng hợp số lượng và doanh thu gộp của gói, sản phẩm từ các hóa đơn đã thanh toán; xếp theo số lượng và doanh thu giảm dần.
 \end{kbinfo}
 \kbquery{T14}{Doanh thu gói sáu tháng}\phantomsection\label{query:T14}
 \begin{kbinfo}
-  \item[Nội dung] Lọc hóa đơn Đã thanh toán từ thời điểm hiện tại lùi sáu tháng, nối dòng gói và SERVICE\_PLAN; nhóm theo mã gói và xếp doanh thu gộp giảm dần. Kết quả là danh sách xếp hạng, có thể lấy dòng đầu để xác định gói cao nhất.
+  \item[Nội dung] Tổng hợp doanh thu gộp của từng gói trong sáu tháng gần nhất và xếp theo doanh thu giảm dần.
 \end{kbinfo}
+\kbneed{12}
 \begin{center}
-\textbf{Ma trận tham chiếu truy vấn/quan hệ}\par\nobreak\vskip 4pt
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
+\setlength{\tabcolsep}{3pt}
+\textbf{Ma trận tham chiếu quan hệ/truy vấn}\par\nobreak\vskip 4pt
+\begin{tabular}{@{}K*{8}{Q}@{}}
 \toprule
-\textbf{Truy vấn} & \texttt{INVOICE} & \texttt{INVOICE\_LINE} & \texttt{BRANCH} \\
+ & \multicolumn{4}{c}{\textbf{T13}} & \multicolumn{4}{c}{\textbf{T14}} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+\textbf{Quan hệ} & C & R & U & D & C & R & U & D \\
 \midrule
-T13 & X & X & X \\
-T14 & X & X & --- \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{PLAN\_LINE} & \texttt{PRODUCT\_LINE} & \texttt{SERVICE\_PLAN} \\
-\midrule
-T13 & X & X & X \\
-T14 & X & --- & X \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{PRODUCT} \\
-\midrule
-T13 & X \\
-T14 & --- \\
-\bottomrule\end{tabular*}\par\smallskip
+\texttt{INVOICE} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{INVOICE\_LINE} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{PLAN\_LINE} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{SERVICE\_PLAN} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{BRANCH} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{PRODUCT\_LINE} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{PRODUCT} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\bottomrule
+\end{tabular}
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] T13 và T14 cộng tiền từng dòng hàng trước khi trừ giảm giá hóa đơn. Một hóa đơn có thể gồm cả gói và sản phẩm nên nhóm chưa phân bổ khoản giảm giá cho từng mặt hàng. T14 trả toàn bộ danh sách xếp hạng. Khi đo, nhóm lấy 10 dòng đầu và cố định kỳ báo cáo để đối chiếu hai lần chạy (Mục~\ref{sec:tvfour-s7}).
+  \item[Đánh giá] T13 dự kiến được xem 180 lần mỗi tháng tại 12 chi nhánh; T14 được xem 60 lần mỗi tháng trên toàn hệ thống. Khối lượng phụ thuộc số hóa đơn và dòng hàng trong kỳ, cùng số gói và sản phẩm cần xếp hạng.
 \end{kbinfo}
 \subsection{S8 -- Báo cáo tồn kho chi nhánh}
 \begin{kbinfo}
@@ -378,124 +334,113 @@ T14 & --- \\
 
 \kbquery{T02}{Xem tồn kho theo chi nhánh}\phantomsection\label{query:T02}
 \begin{kbinfo}
-  \item[Nội dung] Lọc tồn theo chi nhánh, nối với danh mục sản phẩm và sắp xếp
-    mã sản phẩm giảm dần.
+  \item[Nội dung] Kiểm tra chi nhánh tồn tại, tra tồn kho theo chi nhánh, kết hợp thông tin sản phẩm và sắp xếp theo mã sản phẩm giảm dần.
 \end{kbinfo}
 
 \par\addvspace{4pt}
+\kbneed{7}
 \begin{center}
-  \textbf{Ma trận tham chiếu truy vấn/quan hệ}\par\nobreak\vskip 4pt
-  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcc@{}}
-    \toprule
-    \textbf{Truy vấn} & \texttt{STOCK} & \texttt{PRODUCT} \\
-    \midrule
-    T02 & X & X \\
-    \bottomrule
-  \end{tabular*}
+\setlength{\tabcolsep}{3pt}
+\textbf{Ma trận tham chiếu quan hệ/truy vấn}\par\nobreak\vskip 4pt
+\begin{tabular}{@{}K*{4}{Q}@{}}
+\toprule
+ & \multicolumn{4}{c}{\textbf{T02}} \\
+\cmidrule(lr){2-5}
+\textbf{Quan hệ} & C & R & U & D \\
+\midrule
+\texttt{STOCK} & \kbno & X & \kbno & \kbno \\
+\texttt{PRODUCT} & \kbno & X & \kbno & \kbno \\
+\texttt{BRANCH} & \kbno & X & \kbno & \kbno \\
+\bottomrule
+\end{tabular}
 \end{center}
 
 \begin{kbinfo}
-  \item[Đánh giá] Với 6.000 dòng tồn toàn hệ thống, chi nhánh 71 có 500 dòng và
-    truy vấn trả về 500 dòng. Kế hoạch thực thi dùng seek trên
-    \texttt{PK\_STOCK} và scan bảng sản phẩm; một lần đo ghi nhận 4 logical
-    reads trên \texttt{STOCK}, 9 trên \texttt{PRODUCT} và 2 ms elapsed. Chưa có
-    bằng chứng cho thấy cần thêm chỉ mục phụ ở quy mô này.
+  \item[Đánh giá] T02 phục vụ tra cứu tồn kho hằng ngày và đối soát. Bộ dữ liệu khảo sát có 6.000 dòng STOCK toàn hệ thống; chi nhánh 71 có 500 dòng và truy vấn trả về 500 dòng.
 \end{kbinfo}
 \subsection{S9 -- Hiệu suất huấn luyện viên}
-\kbpending{Đã có Messages TV2; cần bổ sung đối soát và các lần đo cùng điều kiện.}
 \begin{kbinfo}
 \item[Tác nhân] Nhân viên quản lý chi nhánh.
 \item[Mô tả] Thống kê buổi PT hoàn thành và điểm đánh giá theo HLV.
 \end{kbinfo}
 \kbquery{T15}{Hiệu suất HLV}\phantomsection\label{query:T15}
 \begin{kbinfo}
-  \item[Nội dung] operations lọc lịch Đã hoàn thành theo khoảng appt\_date và chi nhánh tổ chức buổi tập; nhóm theo HLV/chi nhánh, đếm số buổi và lấy trung bình rating qua LEFT JOIN TRAINER\_REVIEW. Chi nhánh này có thể khác chi nhánh công tác chịu hoa hồng theo T19.
+  \item[Nội dung] Thống kê số buổi PT hoàn thành và điểm đánh giá trung bình theo HLV, chi nhánh tổ chức và khoảng ngày. Chi nhánh tổ chức có thể khác chi nhánh công tác chịu hoa hồng.
 \end{kbinfo}
+\kbneed{9}
 \begin{center}
-\textbf{Ma trận tham chiếu truy vấn/quan hệ}\par\nobreak\vskip 4pt
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
+\setlength{\tabcolsep}{3pt}
+\textbf{Ma trận tham chiếu quan hệ/truy vấn}\par\nobreak\vskip 4pt
+\begin{tabular}{@{}K*{4}{Q}@{}}
 \toprule
-\textbf{Truy vấn} & \texttt{PT\_APPOINTMENT} & \texttt{TRAINER\_REVIEW} & \texttt{BRANCH} \\
+ & \multicolumn{4}{c}{\textbf{T15}} \\
+\cmidrule(lr){2-5}
+\textbf{Quan hệ} & C & R & U & D \\
 \midrule
-T15 & X & X & X \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{STAFF} \\
-\midrule
-T15 & X \\
-\bottomrule\end{tabular*}\par\smallskip
+\texttt{PT\_APPOINTMENT} & \kbno & X & \kbno & \kbno \\
+\texttt{TRAINER\_REVIEW} & \kbno & X & \kbno & \kbno \\
+\texttt{BRANCH} & \kbno & X & \kbno & \kbno \\
+\texttt{STAFF} & \kbno & X & \kbno & \kbno \\
+\bottomrule
+\end{tabular}
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] LEFT JOIN giữ buổi chưa có đánh giá trong số buổi hoàn thành; AVG bỏ qua rating NULL. Vì vậy số đánh giá có thể ít hơn số buổi. Có thể viết đầy đủ cách nhóm/lọc ngay; độ đúng và thời gian chạy cần đối soát theo cùng chi nhánh, HLV và kỳ.
-Messages TV2 lưu CPU 16 ms, elapsed 11 ms; reads gồm 145 PT\_APPOINTMENT, 150 TRAINER\_REVIEW, 13 STAFF và 2 BRANCH. Có physical/read-ahead reads; cần đo lặp trước quyết định chỉ mục.
+  \item[Đánh giá] T15 phục vụ đối soát hiệu suất HLV theo kỳ. Khối lượng phụ thuộc số buổi PT hoàn thành và số đánh giá tương ứng của các HLV, chi nhánh và khoảng thời gian được chọn.
 \end{kbinfo}
 \subsection{S10 -- Gói sắp hết hạn và hội viên lâu ngày chưa quay lại}
-\noindent\textbf{Đồng bộ hiện hành:} Giao diện dùng trực tiếp trạng thái Sắp hết hạn từ DB; nhánh vắng lâu gọi thủ tục 017.\par
 \begin{kbinfo}
 \item[Tác nhân] Nhân viên chăm sóc hội viên.
 \item[Mô tả] Tạo danh sách hội viên cần nhắc gia hạn hoặc quay lại.
 \end{kbinfo}
 \kbquery{T16}{Gói sắp hết hạn}\phantomsection\label{query:T16}
 \begin{kbinfo}
-  \item[Nội dung] Benchmark TV3 lọc status = Sắp hết hạn từ vw\_MemberSummary. View tính hạn gần nhất của gói còn hiệu lực, với cửa sổ dưới 14 ngày; đồng thời đọc thống kê năm, hạng và lần check-in gần nhất. Giao diện MemberCare lấy /members rồi chọn đúng trạng thái Sắp hết hạn trả về từ DB; không tự tính ngày hết hạn bằng đồng hồ trình duyệt.
+  \item[Nội dung] Xác định hội viên có gói còn hiệu lực sắp hết hạn trong dưới 14 ngày; kết hợp thông tin hạng, thống kê năm và lần check-in gần nhất.
 \end{kbinfo}
 \kbquery{T17}{Hội viên lâu ngày chưa quay lại}\phantomsection\label{query:T17}
 \begin{kbinfo}
-  \item[Nội dung] MemberCare gọi /members/inactive với số ngày do người dùng chọn, mặc định 30. Stored procedure usp\_GetInactiveMembers (migration 017) lấy lần check-in gần nhất của từng hội viên và lọc ngay trong cơ sở dữ liệu. Nếu chưa từng check-in, dùng reg\_date làm mốc.
+  \item[Nội dung] Tìm hội viên lâu ngày chưa quay lại theo số ngày lựa chọn, mặc định 30 ngày; dùng ngày đăng ký làm mốc nếu hội viên chưa từng check-in.
 \end{kbinfo}
+\kbneed{16}
 \begin{center}
-\textbf{Ma trận tham chiếu truy vấn/quan hệ}\par\nobreak\vskip 4pt
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
+\setlength{\tabcolsep}{3pt}
+\textbf{Ma trận tham chiếu quan hệ/truy vấn}\par\nobreak\vskip 4pt
+\begin{tabular}{@{}K*{8}{Q}@{}}
 \toprule
-\textbf{Truy vấn} & \texttt{MEMBER} & \texttt{MEMBER\_PLAN} & \texttt{SERVICE\_PLAN} \\
+ & \multicolumn{4}{c}{\textbf{T16}} & \multicolumn{4}{c}{\textbf{T17}} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+\textbf{Quan hệ} & C & R & U & D & C & R & U & D \\
 \midrule
-T16 & X & X & X \\
-T17 & X & --- & --- \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{SERVICE} & \texttt{TERM\_PLAN} & \texttt{PT\_PLAN} \\
-\midrule
-T16 & X & X & X \\
-T17 & --- & --- & --- \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{SPA\_TICKET} & \texttt{SPA\_USAGE} & \texttt{MEMBER\_YEAR\_STAT} \\
-\midrule
-T16 & X & X & X \\
-T17 & --- & --- & --- \\
-\bottomrule\end{tabular*}\par\smallskip
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}@{}}
-\toprule
-\textbf{Truy vấn} & \texttt{TIER} & \texttt{CHECKIN} \\
-\midrule
-T16 & X & X \\
-T17 & --- & X \\
-\bottomrule\end{tabular*}\par\smallskip
+\texttt{MEMBER} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{CHECKIN} & \kbno & X & \kbno & \kbno & \kbno & X & \kbno & \kbno \\
+\texttt{MEMBER\_PLAN} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{SERVICE\_PLAN} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{SERVICE} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{TERM\_PLAN} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{PT\_PLAN} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{SPA\_TICKET} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{SPA\_USAGE} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{MEMBER\_YEAR\_STAT} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\texttt{TIER} & \kbno & X & \kbno & \kbno & \kbno & \kbno & \kbno & \kbno \\
+\bottomrule
+\end{tabular}
 \end{center}
 \begin{kbinfo}
-  \item[Đánh giá] TV3 đã đo bộ lọc trạng thái của T16 trên 120.000 dòng MEMBER\_PLAN, trả 467 hội viên ở lần chụp. UI hiện dùng cùng trạng thái DB, nhưng vẫn tải danh sách /members trước khi lọc, nên số đo truy vấn benchmark không phải thời gian toàn màn hình. Với T17, trước đây giao diện tải cả 60.000 hội viên rồi tự lọc, mất 3.879 ms. Thủ tục mới lọc sẵn trong cơ sở dữ liệu nên còn 44,0 ms (Mục~\ref{sec:tvone-s10}).
+  \item[Đánh giá] T16 phục vụ danh sách nhắc gia hạn hằng ngày; bộ dữ liệu khảo sát có 120.000 dòng MEMBER\_PLAN và trả 467 hội viên sắp hết hạn. T17 phục vụ danh sách hội viên lâu ngày chưa quay lại, dự kiến 360 lượt mỗi tháng; khối lượng phụ thuộc số hội viên và lịch sử CHECKIN.
 \end{kbinfo}
 \subsection{Tổng hợp tần suất truy xuất và đánh giá workload}
 \noindent\textbf{Tổng hợp hiện có.} Các số dưới đây là tần suất dự kiến, không phải log vận hành.\par
 Check-in, đặt lịch và thanh toán phát sinh theo giao dịch; báo cáo tồn kho và
 danh sách chăm sóc phục vụ tra cứu hằng ngày; lương và hoa hồng được đối soát
 theo tháng. Các tần suất này là giả định workload, chưa phải số đo vận hành.
-\par\smallskip\noindent\textbf{Bằng chứng TV3:} Kết quả tra gói/hạn gói,
-phân công/lương và tồn kho được trình bày trong Chương 11, gồm ảnh kết quả,
-Messages và execution plan. Phần lịch sử phân biệt plan tra một nhân viên với
-Messages tra bốn mốc ngày; các số đo không đại diện toàn bộ thủ tục điều chuyển.
-\begin{center}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
-\toprule Kịch bản & Nhịp truy xuất & Phần phụ trách \\\midrule
-S1/S10 & Quét cổng; danh sách nhắc việc hằng ngày & TV1/TV3 \\
-S2/S6/S9 & Theo yêu cầu; đối soát theo kỳ & TV1/TV2/TV3 \\
-S3 & 360 lượt chi nhánh, 90 lượt toàn hệ thống/tháng & TV1/TV4 \\
-S4 & 15.000 cập nhật; 60 báo cáo hạng/tháng & TV4 \\
-S5 & Khi điều chuyển; đối soát tháng & TV2/TV3 \\
-S7 & 180 lượt bán chạy; 60 lượt xếp hạng/tháng & TV4 \\
-S8 & Tra cứu hằng ngày/đối soát & TV3 \\
+\begin{center}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll@{}}
+\toprule Kịch bản & Nhịp truy xuất \\\midrule
+S1/S10 & Quét cổng; danh sách nhắc việc hằng ngày \\
+S2/S6/S9 & Theo yêu cầu; đối soát theo kỳ \\
+S3 & 360 lượt chi nhánh, 90 lượt toàn hệ thống/tháng \\
+S4 & 15.000 cập nhật; 60 báo cáo hạng/tháng \\
+S5 & Khi điều chuyển; đối soát tháng \\
+S7 & 180 lượt bán chạy; 60 lượt xếp hạng/tháng \\
+S8 & Tra cứu hằng ngày/đối soát \\
 \bottomrule\end{tabular*}\end{center}
 
 Bảng dưới đây là tần suất dự kiến của các truy vấn trên \texttt{CHECKIN}, lấy từ QT06 và QT11.

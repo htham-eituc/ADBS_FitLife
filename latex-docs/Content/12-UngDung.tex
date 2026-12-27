@@ -65,11 +65,11 @@ cần có một lần thành công và kết quả kiểm tra giá hoặc thanh 
 \draftpending{Bổ sung hình giao diện tồn kho và phiếu nhập.}
 Trang tồn kho và phiếu nhập thuộc \texttt{pages/sales}. Danh sách tồn theo
 chi nhánh dùng truy vấn S8; khi nhập hàng, API ghi phiếu/dòng phiếu và cộng tồn
-trong cùng một transaction. Bằng chứng SQL TV3 xác nhận truy vấn tồn chi nhánh 71 trả
+trong cùng một transaction. Bằng chứng SQL nhóm xác nhận truy vấn tồn chi nhánh 71 trả
 500 dòng; cần bổ sung hình giao diện để hoàn tất phần minh họa.
 
 
-\par Người dùng chọn chi nhánh để xem số lượng; phiếu nhập gồm nhân viên, ngày và các dòng sản phẩm/số lượng/giá nhập. Sau lưu, tải lại phiếu và tồn để đối chiếu phần tăng; kết quả truy vấn TV3 không thay cho bằng chứng thực hiện thao tác nhập trên giao diện.
+\par Người dùng chọn chi nhánh để xem số lượng; phiếu nhập gồm nhân viên, ngày và các dòng sản phẩm/số lượng/giá nhập. Sau lưu, tải lại phiếu và tồn để đối chiếu phần tăng; kết quả truy vấn nhóm không thay cho bằng chứng thực hiện thao tác nhập trên giao diện.
 \subsection{Check-in và check-out}
 Cửa gửi mã thẻ đến \texttt{usp\_GateCheckIn}. Stored procedure kiểm tra lần lượt cửa, giờ
 mở cửa, gói tập, lượt chưa ra và sức chứa, đủ điều kiện mới ghi vào
@@ -109,7 +109,7 @@ Các trang lịch PT gọi API tìm khung giờ, đặt, hủy, hoàn thành và
 Truy vấn tìm HLV theo phân công hiệu lực tại ngày hẹn trên mọi chi nhánh; giờ và dịch vụ PT được xét theo chi nhánh tổ chức. Bộ chọn loại slot đã có lịch của HLV hoặc hội viên; gói đã giữ hết số buổi còn lại không được đưa vào lựa chọn. Thủ tục DB kiểm tra lại các điều kiện khi tạo lịch.
 
 
-\par Người dùng chọn gói, ngày, HLV và giờ; API tìm lựa chọn trước khi gọi thủ tục tạo lịch. Các thao tác hủy/hoàn thành/đánh giá cập nhật danh sách tương ứng. Bộ kiểm thử TV3 hỗ trợ điều kiện phân công và chi nhánh có PT; kiểm thử tranh cùng slot và kiểm tra bao phủ check-in vẫn là phạm vi cần xác nhận.
+\par Người dùng chọn gói, ngày, HLV và giờ; API tìm lựa chọn trước khi gọi thủ tục tạo lịch. Các thao tác hủy/hoàn thành/đánh giá cập nhật danh sách tương ứng. Bộ kiểm thử nhóm hỗ trợ điều kiện phân công và chi nhánh có PT; kiểm thử tranh cùng slot và kiểm tra bao phủ check-in vẫn là phạm vi cần xác nhận.
 \subsection{Quản lý nhân sự, lương và hoa hồng}
 \draftpending{Hoa hồng theo 016 đã chốt; hoàn thiện lương cơ bản, bổ sung hình giao diện và bằng chứng kiểm thử.}
 Trang nhân sự gọi API hồ sơ, lịch sử và điều chuyển. Trang bảng lương hiện gọi
@@ -119,18 +119,18 @@ phép tính lương cơ bản theo ngày và quy thuộc chi phí phù hợp.
 
 \par Luồng minh họa: xem lịch sử nhân viên, điều chuyển với ngày hợp lệ rồi tra trước/ngày chuyển/sau chuyển; chọn HLV và tháng để xem từng chi nhánh trả hoa hồng. Mức tháng là số tiền mỗi buổi áp dụng chung; thiếu phân công hoặc đơn giá phải trả lỗi thay vì tổng một phần. Tổng này chưa bao gồm phép tính lương cơ bản theo ngày.
 \subsection{Báo cáo và thống kê}
-\draftpending{Đã có hình occupancy TV1; các báo cáo khác còn cần hình và đối soát số liệu.}
+\draftpending{Đã có hình occupancy nhóm; các báo cáo khác còn cần hình và đối soát số liệu.}
 Các trang báo cáo chi nhánh/công ty dùng API tài chính và vận hành cho doanh
 thu, mặt hàng, occupancy, tồn kho, hiệu suất HLV và hạng hội viên. Cần ghi rõ
 tham số kỳ/chi nhánh và đối chiếu kết quả với các truy vấn Chương 8.
 
-\par Người dùng chọn chi nhánh, kỳ và độ hạt thời gian để xem báo cáo. Doanh thu hóa đơn là sau giảm giá; xếp hạng mặt hàng dùng doanh thu gộp. Occupancy hiển thị số lượt vào theo giờ và số người ở đầu giờ; hiệu suất HLV đếm buổi hoàn thành, điểm trung bình chỉ tính đánh giá tồn tại. API tài chính hiện tính doanh thu từ hóa đơn và dòng hóa đơn; bảng tổng hợp doanh thu TV4 chỉ thuộc thử nghiệm, chưa được dùng làm nguồn API.
+\par Người dùng chọn chi nhánh, kỳ và độ hạt thời gian để xem báo cáo. Doanh thu hóa đơn là sau giảm giá; xếp hạng mặt hàng dùng doanh thu gộp. Occupancy hiển thị số lượt vào theo giờ và số người ở đầu giờ; hiệu suất HLV đếm buổi hoàn thành, điểm trung bình chỉ tính đánh giá tồn tại. API tài chính hiện tính doanh thu từ hóa đơn và dòng hóa đơn; bảng tổng hợp doanh thu nhóm chỉ thuộc thử nghiệm, chưa được dùng làm nguồn API.
 
-\par Với báo cáo occupancy, TV1 đã ghi lại giao diện sau khi chọn ngày 16/11/2026 trên dữ liệu benchmark. Chẳng hạn, ảnh hiển thị chi nhánh benchmark 1 có 243 lượt vào ở khung 17 giờ, phù hợp với mô tả ảnh của TV1 trong Mục~\ref{sec:tvone-s3}. Đây là đối chiếu một giá trị hiển thị; so sánh các tập kết quả SQL được trình bày riêng tại Chương 11.
+\par Với báo cáo occupancy, nhóm đã ghi lại giao diện sau khi chọn ngày 16/11/2026 trên dữ liệu benchmark. Chẳng hạn, ảnh hiển thị chi nhánh benchmark 1 có 243 lượt vào ở khung 17 giờ, phù hợp với mô tả ảnh của nhóm trong Mục~\ref{sec:tvone-s3}. Đây là đối chiếu một giá trị hiển thị; so sánh các tập kết quả SQL được trình bày riêng tại Chương 11.
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.88\linewidth,height=0.50\textheight,keepaspectratio]{Assets/TV1/occupancy/screenshots/TV1-S3-after-web.png}
-\caption{Giao diện báo cáo occupancy sau tối ưu trên dữ liệu thực nghiệm TV1.}
+\caption{Giao diện báo cáo occupancy sau tối ưu trên dữ liệu thực nghiệm nhóm.}
 \label{fig:tv1-occupancy-ui}
 \end{figure}
 \subsubsection{Đối chiếu báo cáo và điểm hội viên trên ứng dụng}

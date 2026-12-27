@@ -38,14 +38,13 @@ Mỗi kịch bản gồm tác nhân, mô tả, các truy vấn được đánh m
 
 ## Chương 9. Thiết kế cơ sở dữ liệu mức vật lý
 
-9.1. Tổng hợp workload và nguyên tắc lựa chọn giải pháp  
-9.2. Thiết kế chỉ mục  
-9.3. Thiết kế phân vùng dữ liệu  
-9.4. Thiết kế dữ liệu tổng hợp và phi chuẩn hóa  
-9.5. Thiết kế giao dịch và kiểm soát đồng thời  
-9.6. Tổng hợp giải pháp cho năm vấn đề bắt buộc
+9.1. Thiết kế chỉ mục  
+9.2. Thiết kế phân vùng dữ liệu  
+9.3. Thiết kế dữ liệu tổng hợp và phi chuẩn hóa  
+9.4. Thiết kế transaction và kiểm soát đồng thời  
+9.5. Tổng hợp giải pháp cho năm vấn đề bắt buộc
 
-Mỗi giải pháp nêu đối tượng, truy vấn phục vụ, lý do lựa chọn, chi phí đánh đổi và trạng thái **đã cài đặt / đề xuất / không áp dụng**. Bảng tổng hợp 9.6 liên kết vấn đề với kịch bản, giải pháp, mã cài đặt và thực nghiệm.
+Mỗi giải pháp nêu đối tượng, truy vấn phục vụ, lý do lựa chọn, chi phí đánh đổi và trạng thái **đã cài đặt / đề xuất / không áp dụng**. Bảng tổng hợp 9.5 liên kết vấn đề với kịch bản, giải pháp, mã cài đặt và thực nghiệm.
 
 ## Chương 10. Cài đặt cơ sở dữ liệu
 
@@ -61,15 +60,12 @@ Mỗi đối tượng gồm tên, mục đích, kịch bản hoặc ràng buộc
 
 ## Chương 11. Thực nghiệm và đánh giá
 
-11.1. Môi trường thực nghiệm  
-11.2. Phương pháp phát sinh, quy mô và kiểm tra dữ liệu  
-11.3. Phương pháp đo lường  
-11.4. Thực nghiệm chỉ mục  
-11.5. Thực nghiệm phân vùng và dữ liệu tổng hợp  
-11.6. Kiểm chứng ràng buộc toàn vẹn  
-11.7. Kiểm thử giao dịch đồng thời  
-11.8. Đánh giá năm vấn đề bắt buộc  
-11.9. Tổng hợp kết quả, hạn chế và đánh đổi
+11.1. Thực nghiệm chỉ mục  
+11.2. Thực nghiệm phân vùng và dữ liệu tổng hợp  
+11.3. Kiểm chứng ràng buộc toàn vẹn  
+11.4. Kiểm thử giao dịch đồng thời  
+11.5. Đánh giá năm vấn đề bắt buộc  
+11.6. Tổng hợp kết quả, hạn chế và đánh đổi
 
 Mỗi thực nghiệm gồm mã truy vấn, điều kiện, quy mô dữ liệu, kết quả đúng đắn, hình chụp và so sánh trước/sau về execution plan, logical reads, CPU và elapsed time. Phân biệt thời gian toàn bộ check-in với thời gian từng bước. Nêu rõ các kiểm thử chưa thực hiện; bảo đảm một số bảng dùng kiểm chứng chỉ mục có ít nhất 70.000 dòng.
 
@@ -105,7 +101,7 @@ Mỗi chức năng gồm mô tả ngắn, hình giao diện và kết quả th�
 
 ## Quyết định rà soát hiện hành
 
-- Migration 016 là chuẩn đã chốt cho hoa hồng: tính theo tháng ngày dạy và chi nhánh công tác có phân công HLV hiệu lực tại ngày dạy; đơn giá tháng áp dụng chung. Việc kiểm thử và tính lương cơ bản vẫn phải được xác nhận riêng.
-- Logic DB làm chuẩn cho trạng thái hạn gói và điều kiện HLV liên chi nhánh. UI chăm sóc dùng trực tiếp trạng thái DB; API tìm slot đã xét HLV liên chi nhánh theo phân công hiệu lực và điều kiện chi nhánh tổ chức. Cần bổ sung minh họa và kiểm chứng SQL thực tế cho luồng đã cập nhật.
-- Các mục phân vùng giữ tiêu đề, tạm để trống.
+- Migration 016 là chuẩn đã chốt cho hoa hồng: tính theo tháng ngày dạy và chi nhánh công tác có phân công HLV hiệu lực tại ngày dạy; đơn giá tháng áp dụng chung. Năm ca kiểm thử hoa hồng đã đạt PASS theo kết quả người dùng cung cấp. Ví dụ lương cơ bản theo ngày cũng đạt PASS, nhưng không được coi là chức năng tổng lương đã triển khai trong ứng dụng.
+- Logic DB làm chuẩn cho trạng thái hạn gói và điều kiện HLV liên chi nhánh. UI chăm sóc dùng trực tiếp trạng thái DB; API tìm slot xét phân công HLV hiệu lực và điều kiện chi nhánh tổ chức. Bộ kiểm thử nhân sự ghi nhận 10 PASS, gồm đặt lịch liên chi nhánh và các điều kiện phân công. Hai phiên UI đồng thời đã được người dùng xác nhận, với bộ ảnh trước/sau trong commit 2d13584; không yêu cầu bổ sung ảnh để hoàn thành các phần này.
+- Các mục phân vùng trình bày thiết kế, cài đặt và thực nghiệm CHECKIN theo migration 017 và bằng chứng hiện có.
 - Phụ lục A/B đang được cân nhắc lược bỏ phần trùng; chưa quyết định thay đổi mục lục chính hoặc xóa phụ lục.

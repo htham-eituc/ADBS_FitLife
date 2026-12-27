@@ -7,32 +7,32 @@
 đã có bằng chứng; chưa đủ căn cứ kết luận đạt toàn bộ mục tiêu hiệu năng và
 đồng thời. Phạm vi hoàn thành được đối chiếu tại Chương 11 thay vì gán tỷ lệ
 hoàn thành chung cho các phần chưa kiểm chứng.
-\subsection{Kết quả từng thành viên}
+\subsection{Kết quả theo nhóm công việc}
 \noindent\begin{tabularx}{\linewidth}{@{}lY@{}}
-\toprule Thành viên & Phạm vi và kết quả hiện có \\\midrule
-TV1 & Migration 017, thực nghiệm check-in, occupancy, lịch sử check-in và hội viên vắng lâu; có script, plan, ảnh và so sánh kết quả. Chưa đo tải đồng thời nhiều người dùng. \\
-TV2 & Phân tích đặt lịch, lịch sử PT, hiệu suất HLV và hoa hồng; migration 016 và script kiểm thử S5. Có Messages S6/S9; kết quả SQL ranh giới và đồng thời còn cần bổ sung. \\
-TV3 & Chỉ mục tra gói, lịch sử phân công/lương, tồn kho; migration 015, ảnh trước/sau S1/S10, S8 và 10 kiểm thử chức năng. \\
-TV4 & Phân tích và bằng chứng doanh thu, điểm/hạng, bán chạy; so sánh chỉ mục và bảng tổng hợp ngày, CSV/plan/ảnh S3/S4/S7. \\
+\toprule Nhóm công việc & Phạm vi và kết quả hiện có \\\midrule
+Check-in và lịch sử & Thực nghiệm check-in, occupancy, lịch sử check-in và hội viên vắng lâu; có script, plan, ảnh và so sánh kết quả. Chưa đo tải đồng thời nhiều người dùng. \\
+PT và hoa hồng & Phân tích đặt lịch, lịch sử PT, hiệu suất HLV và hoa hồng; kiểm thử S5. Có Messages S6/S9; đã kiểm thử công thức hoa hồng và đặt lịch qua hai phiên UI. \\
+Gói và nhân sự & Chỉ mục tra gói, lịch sử phân công/lương, tồn kho; ảnh trước/sau S1/S10, S8 và 10 kiểm thử chức năng. \\
+Báo cáo tài chính & Phân tích và bằng chứng doanh thu, điểm/hạng, bán chạy; so sánh chỉ mục và bảng tổng hợp ngày, CSV/plan/ảnh S3/S4/S7. \\
 \bottomrule\end{tabularx}
 Thông tin họ tên/MSSV được giữ tại Chương 1. Bảng này phản ánh phạm vi theo
-mã thành viên, không thay xác nhận phân công và tự đánh giá cuối kỳ của nhóm.
+nhóm công việc; thông tin thành viên được trình bày tại Chương 1.
 \subsection{Kết quả nhóm}
-Nhóm đã có 34 bảng nghiệp vụ, bảng tổng hợp check-in và chuỗi migration 001--017, API/giao diện cho
+Nhóm đã có 34 bảng nghiệp vụ, bảng tổng hợp check-in và các tập lệnh cài đặt, API/giao diện cho
 các nghiệp vụ chính, dữ liệu tổng hợp phục vụ thử nghiệm và báo cáo truy vấn.
-Các đóng góp TV1/TV3/TV4 được ghép vào phần thực nghiệm chung; TV2 bổ sung cơ chế
+Các đóng góp nhóm được ghép vào phần thực nghiệm chung; nhóm bổ sung cơ chế
 tính hoa hồng dùng chung API/benchmark. Những khác biệt quy tắc và phần thiếu
 bằng chứng vẫn được ghi tại vị trí liên quan.
 \subsection{Công cụ quản lý và theo dõi tiến độ}
 Mã nguồn được tổ chức trong Git; kế hoạch nằm trong \path{docs/db-advanced-plan.md},
 cấu trúc báo cáo trong \path{docs/final-report-structure.md}. Các thư mục
-benchmark theo TV lưu script và bằng chứng. Báo cáo LaTeX được biên dịch thành
+benchmark theo kịch bản lưu script và bằng chứng. Báo cáo LaTeX được biên dịch thành
 PDF; mã T/S và đường dẫn script dùng để truy ngược kết quả. Cần cập nhật cùng
 lúc mã nguồn và phần mô tả khi thay đổi quy tắc hoặc đối tượng SQL.
 \subsection{Hạn chế và hướng phát triển}
 Có thể bổ sung thử tải đồng thời cho check-in; cần kiểm thử hai phiên đặt lịch và đối soát
-S5 trên SQL Server; quy ước hoa hồng theo 016 đã chốt, còn cần bổ sung lương cơ bản
+S5 trên SQL Server; quy ước hoa hồng theo ngày dạy và phân công hiệu lực đã chốt, còn cần bổ sung lương cơ bản
 theo ngày. Các phép đo riêng lẻ còn chịu ảnh hưởng cache và môi trường.
-Migration 017 có mã phân vùng nhưng phần phân vùng của báo cáo tạm để trống theo quyết định nhóm. Cần xác nhận lịch làm mới dữ liệu tổng hợp và đánh giá thêm chi phí bảo trì chỉ mục. Một số chức năng ứng dụng vẫn cần ảnh thao tác thật và xác nhận kết quả,
+Phân vùng check-in theo tháng cần được mở rộng ranh giới khi sang kỳ mới và theo dõi chi phí bảo trì. Cần xác nhận lịch làm mới dữ liệu tổng hợp và đánh giá thêm chi phí bảo trì chỉ mục. Một số chức năng ứng dụng vẫn cần ảnh thao tác thật và xác nhận kết quả,
 đồng thời hoàn thiện xác thực/phân quyền trước khi sử dụng thực tế.
 \endgroup
