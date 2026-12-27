@@ -12,6 +12,18 @@ import Billing from '@/pages/Billing';
 const finance=()=>({summary:{invoices:1,revenue:900,discount:100},branches:[{branch_id:1,branch_name:'Actual branch',invoices:1,revenue:900}],daily:[{day:'2026-01-01',revenue:900}],popular:[{kind:'product',item_id:'1',name:'Real product',quantity:2,gross_revenue:1000}],tiers:[{tier_id:1,tier_name:'Silver',min_annual_spend:0,discount_pct:0,members:3}],payments:[{txn_id:5,invoice_id:8,member_name:'Actual member',branch_name:'Actual branch',txn_time:'2026-01-01T12:00:00',amount:900,result:'Success',payment_method:'Cash'}]});
 beforeEach(()=>{state.data=null;state.error='';state.loading=false;});
 describe('Financial and loyalty screens',()=>{
+ it('renders only the first 50 payments and exposes navigation for the rest',()=>{
+  const report=finance();
+  const payments=Array.from({length:51},(_,i)=>({
+   ...report.payments[0],txn_id:i+1,member_name:'Member-'+(i+1)
+  }));
+  state.data={...report,payments};
+  const html=renderToStaticMarkup(<FinancialReports system/>);
+  expect(html).toContain('Member-50');
+  expect(html).not.toContain('Member-51');
+  expect(html).toContain('Trang 1 / 2');
+  expect(html).toContain('Trang sau');
+ });
  it('renders database report values and payment records',()=>{state.data=finance();const html=renderToStaticMarkup(<FinancialReports system/>);expect(html).toContain('Actual branch');expect(html).toContain('Real product');expect(html).toContain('Actual member');expect(html).toContain('before invoice discounts');});
  it('renders a truthful empty report',()=>{state.data={...finance(),summary:{invoices:0,revenue:0,discount:0},branches:[],daily:[],popular:[],payments:[]};expect(renderToStaticMarkup(<FinancialReports/>)).toContain('No paid invoices');});
  it('renders recoverable API errors',()=>{state.error='Database unavailable';expect(renderToStaticMarkup(<FinancialReports/>)).toContain('Database unavailable');});

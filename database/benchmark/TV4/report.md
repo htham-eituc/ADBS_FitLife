@@ -1,8 +1,8 @@
 # TV4 · Revenue, loyalty and sales query performance
 
-## Final results for TV4
+## SQL benchmark results
 
-All eight queries returned the same results as the baseline and ran faster in the final recorded runs. S3 covers only the two revenue queries. The occupancy tests belong to TV1.
+All eight queries returned the same rows and values as the baseline. Total elapsed time fell from 2,110 ms to 1,020 ms across the eight recorded runs. S3 covers revenue only.
 
 | Scenario | Baseline (ms) | Final (ms) | Saved (ms) | Reduction |
 |---|---:|---:|---:|---:|
@@ -13,7 +13,20 @@ All eight queries returned the same results as the baseline and ran faster in th
 
 Each query contributes one elapsed time from SSMS Messages. The final times use **After 2** for S3 and **After** for S4 and S7. The total excludes summary refreshes, payment processing and index maintenance. Actual workload costs depend on query frequency and concurrent activity.
 
-### Design trade-offs and follow-up tests
+### Query results by scenario
+
+| ID | Query | Rows | Logical reads | Read reduction | CPU (ms) | Elapsed (ms) | Elapsed time reduction |
+|---|---|---:|---:|---:|---:|---:|---:|
+| S3.1 | Revenue over time | 178 | 2,135 → 13 | 99.39% | 219 → 0 | 294 → 160 | 45.58% |
+| S3.2 | Revenue by branch | 12 | 2,135 → 5 | 99.77% | 94 → 0 | 103 → 52 | 49.51% |
+| S4.1 | Spending and points | 1 | 1,151 → 3 | 99.74% | 16 → 0 | 50 → 48 | 4.00% |
+| S4.2 | Points history | 2 | 1,153 → 7 | 99.39% | 16 → 0 | 34 → 21 | 38.24% |
+| S4.3 | Membership tier distribution | 3 | 122,425 → 120,910 | 1.24% | 328 → 172 | 460 → 228 | 50.43% |
+| S7.1 | Best-selling plans | 4 | 2,754 → 2,241 | 18.63% | 141 → 63 | 225 → 148 | 34.22% |
+| S7.2 | Best-selling products | 10 | 2,324 → 1,811 | 22.07% | 94 → 78 | 375 → 105 | 72.00% |
+| S7.3 | Six-month plan revenue | 10 | 2,754 → 2,241 | 18.63% | 359 → 219 | 569 → 258 | 54.66% |
+
+### Interpretation and limitations
 
 - **Revenue freshness.** With migration 008 alone, the two S3 queries took 644 ms combined, up from 397 ms. Reusing daily totals reduced that to 212 ms. The [refresh script](scripts/revenue/00_refresh_daily.sql) rebuilds the entire summary in one transaction. For frequent invoice changes, test refreshing only the affected dates and branches, then reconcile the totals against paid invoices.
 - **Payment correctness.** S4 measures reads. To assess the write path, time two concurrent payments for distinct invoices belonging to the same member. After both commit, check that each invoice earned points once and that annual spending and points match the invoice totals.
@@ -21,7 +34,17 @@ Each query contributes one elapsed time from SSMS Messages. The final times use 
 
 The [evidence index](evidence/README.md) links to all 18 runs. Each includes a results CSV, Messages output, a plan screenshot and the original execution plan.
 
-## S3 · Three SSMS runs
+[Index of all 72 evidence files](evidence/README.md) · [Reproduction guide](README.md)
+
+## Scope and method
+
+- `FitLife_Benchmark_TV4` contained 90,000 invoices. We ran the baseline queries before applying [migration 008](../../migrations/008_billing_reports.sql), then created its three indexes. S4.1 and S4.3 also switched to the calendar-year summary table. Those two tests cover reads only. Payment timing and concurrent transactions require separate tests.
+- S3.1 and S7 cover 1 June through 30 November 2026. The quarterly and annual totals in S3.1 include only the months within that range. S3.2 covers November. S3 deducts each invoice discount once. S7 uses gross revenue before discounts. S7.1 and S7.2 cover branch 25.
+- Each arrow shows the change from before to after. Percentage reduction = (before − after) / before × 100%. SQL Server reports CPU time in milliseconds, so a displayed value of 0 ms can include a small amount of CPU work.
+- We saved one Messages capture per query and configuration. We summed logical reads across all tables in each `.rpt` file, including `Worktable` and `Workfile`, and tracked physical reads separately. Timings in the `.sqlplan` files differed from Messages. We used the plans to identify operators, indexes and warnings. Each value represents a single run.
+- We compared the CSV files cell by cell in row order after normalizing decimal values. Repeat the tests under comparable cache conditions to assess timing consistency, especially for S3 and S7.
+
+## S3 · Revenue
 
 | Query | Before 008 | With 008 | Daily summary | Time saved vs. baseline | Time saved vs. 008 |
 |---|---:|---:|---:|---:|---:|
@@ -32,50 +55,13 @@ Logical reads for S3.1 fell from 2,135 to 1,726 and then to 13. For S3.2, they f
 
 The table uses elapsed times from the Messages tab for each run. For the final runs, `QueryTimeStats` in the plan files recorded 3 ms and 0 ms, while Messages recorded 160 ms and 52 ms. We used the plans only to analyze how SQL Server accessed the data.
 
-**S3.1 · After 2** · [Results](evidence/revenue/results/TV4-S3-01-time-after2-results.csv) · [Messages](evidence/revenue/messages/TV4-S3-01-time-after2-messages.rpt) · [Actual Plan](evidence/revenue/plans/TV4-S3-01-time-after2-plan.sqlplan)
-
-![S3.1 with daily revenue totals](evidence/revenue/screenshots/TV4-S3-01-time-after2-plan.jpg)
-
-**S3.2 · After 2** · [Results](evidence/revenue/results/TV4-S3-02-branch-after2-results.csv) · [Messages](evidence/revenue/messages/TV4-S3-02-branch-after2-messages.rpt) · [Actual Plan](evidence/revenue/plans/TV4-S3-02-branch-after2-plan.sqlplan)
-
-![S3.2 with daily revenue totals](evidence/revenue/screenshots/TV4-S3-02-branch-after2-plan.jpg)
-
 `BRANCH_DAILY_REVENUE` stores invoice counts and revenue by date and branch. The 85,500 paid invoices totaled VND 704,562,020,000. The timings above cover reads only. After invoices change, [refresh the table](scripts/revenue/00_refresh_daily.sql) to bring the reports up to date.
-
-## Original SSMS comparison on 26 December 2026
-
-**All eight pairs of results matched.** Logical reads decreased for all eight queries. Six queries ran faster. Both S3 revenue queries took longer in this initial comparison.
-
-| ID | Query | Rows | Logical reads | Read reduction | CPU (ms) | Elapsed (ms) | Elapsed time reduction |
-|---|---|---:|---:|---:|---:|---:|---:|
-| S3.1 | Revenue over time | 178 | 2,135 → 1,726 | 19.16% | 219 → 282 | 294 → 507 | -72.45% |
-| S3.2 | Revenue by branch | 12 | 2,135 → 1,099 | 48.52% | 94 → 110 | 103 → 137 | -33.01% |
-| S4.1 | Spending and points | 1 | 1,151 → 3 | 99.74% | 16 → 0 | 50 → 48 | 4.00% |
-| S4.2 | Points history | 2 | 1,153 → 7 | 99.39% | 16 → 0 | 34 → 21 | 38.24% |
-| S4.3 | Membership tier distribution | 3 | 122,425 → 120,910 | 1.24% | 328 → 172 | 460 → 228 | 50.43% |
-| S7.1 | Best-selling plans | 4 | 2,754 → 2,241 | 18.63% | 141 → 63 | 225 → 148 | 34.22% |
-| S7.2 | Best-selling products | 10 | 2,324 → 1,811 | 22.07% | 94 → 78 | 375 → 105 | 72.00% |
-| S7.3 | Six-month plan revenue | 10 | 2,754 → 2,241 | 18.63% | 359 → 219 | 569 → 258 | 54.66% |
-
-[Index of all 72 evidence files](evidence/README.md) · [Reproduction guide](README.md)
-
-## Scope and method
-
-- `FitLife_Benchmark_TV4` contained 90,000 invoices. We ran the baseline queries before applying [migration 008](../../migrations/008_billing_reports.sql), then created its three indexes. S4.1 and S4.3 also switched to the calendar-year summary table. Those two tests cover reads only. Payment timing and concurrent transactions require separate tests.
-- S3.1 and S7 cover 1 June through 30 November 2026. The quarterly and annual totals in S3.1 include only the months within that range. S3.2 covers November. S3 deducts each invoice discount once. S7 uses gross revenue before discounts. S7.1 and S7.2 cover branch 25.
-- Each arrow shows the change from before to after. Percentage reduction = (before − after) / before × 100%. Negative values indicate an increase. SQL Server reports CPU time in milliseconds, so a displayed value of 0 ms can include a small amount of CPU work.
-- We saved one Messages capture per query and configuration. We summed logical reads across all tables in each `.rpt` file, including `Worktable` and `Workfile`, and tracked physical reads separately. Timings in the `.sqlplan` files differed from Messages. We used the plans to identify operators, indexes and warnings. Each value represents a single run.
-- We compared the CSV files cell by cell in row order after normalizing decimal values. All JPG files opened successfully, and all 16 original plans contained runtime statistics. Repeat the tests under comparable cache conditions to assess timing consistency, especially for S3 and S7.
-
-## Analysis and evidence
-
-## S3 · Revenue
 
 [SQL and instructions](scripts/revenue/README.md)
 
 ### S3.1 · Revenue over time
 
-The query selected 85,500 of 90,000 invoices. SQL Server switched from scanning `PK_INVOICE` to an `Index Seek` on `IX_INVOICE_report_paid`. Logical reads on `INVOICE` fell from 1,145 to 632, while `INVOICE_LINE` still required 990 reads. In both plans, `Sort` spilled to `tempdb`. After indexing, `Hash Match` also spilled to `tempdb`, and `Workfile` accounted for 104 reads. Further runs are needed to explain the increase in elapsed time.
+The query selected 85,500 of 90,000 invoices. SQL Server switched from scanning `PK_INVOICE` to an `Index Seek` on `IX_INVOICE_report_paid`. Logical reads on `INVOICE` fell from 1,145 to 632, while `INVOICE_LINE` still required 990 reads. In both plans, `Sort` spilled to `tempdb`. After indexing, `Hash Match` also spilled to `tempdb`, and `Workfile` accounted for 104 reads. Reading the daily summary reduced elapsed time from 507 ms with the index alone to 160 ms.
 
 **Before** · [Results](evidence/revenue/results/TV4-S3-01-time-before-results.csv) · [Messages](evidence/revenue/messages/TV4-S3-01-time-before-messages.rpt) · [Screenshot](evidence/revenue/screenshots/TV4-S3-01-time-before-plan.jpg) · [Actual Plan](evidence/revenue/plans/TV4-S3-01-time-before-plan.sqlplan)
 
@@ -85,9 +71,13 @@ The query selected 85,500 of 90,000 invoices. SQL Server switched from scanning 
 
 ![S3.1 after optimization](evidence/revenue/screenshots/TV4-S3-01-time-after-plan.jpg)
 
+**S3.1 · After 2** · [Results](evidence/revenue/results/TV4-S3-01-time-after2-results.csv) · [Messages](evidence/revenue/messages/TV4-S3-01-time-after2-messages.rpt) · [Actual Plan](evidence/revenue/plans/TV4-S3-01-time-after2-plan.sqlplan)
+
+![S3.1 with daily revenue totals](evidence/revenue/screenshots/TV4-S3-01-time-after2-plan.jpg)
+
 ### S3.2 · Revenue by branch
 
-For November alone, an `Index Seek` on `IX_INVOICE_report_paid` reduced logical reads on `INVOICE` from 1,145 to 109. The `INVOICE_LINE` scan still required 990 reads. CPU time rose by 16 ms and elapsed time by 34 ms. The observed improvement was limited to logical reads.
+For November alone, an `Index Seek` on `IX_INVOICE_report_paid` reduced logical reads on `INVOICE` from 1,145 to 109. The `INVOICE_LINE` scan still required 990 reads. With the index alone, CPU time rose by 16 ms and elapsed time by 34 ms. Reading the 336 November summary rows took 52 ms and 5 logical reads. All three runs returned the same totals for each of the 12 branches.
 
 **Before** · [Results](evidence/revenue/results/TV4-S3-02-branch-before-results.csv) · [Messages](evidence/revenue/messages/TV4-S3-02-branch-before-messages.rpt) · [Screenshot](evidence/revenue/screenshots/TV4-S3-02-branch-before-plan.jpg) · [Actual Plan](evidence/revenue/plans/TV4-S3-02-branch-before-plan.sqlplan)
 
@@ -96,6 +86,10 @@ For November alone, an `Index Seek` on `IX_INVOICE_report_paid` reduced logical 
 **After** · [Results](evidence/revenue/results/TV4-S3-02-branch-after-results.csv) · [Messages](evidence/revenue/messages/TV4-S3-02-branch-after-messages.rpt) · [Screenshot](evidence/revenue/screenshots/TV4-S3-02-branch-after-plan.jpg) · [Actual Plan](evidence/revenue/plans/TV4-S3-02-branch-after-plan.sqlplan)
 
 ![S3.2 after optimization](evidence/revenue/screenshots/TV4-S3-02-branch-after-plan.jpg)
+
+**S3.2 · After 2** · [Results](evidence/revenue/results/TV4-S3-02-branch-after2-results.csv) · [Messages](evidence/revenue/messages/TV4-S3-02-branch-after2-messages.rpt) · [Actual Plan](evidence/revenue/plans/TV4-S3-02-branch-after2-plan.sqlplan)
+
+![S3.2 with daily revenue totals](evidence/revenue/screenshots/TV4-S3-02-branch-after2-plan.jpg)
 
 ## S4 · Loyalty points and membership tiers
 
@@ -176,3 +170,15 @@ The updated plan used `IX_INVOICE_report_paid` to find invoices and continued to
 **After** · [Results](evidence/sales/results/TV4-S7-03-revenue-after-results.csv) · [Messages](evidence/sales/messages/TV4-S7-03-revenue-after-messages.rpt) · [Screenshot](evidence/sales/screenshots/TV4-S7-03-revenue-after-plan.jpg) · [Actual Plan](evidence/sales/plans/TV4-S7-03-revenue-after-plan.sqlplan)
 
 ![S7.3 after optimization](evidence/sales/screenshots/TV4-S7-03-revenue-after-plan.jpg)
+
+## Browser checks
+
+All eight checks passed on `fitline_hub_test` with 51 paid invoices. The [Playwright suite](../../../server/tests/tv4/README.md) compared the director and member screens with independent SQL queries against the same database.
+
+| Scenario | Checks | Passed |
+|---|---|---:|
+| S3 | Daily, monthly, quarterly and annual revenue, branch totals, branch selection and an empty period | 2/2 |
+| S4 | Annual spending, points, tier, points history, an empty year, tier distribution and CSV row count | 3/3 |
+| S7 | Plan and product rankings, six-month plan revenue and exported values | 3/3 |
+
+The finance API calculates revenue from invoice lines and uses a rolling six-month window for plan revenue. The SQL benchmark uses fixed dates and tests a daily revenue summary for S3. The 51.66% reduction applies only to the eight SQL reads. Full browser testing against the 90,000-invoice database remains open.
