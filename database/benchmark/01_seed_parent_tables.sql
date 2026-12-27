@@ -2,7 +2,7 @@
 DROP TABLE IF EXISTS #n, #branch, #service, #amenity, #plan, #member, #staff, #product;
 GO
 /* FitLife report data, part 1. Run only in an empty, dedicated database after
-   migrations 001-013. All generated personal information is fictional.
+   migrations 001 and 002_finalize_schema.sql. All generated personal information is fictional.
    Part 2 must be run in the same calendar month as this script. */
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
@@ -15,7 +15,7 @@ SET QUOTED_IDENTIFIER ON;
 SET NUMERIC_ROUNDABORT OFF;
 
 IF OBJECT_ID(N'dbo.usp_GateCheckIn',N'P') IS NULL OR OBJECT_ID(N'dbo.MemberIdSequence',N'SO') IS NULL
-    THROW 51000, 'Apply migrations 001-013 first.', 1;
+    THROW 51000, 'Apply migrations 001 and 002_finalize_schema.sql first.', 1;
 IF EXISTS (SELECT 1 FROM dbo.BRANCH) OR EXISTS (SELECT 1 FROM dbo.MEMBER)
  OR EXISTS (SELECT 1 FROM dbo.STAFF) OR EXISTS (SELECT 1 FROM dbo.SERVICE)
  OR EXISTS (SELECT 1 FROM dbo.TIER) OR EXISTS (SELECT 1 FROM dbo.PRODUCT)

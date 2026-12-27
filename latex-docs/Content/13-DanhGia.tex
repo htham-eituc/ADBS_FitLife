@@ -1,0 +1,35 @@
+% !TeX root = ../main.tex
+\section{Đánh giá kết quả đồ án}
+\begingroup\small\sloppy
+\subsection{Mức độ đáp ứng yêu cầu đề bài}
+Nhóm đã thực hiện đồ án qua các giai đoạn phân tích nghiệp vụ, thiết kế cơ sở dữ liệu, cài đặt và thực nghiệm. Báo cáo tổng hợp quy trình, chức năng, mô hình dữ liệu, ràng buộc, thiết kế vật lý, ứng dụng minh họa và kết quả đánh giá các giải pháp.
+
+\subsection{Kết quả từng thành viên}
+Bảng tổng hợp phần việc của từng thành viên qua các giai đoạn. Tỷ lệ 100\% là đánh giá của giai đoạn phân tích và thiết kế luận lý.
+\begin{longtable}{@{}p{.1\linewidth}p{.26\linewidth}p{.43\linewidth}p{.12\linewidth}@{}}
+\toprule
+\textbf{MSSV} & \textbf{Họ và tên} & \textbf{Nhiệm vụ được phân công} & \textbf{Đánh giá} \\
+\midrule\endhead
+24127238 & Ngô Huỳnh Thắm & Khởi tạo công cụ làm việc nhóm; soạn mô hình ER và mô tả dữ liệu. Thực hiện truy vấn và minh họa đặt lịch PT, hiệu suất huấn luyện viên và hoa hồng. & 100\% \\
+24127128 & Nguyễn Cao Thông & Soạn ràng buộc và thiết kế luận lý. Kiểm thử, đo truy vấn tra gói, phân công, lịch sử lương, điều chuyển và tồn kho. & 100\% \\
+24127055 & Nguyễn Hoàng Bảo Khánh & Soạn đặc tả quy trình nghiệp vụ. Thiết kế và thực nghiệm check-in, lịch sử ra vào, phân vùng, tổng hợp theo giờ và truy vấn hội viên lâu chưa quay lại. & 100\% \\
+24127248 & Nguyễn Trần Phương Thúy & Soạn danh sách chức năng và ràng buộc chức năng. Thực nghiệm và đối chiếu báo cáo doanh thu, điểm, hạng hội viên và mặt hàng bán chạy. & 100\% \\
+\bottomrule\end{longtable}
+
+\subsection{Kết quả nhóm}
+\begin{longtable}{@{}p{.22\linewidth}p{.70\linewidth}@{}}
+\toprule \textbf{Giai đoạn} & \textbf{Kết quả thực hiện} \\
+\midrule\endhead
+Phân tích & Mô tả hệ thống, các quy trình nghiệp vụ, chức năng và tần suất giao dịch dự kiến. \\
+Thiết kế quan niệm và luận lý & Xây dựng mô hình ER, lược đồ quan hệ, đặc tả bảng và ràng buộc toàn vẹn. \\
+Thiết kế vật lý & Lựa chọn chỉ mục, phân vùng dữ liệu check-in, dữ liệu tổng hợp và cơ chế giao dịch cho các kịch bản trọng tâm. \\
+Cài đặt & Xây dựng lược đồ SQL Server, các đối tượng truy xuất, API và giao diện minh họa các chức năng nghiệp vụ. \\
+Thực nghiệm và đánh giá & Đo và so sánh truy vấn, kiểm tra ràng buộc và tình huống đặt lịch đồng thời; kết quả và phạm vi được trình bày tại Chương 11. \\
+\bottomrule\end{longtable}
+
+\subsection{Công cụ quản lý và phối hợp}
+Nhóm sử dụng kho Git để quản lý mã nguồn, tập lệnh cơ sở dữ liệu, tài liệu và bằng chứng thực nghiệm. Các thay đổi được tổ chức theo nhánh và tích hợp vào kho chung; báo cáo được biên soạn bằng LaTeX.
+
+\subsection{Hạn chế và hướng phát triển}
+Các phép đo phản ánh dữ liệu và môi trường thử nghiệm, chưa đại diện cho tải đồng thời lớn. Có thể tiếp tục đánh giá chi phí bảo trì chỉ mục và hiệu năng dưới tải nhiều người dùng. Khi vận hành lâu dài, cần duy trì các mốc phân vùng và lịch làm mới dữ liệu tổng hợp, đồng thời hoàn thiện xác thực và phân quyền backend.
+\endgroup

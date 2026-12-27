@@ -4,6 +4,8 @@
 
 This folder contains 72 original files from 18 SSMS runs. Each row links to the four files from one run. The links display the original filenames. The repository filenames include the query ID and the type of evidence.
 
+Historical migration 008 is now `003_optimized_schema.sql` section 1. Captures retain their original labels and values.
+
 **Before** records the baseline before migration 008. **After** records the results with migration 008 in place. S4.1 and S4.3 also switched to the annual summary table. **After 2** covers the two S3 queries using daily revenue totals by branch.
 
 ## S3 · Revenue

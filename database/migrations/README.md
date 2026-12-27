@@ -1,263 +1,175 @@
-# Database migrations
+# Database installation
 
-Run migrations in numeric order. Files under `../seeds/` contain optional
-development data and are separate from schema migrations.
+The submission has three migrations. Run them in order in the intended database;
+none creates or selects a database. `001_create_schema.sql` is unchanged.
+The files in `../seeds/` are optional data, not migrations.
 
-| Order | Migration | Purpose |
+| Order | File | Contents |
 | --- | --- | --- |
-| 001 | `001_create_schema.sql` | Initial schema and constraints |
-| 002 | `002_add_images_and_ids.sql` | Catalog images, generated IDs and payment setup |
-| 003 | `003_members_plans.sql` | Member management and plan status |
-| 004 | `004_staff_pt.sql` | Staff assignments and PT appointments |
-| 005 | `005_branch_management.sql` | Branch management and service assignments |
-| 006 | `006_service_images.sql` | Default service images |
-| 007 | `007_service_descriptions.sql` | Service and amenity descriptions |
-| 008 | `008_billing_reports.sql` | Billing and reporting indexes |
-| 009 | `009_checkins.sql` | Gates, check-in/check-out and visit history |
-| 010 | `010_auto_branch_manager.sql` | Assign a manager to each new branch |
-| 011 | `011_backfill_branch_staff.sql` | Fill missing manager and sales assignments |
-| 012 | `012_future_member_plans.sql` | Report future member plans as not started |
-| 013 | `013_checkin_fixes.sql` | Spa ticket check-in and suspended-gate exit fixes |
-| 014 | `014_report_cross_branch_rules.sql` | Cross-branch gate and PT booking rules |
-| 015 | `015_staff_assignment_integrity.sql` | Package lookup index, assignment overlap and transfer safeguards |
+| 001 | [001_create_schema.sql](001_create_schema.sql) | Original 34-table schema, keys, checks and original filtered unique indexes |
+| 002 | [002_finalize_schema.sql](002_finalize_schema.sql) | Generated IDs/images, payment rules, final member/staff/branch/PT/gate workflows, integrity indexes, assignment trigger, required backfills, commissions |
+| 003 | [003_optimized_schema.sql](003_optimized_schema.sql) | Reporting/history and package indexes; monthly CHECKIN partitioning, read indexes, hourly summary, optimized read procedures/view |
 
-For a fresh database, run the scripts below in order. Replace the server and
-database names as needed. Optionally load the fictional sample data after 001,
-before generated-ID sequences are initialized.
+## Fresh installation
+
+Use SQL Server 2017 or newer and a login allowed to create/alter the required
+objects. Select the intended **empty** database in SSMS, keep UTF-8 encoding,
+and execute whole files in order. Stop on any error. The files contain `GO`
+batch separators; a driver must submit one batch at a time on the same connection.
+With `sqlcmd`, use `-b` to stop on an error:
 
 ```powershell
 sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/001_create_schema.sql
-# Optional: sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/seeds/001_simple_sample_data.sql
-sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/002_add_images_and_ids.sql
-sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/003_members_plans.sql
-sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/004_staff_pt.sql
-sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/005_branch_management.sql
-sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/006_service_images.sql
-sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/007_service_descriptions.sql
-sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/008_billing_reports.sql
-sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/009_checkins.sql
-sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/010_auto_branch_manager.sql
-sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/011_backfill_branch_staff.sql
-sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/012_future_member_plans.sql
-sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/013_checkin_fixes.sql
-sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/014_report_cross_branch_rules.sql
-sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/015_staff_assignment_integrity.sql
+# Optional fixed-ID sample: run BEFORE generated-ID sequences are initialized.
+# sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/seeds/001_simple_sample_data.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/002_finalize_schema.sql
+sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/003_optimized_schema.sql
 ```
 
-## 001: Initial schema
+All three are needed before running the current complete app: its check-in,
+occupancy and member-care APIs call the read procedures installed by 003.
+For isolated SQL baselines, 001 + 002 deliberately omit performance additions.
 
-`001_create_schema.sql` creates the 34 tables from the FitLife Hub logical
-model, with primary keys, foreign keys, candidate keys and row-level value
-checks. It also adds filtered unique indexes for one successful payment per
-invoice, one open check-in per member and one non-cancelled trainer appointment
-per time slot. It contains no seed data.
+Optional catalog seeds `../seeds/002_products.sql` and `003_service_plans.sql`
+run after schema setup and explicitly require database name `fitline_hub_test`.
+Seed 003 needs the standard services from seed 001 or equivalent existing data.
+Sample dates are fixed in 2026 and can become historical. An unseeded installation
+creates no services, tiers, branches, members or trainers: populate reference data
+before demonstrating the app. The app selects a real branch ID from the database.
 
-1. Create an empty test database, for example `FitLifeHubDB_Test`, in SSMS.
-2. Open `001_create_schema.sql` in SSMS and select the test database in the
-   query window's database dropdown. The script does not select a database.
-3. Execute the entire script. It runs as one transaction and rolls back on an
-   error. Check the Messages tab, then refresh the Tables folder.
-4. Test constraints with representative valid and invalid records. Once
-   reviewed, run the script once in the empty `FitLifeHubDB` database.
+## Functional schema: 002
 
-This is an initial migration, not a reset script: it does not drop existing
-objects or overwrite an existing schema. After it has been applied, put schema
-changes in new migration files rather than editing the applied migration.
+- Sequences/defaults preserve existing seed IDs and initialize after their maxima.
+  Catalog, stock receipt, member, branch, invoice, payment, loyalty, purchased-plan,
+  staff, PT appointment and check-in IDs are generated in the database.
+- Catalog image validation and original default images/descriptions are retained;
+  custom URLs/text are preserved. Missing branch/product stock pairs are backfilled.
+- Member CRUD enforces age and duplicate contact/ID rules. Final plan views show
+  future plans as `Chưa bắt đầu`, compute expiry/session status, and return local
+  check-in timestamps. Status refresh persists only expired/used-up states.
+- Branch creation assigns a dedicated manager and sales employee atomically.
+  Existing branches receive only missing roles; existing employees are not moved.
+  Generated contacts are placeholders and salary must be entered separately.
+- Integrity indexes `UX_WORK_ASSIGNMENT_active` and
+  `UX_PT_APPOINTMENT_member_slot` stay in 002. Original trainer-slot, open-visit
+  and successful-payment uniqueness stays in unchanged 001. These enforce
+  correctness and must remain enabled even on performance baselines.
+- Assignment overlap checks, transfer guards and assignment locks during booking
+  retain the final policy. Transfers into past months or affecting completed PT
+  sessions are rejected; HLV-to-HLV transfers may retain future bookings.
+- Final gate entry accepts any eligible member plan, independently of the
+  branch's offered services, and does not consume a spa ticket. Reception can
+  record an exit at a suspended gate; card scans at that gate remain rejected.
+- PT hosting requires a branch offering PT and an effective HLV assignment at
+  any branch. Booking validates allowance, future time and conflicts under locks.
+- `usp_GetPtCommissions` uses the assignment effective on the session date and
+  that month's VND/session rate. Missing/ambiguous assignments or rates raise
+  50002; an empty period returns no rows. Hosting and commission branches may differ.
 
-For a small fictional dataset, run `../seeds/001_simple_sample_data.sql` once
-after this migration, with the same empty test database selected in SSMS. The
-seed uses fixed 2026 dates, inserts rows inside a transaction, and is intended
-for disposable development databases, not existing project data. It includes
-five services and three tiers, the full allowed domains, and creates extra rows
-where needed for consistent plan purchases and branch/product stock pairs.
-It is not a performance or concurrency test dataset.
+The consolidation preserves these policies; it does not introduce a new booking,
+gate, payroll or salary rule. Direct non-overlapping historical assignment edits
+are not prohibited by the transfer procedure; restrict direct writes if needed.
 
-### Implementation choices and scope
+## Performance schema: 003
 
-- In migration 001, integer IDs are supplied by the application; they are not identity columns. Migration 002 adds generated defaults for the catalog modules listed below.
-  Plan codes and other codes use variable-length strings. Names and Vietnamese
-  status values use Unicode. Money uses `decimal(19,2)` and percentages use
-  `decimal(5,2)`; these types and lengths should be reviewed by the team.
-- The model does not specify phone, email, national ID or card-code formats;
-  this migration enforces their required/unique properties but not a format.
-- Rules involving other rows or tables are not fully enforced here, including
-  subtype exclusivity, plan-specific session limits, tier ordering, payment
-  and stock workflows, appointment eligibility and member conflicts, branch
-  capacity, assignments, derived totals and reconciliation. They need further
-  transactional database or application logic. In particular, the trainer
-  slot index does not enforce the separate member slot rule.
-- Data types and `NOT NULL` are chosen for operational fields where the logical
-  model is silent. Exit fields, pending invoice payment fields, assignment end
-  date, trainer average, term-plan remaining sessions, appointment completion
-  time and review comment allow NULL as appropriate.
+The file has three labelled sections. Normal app setup runs the **whole file**.
+For controlled benchmarks only, run the opening `SET` options/prerequisite guard
+and the relevant section on a separate copy to isolate its effect:
 
-## 002: Images and generated IDs
+1. Billing, invoice-member and loyalty-history indexes (former migration 008).
+2. `IX_MEMBER_PLAN_member_start` (performance part of former migration 015).
+   A same-named index with a different definition is rejected.
+3. CHECKIN optimization (former migration 017): `pf_CheckinMonth` /
+   `ps_CheckinMonth`, partitioned clustered index, nonclustered primary key,
+   open-branch/member-history indexes, `CHECKIN_HOURLY_STAT`, and read procedures.
+   `vw_AccessGateSummary` intentionally replaces the baseline view from 002 with
+   the existing FORCESEEK version; the performance change belongs with its index.
 
-Run `002_add_images_and_ids.sql` once after 001. It adds catalog image fields,
-database-generated defaults for catalog and receipt IDs, and zero-stock rows for
-missing branch/product pairs while preserving existing IDs and quantities.
+Partition boundaries cover June 2026 through December 2027 with RANGE RIGHT.
+Dates outside the boundaries remain valid in the end partitions; add future
+boundaries as maintenance when extending the dataset. Partitions use PRIMARY.
+CHECKIN's primary key remains unique globally on `checkin_id`.
 
-For a fresh local database, run 001, optionally load seed 001, then run 002:
+003 rebuilds CHECKIN, so run it without competing application writes and with
+adequate log/disk space. It keeps existing guards for already-installed indexes,
+partition objects and the summary table, and can be rerun after 002. It does not
+repair arbitrary schema drift. No benchmark-only revenue summaries or candidate
+S6 indexes have been promoted into the migration.
 
-```powershell
-sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/001_create_schema.sql
-sqlcmd -S localhost -E -C -I -b -d fitline_hub_test -f 65001 -i database/migrations/002_add_images_and_ids.sql
-```
-
-Do not rerun 001/002 on an existing database or load the fixed-ID seed after
-sequences are initialized. Later schema and procedure changes are listed below
-and should be applied in numeric order.
-## 003: Members and plans
-
-`003_members_plans.sql` covers module 02 (Members, Plans). Run it once after 002.
-
-- `MEMBER.member_id` gets a database-generated default (`MemberIdSequence`, starting after the existing seed IDs). `usp_CreateMember` also generates the card code (`CARD015`, ...) and sets the registration date to today.
-- Member create, update and delete run in stored procedures: `usp_CreateMember`, `usp_UpdateMember`, `usp_DeleteMember`. They trim input, check the 16-year age rule and duplicate phone/email/national ID, and throw 50001 (invalid data), 50002 (conflict) or 50004 (not found) with a Vietnamese message that the server returns unchanged. A member who already has plans, invoices, check-ins or yearly stats cannot be deleted.
-- `vw_MemberPlanStatus` computes each member plan's end date (last valid day: start date + duration months − 1 day; spa tickets have none) and effective status. `usp_RefreshMemberPlanStatus` writes `Hết hạn` / `Đã dùng hết` back to `MEMBER_PLAN`; the server calls it before listing a member's plans.
-- `vw_MemberSummary` returns one row per member with tier, plan summary, last check-in and a status (`Còn hiệu lực`, `Sắp hết hạn` within 14 days, `Hết hạn`, `Chưa có gói`).
-
-```powershell
-sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -i database/migrations/003_members_plans.sql
-```
-
-A restricted application user also needs `GRANT EXECUTE ON dbo.usp_CreateMember`, `usp_UpdateMember`, `usp_DeleteMember` and `usp_RefreshMemberPlanStatus`, plus `GRANT SELECT ON dbo.vw_MemberSummary` and `dbo.vw_MemberPlanStatus`.
-
-## 004: Staff and PT
-
-Apply `004_staff_pt.sql` after 003. It adds staff assignments and PT appointment
-workflows used by the staff and scheduling modules.
-
-## 005: Branch management
-
-Apply `005_branch_management.sql` after 004. It adds branch management
-procedures and service/amenity assignments. See
-[Branch management demo](../../docs/branch-management-demo.md) for verification.
-
-## 006: Default service images
-
-Run `006_service_images.sql` after 005 to fill missing service images with the
-provided UI assets. Existing nonempty URLs are preserved; the script can be
-rerun.
-
-## 007: Service and amenity descriptions
-
-Run `007_service_descriptions.sql` after 006. It fills the seeded Vietnamese
-descriptions while preserving text edited by users.
-
-## 008: Billing and reporting
-
-Apply `008_billing_reports.sql` after 007. It adds indexes for invoice, payment
-and member reporting queries.
-
-## 009: Gates and check-ins (main)
-
-Run `009_checkins.sql` after 008. It generates CHECKIN IDs, adds gate
-status/description, and defines `usp_CreateAccessGate`, `usp_GateCheckIn` and
-`usp_GateCheckOut`, plus views for visit history and occupancy. The main API is
-`/api/gates` and `/api/checkins`.
-
-```powershell
-sqlcmd -S localhost -E -C -I -b -d FitLifeHubDB_Test -f 65001 -i database/migrations/009_checkins.sql
-```
-
-Entry requires an active gate, an open branch within its hours, an eligible plan
-for a service at that branch, no other open visit for the member, and available
-capacity. Check-out closes the open visit at the same branch and is allowed after
-closing time or plan expiry. Reception can record a visit manually. A gate with
-visit history cannot be deleted.
-
-A restricted application user also needs `GRANT EXECUTE ON dbo.usp_CreateAccessGate`,
-`usp_GateCheckIn` and `usp_GateCheckOut`, `GRANT SELECT ON dbo.vw_CheckinHistory`,
-`dbo.vw_AccessGateSummary` and `dbo.vw_BranchOccupancy`, plus `GRANT UPDATE, DELETE
-ON dbo.ACCESS_GATE`.
-
-
-## 010: Assign a dedicated manager to each new branch
-
-Run `010_auto_branch_manager.sql` after 009. It updates `usp_SaveBranch` so each
-new branch receives a dedicated manager in the same transaction. Existing
-employees are never reassigned. Generated STAFF records use placeholder contact
-details; HR must enter real details and salary.
-
-## 011: Fill missing branch staff
-
-Apply `011_backfill_branch_staff.sql` after 010. It updates `usp_SaveBranch` so
-new branches also receive a sales employee, then fills only missing manager or
-sales assignments on existing branches. It is atomic and repeatable; existing
-employees and assignments are not moved or replaced.
-
-## 012: Future member plan status
-
-`012_future_member_plans.sql` updates plan-status reporting so future plans show
-`Chưa bắt đầu`. Apply it after 011, and reapply it if 003 is rerun.
-
-## 013: Check-in fixes
-
-Run `013_checkin_fixes.sql` after 012. It marks a spa ticket as used when it
-opens a gate, allows reception to record an exit at a suspended gate, and returns
-`last_check_in` in local time. It can be rerun; rerun 013 after 012 if 012 is
-reapplied.
-
-## 014: Cross-branch gate and PT booking
-
-Apply `014_report_cross_branch_rules.sql` after 013. Gate entry accepts any
-eligible member plan regardless of the services offered at the branch and does
-not consume a spa ticket. PT booking requires an effective trainer assignment
-at any branch and PT service at the hosting branch. The application still needs
-a separate spa usage operation to record and consume a spa visit.
-
-Reapply 014 and then 015 after rerunning 004; reapply 014 and then 015 after
-rerunning 013. These older migrations replace procedure definitions. On a
-disposable test database, verify cross-branch entry, a spa-only member whose
-ticket remains unused, a trainer assigned to a different branch, rejection at
-a branch without PT, and rejection when the trainer has no effective assignment.
-
-## 015: Assignment integrity and transfers
-
-Apply `015_staff_assignment_integrity.sql` after 014. Its trigger rejects
-overlapping assignment intervals for affected staff, including multi-row writes.
-It also creates `IX_MEMBER_PLAN_member_start` for package lookups, or accepts
-an existing same-named index only if its definition matches.
-The transfer procedure rejects dates in past months and transfers that would
-change the assignment of an already completed PT appointment. A trainer may
-transfer while keeping future bookings; changing away from HLV requires those
-bookings to be resolved. Booking locks the effective assignment until its
-transaction completes. Direct changes to historical non-overlapping rows are
-not prevented by the transfer procedure; restrict direct writes if the complete
-no-retroactive-edit policy is required. Salary-history writes are unchanged.
-
-The trigger does not repair or scan existing data at installation. Review and
-resolve existing overlapping intervals before applying it:
+The installation refreshes completed-day hourly summaries. Schedule
+`EXEC dbo.usp_RefreshCheckinHourlyStat` after midnight; no scheduler is installed.
+After loading/editing historical check-ins, on the intended database run:
 
 ```sql
-SELECT a.staff_id, a.start_date AS first_start, a.end_date AS first_end,
-       b.start_date AS second_start, b.end_date AS second_end
-FROM dbo.WORK_ASSIGNMENT a
-JOIN dbo.WORK_ASSIGNMENT b ON b.staff_id = a.staff_id
- AND b.start_date > a.start_date
- AND (a.end_date IS NULL OR b.start_date <= a.end_date);
+TRUNCATE TABLE dbo.CHECKIN_HOURLY_STAT;
+EXEC dbo.usp_RefreshCheckinHourlyStat;
 ```
 
-Rerunning 004 replaces the transfer and booking procedures; rerunning 014
-replaces booking. Reapply 015 afterwards. Apply only to the intended database.
+Do not benchmark the live app's startup against an unoptimized baseline: some
+app read procedures exist only after 003.
 
-## 016: PT commission calculation
+## Existing databases and historical evidence
 
-Apply `016_pt_commission_calculation.sql` after 015 before using the updated
-commission API or TV2 S5 script. It creates the shared `usp_GetPtCommissions`
-procedure, with inclusive date bounds and an optional assignment-branch filter.
-Completed sessions use `appt_date` for the month/rate and the HLV assignment
-effective on that date for branch attribution. Hosting branch remains unchanged
-on appointments. Missing/ambiguous assignments and missing rates raise 50002
-(HTTP 409 in the API); periods without completed sessions return an empty list.
-Rates are VND per completed session; zero is allowed. No new index is added.
+This is a **fresh-install consolidation**, not an upgrade/reset script. Never
+replay 001 or 002 against a database that already ran the former incremental
+chain. An existing database that applied former 001–017 already has these
+objects and needs no action merely because the files were renamed. For a
+partially migrated database, identify its installed objects and use the original
+missing migrations from version control, or build a separate fresh database.
+Do not mix the old chain with the consolidated files.
 
-## 017: Check-in optimization
+| Former migration(s) | Submission location |
+| --- | --- |
+| 002–007, 009–014 | 002 final functional definitions and retained data transformations |
+| 015 assignment trigger, transfer and booking procedures | 002 |
+| 016 PT commission calculation | 002 |
+| 008 reporting indexes | 003 section 1 |
+| 015 package lookup index | 003 section 2 |
+| 017 CHECKIN optimization | 003 section 3 |
 
-Apply `017_checkin_optimization.sql` after 014 (015 and 016 are not required). It
-partitions `CHECKIN` by month, adds three indexes and the hourly summary table
-`CHECKIN_HOURLY_STAT`, and creates the read procedures used by the check-in,
-report and member-care pages. Apply it before running the updated app.
-It rebuilds `CHECKIN`, so install it while nobody is using the app.
-Run `EXEC dbo.usp_RefreshCheckinHourlyStat` once after midnight. After loading
-or editing check-ins of past days, truncate `CHECKIN_HOURLY_STAT` and run it again.
+Superseded procedure/view bodies and the intermediate 010/011 branch-save
+versions are omitted. The final manager/sales backfill from 011 is retained.
+Original benchmark captures retain their historical migration numbers and dates;
+their links and runnable prerequisites point to the new locations. New baseline
+captures must be labelled separately because 002 includes later functional fixes.
+
+## Permissions and verification
+
+Install with a schema-owner/deployment account. The runtime account needs table
+permissions used by the repositories, SELECT on the member/check-in/gate views,
+EXECUTE on the corresponding CRUD, booking, check-in, commission and optimized
+read procedures, and sequence permissions for inserts using generated defaults.
+It does not need CREATE DATABASE or migration privileges to run the app.
+
+For the existing SQL login `fitlife_dev`, an administrator can run
+[grant_fitlife_dev.sql](../security/grant_fitlife_dev.sql) in the selected app
+database. Set its `@ExpectedDatabase` first. It creates/repairs the database user
+and grants CONNECT plus dbo data, procedure and sequence access. It does not
+grant db_owner or deployment permissions and does not change the login password.
+
+Before submission, validate fresh seeded and unseeded installations in disposable
+databases. Compare columns, defaults, checks, FKs, integrity/performance indexes,
+module definitions/settings, sequences, partitions and seeded rows against the
+old chain; run the TV2 S5 and TV3 staff correctness scripts and relevant API tests.
+Never use the existing app database as a migration test target.
+
+### Consolidation verification — 27 December 2026
+
+The original 001–017 chain and the new 001–003 sequence were installed in
+separate disposable SQL Server databases with the same optional sample seed
+loaded immediately after 001. Comparison passed for all columns, defaults,
+checks, foreign keys, index columns/options/data spaces, module bodies and SET
+settings, sequence values, partition boundaries, and every row in every table.
+The comparison included 32 modules, 14 sequences and 19 partition boundaries.
+
+Rerunning 003 preserved the same schema and data. A third database confirmed
+that all three scripts also install without optional seed data. Smoke calls to
+`usp_GetCheckins`, `usp_GetInactiveMembers` and `usp_GetOccupancyByHour` succeeded;
+all five TV2 S5 correctness cases passed. The PT availability/commission API and
+branch validator suites passed (26 tests). These checks do not replace the
+separate two-session booking evidence or large-dataset performance captures.
+
+All disposable databases were removed after verification. The existing app
+database was not migrated. 001 was also compared byte-for-byte with its original;
+its SHA-256 remains
+`b398b0053ee5175bbfb2ef01a3d700e83e703a4ff3965639195da4cadec5c419`.

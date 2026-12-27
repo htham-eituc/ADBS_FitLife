@@ -39,9 +39,9 @@ No S5 optimization is planned; any S9 index needs evidence from its actual plan.
 - `scripts/02-measure.sql`: S5 correctness results only; historical filename
   retained. Set database, branch and date range. Leave actual plans OFF.
   Slot/member parameters and performance instrumentation have been removed.
-  Requires migration 016 and uses the same calculation as the commission API.
+  Requires migration 002_finalize_schema.sql and uses the same calculation as the commission API.
 - `scripts/06-s5-correctness-tests.sql`: rollback-only S5 fixture tests; set the
-  database name and run after migration 016. Capture detailed Results and PASS
+  database name and run after migration 002_finalize_schema.sql. Capture detailed Results and PASS
   summary. See `evidence/s2_s5.md` for current S2/S5 logic and verification limits.
 - `scripts/03-s6-history.sql`: isolated, read-only S6 measurement.
 - `scripts/05-s9-performance.sql`: isolated, read-only S9 measurement; set
@@ -75,7 +75,8 @@ The candidate starts with `member_plan_id` to access history through a member's
 plans. It includes cancelled appointments and covers the appointment fields
 returned by S6. Existing filtered slot indexes exclude cancelled appointments,
 so they are not complete history access paths. The member lookup index on
-MEMBER_PLAN already exists in migration 015; do not duplicate it.
+MEMBER_PLAN is in 003_optimized_schema.sql section 2; do not duplicate it on an
+optimized database. A 001 + 002 baseline intentionally does not include it.
 
 After reviewing the baseline, set the database and `@Action='create'` in
 `04-s6-index-experiment.sql` and execute it only if the experiment is warranted.
@@ -145,7 +146,7 @@ TRAINER_REVIEW's existing primary key. No S9 index has been applied yet.
   different members competing for one trainer, then one member competing across
   trainers. Capture both outcomes and final committed rows. Earlier SELECT
   probes do not establish concurrency safety. Keep constraints enabled.
-- S5 in `02-measure.sql` calls `usp_GetPtCommissions` from migration 016 and attributes completed sessions to the HLV assignment
+- S5 in `02-measure.sql` calls `usp_GetPtCommissions` from migration 002_finalize_schema.sql and attributes completed sessions to the HLV assignment
   effective on the session date, using inclusive boundaries. It rejects missing
   or ambiguous assignments/rates. Reconcile a transferred trainer's sessions
   before/on/after the boundary. Monthly rate is a VND amount per completed
@@ -154,7 +155,7 @@ TRAINER_REVIEW's existing primary key. No S9 index has been applied yet.
   completed counts and review averages. Unreviewed sessions count as completed;
   AVG ignores missing ratings. The NULL-elimination warning is expected.
 
-Migrations 014–015 permit cross-branch hosting. S5 assignment attribution and
+002_finalize_schema.sql permits cross-branch hosting. S5 assignment attribution and
 S9 host attribution can therefore differ legitimately. Results from the report
 queries alone are not yet a completed boundary/reconciliation test suite.
 

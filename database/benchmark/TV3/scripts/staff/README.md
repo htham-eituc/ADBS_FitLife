@@ -6,7 +6,7 @@ Ctrl+M and select your benchmark database. Use `staff-tests.sql` for the
 transfer and booking correctness cases below.
 
 Run `staff-tests.sql` in SSMS against a **disposable test database** with
-migrations 001–015 applied. Select that database in the toolbar first; the script
+001_create_schema.sql and 002_finalize_schema.sql applied. Select that database in the toolbar first; the script
 does not select one. Use UTF-8, enable **Include Actual Execution Plan**
 (Ctrl+M), then execute the entire file (F5).
 

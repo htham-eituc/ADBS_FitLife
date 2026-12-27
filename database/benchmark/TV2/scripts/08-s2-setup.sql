@@ -1,5 +1,5 @@
 /* Run first in an SSMS window and KEEP THAT CONNECTION OPEN until verification.
-   Disposable benchmark only. Requires migrations through 015.
+   Disposable benchmark only. Requires 001 and 002_finalize_schema.sql.
    Global temporary tables share parameters/results across the two test sessions.
    This setup does not create appointments or change application data. */
 SET NOCOUNT ON;

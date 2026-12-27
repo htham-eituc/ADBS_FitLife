@@ -1,24 +1,15 @@
 % !TeX root = ../main.tex
 \section{Cài đặt ứng dụng minh họa}
 \begingroup\small\sloppy
+\newcommand{\appshot}[2]{\begin{figure}[H]\centering\includegraphics[width=.92\linewidth,height=.55\textheight,keepaspectratio]{Assets/Chapter12/#1}\caption{#2}\end{figure}}
 \subsection{Công nghệ và kiến trúc ứng dụng}
-Ứng dụng gồm giao diện React/TypeScript trong \texttt{client}, API Node.js với
-Express trong \texttt{server} và SQL Server qua thư viện \texttt{mssql}.
-Các route gọi repository, câu SQL hoặc stored procedure tương ứng; giao diện sử dụng API
-để hiển thị dữ liệu. Một số tệp dữ liệu mẫu vẫn tồn tại trong client; mỗi hình
-minh họa phải xác nhận đang dùng luồng dữ liệu thực.
-
-
-\par Giao diện dùng Vite, React Router và các API client; Express xử lý route/validation, các module gọi service/repository hoặc thủ tục. SQL được truyền tham số qua connection pool; ảnh lưu trên filesystem, DB lưu image\_url. Chuyển vai trò ở giao diện hiện là cơ chế demo, chưa thể xem là xác thực/phân quyền backend hoàn chỉnh.
+Ứng dụng gồm giao diện React/TypeScript, API Node.js với Express và cơ sở dữ liệu SQL Server. Giao diện gửi yêu cầu qua API; máy chủ kiểm tra dữ liệu và truy xuất cơ sở dữ liệu qua thư viện \texttt{mssql}. Các hình trong chương minh họa chức năng trên dữ liệu mẫu. Chuyển vai trò ở giao diện phục vụ trình diễn, chưa phải cơ chế xác thực và phân quyền backend hoàn chỉnh.
 \subsection{Quản lý chi nhánh và danh mục}
-\draftpending{Bổ sung hình giao diện và kết quả thao tác.}
-Các trang quản lý chi nhánh, dịch vụ, tiện ích, gói và sản phẩm đã có trong
-\texttt{pages/manager/catalog}; API tương ứng nằm trong các route quản lý
-chi nhánh và danh mục. Minh họa nên gồm xem danh sách, sửa thông tin và kết quả
-lưu xuống cơ sở dữ liệu.
-
-
-\par Luồng minh họa: chọn/tạo chi nhánh, nhập giờ hoạt động và dịch vụ/tiện ích, lưu rồi tải lại chi tiết; quản lý sản phẩm/gói có giá, trạng thái và ảnh. Kết quả cần kiểm tra là dữ liệu được giữ sau tải lại và lỗi nhập sai được hiển thị. PUT gửi đầy đủ dữ liệu; các danh sách liên kết được thay thế theo yêu cầu.
+Trang quản lý danh mục cho phép xem các chi nhánh, dịch vụ và gói tập. Danh sách chi nhánh hiển thị giờ mở cửa và trạng thái hoạt động; danh mục dịch vụ cho biết các chi nhánh cung cấp từng dịch vụ.
+\appshot{branch.png}{Danh sách chi nhánh và trạng thái hoạt động.}
+\appshot{services.png}{Danh mục dịch vụ và các chi nhánh cung cấp.}
+Danh sách gói dịch vụ hiển thị loại gói, giá và trạng thái bán, hỗ trợ quản lý danh mục.
+\appshot{plan.png}{Danh mục gói dịch vụ, giá bán và trạng thái.}
 \subsection{Quản lý hội viên}
 Lễ tân đăng ký, sửa và tìm hội viên tại trang Hội viên. Khi bấm ``Tạo hồ sơ và
 cấp thẻ'', ứng dụng gọi \texttt{usp\_CreateMember}. Stored procedure kiểm tra hội viên đủ
@@ -52,24 +43,14 @@ gói Gym 3 tháng, hồ sơ hiện gói này cùng ngày hết hạn 26/3/2027.
 \end{minipage}\par\medskip
 
 
-\par Luồng minh họa: tạo hồ sơ, kiểm tra thông tin liên hệ/mã thẻ, sửa thông tin rồi xem gói và hạn hiệu lực. Các thủ tục kiểm tra trùng định danh và tuổi. Cần dùng một mã hội viên nhất quán để đối chiếu hồ sơ, gói và lịch sử trong ảnh minh họa.
 \subsection{Bán hàng và thanh toán}
-\draftpending{Bổ sung hình hóa đơn, thanh toán và đối soát dữ liệu.}
-\texttt{PointOfSale} hỗ trợ chọn mặt hàng và xử lý hóa đơn. API bán hàng thực
-hiện kiểm tra giá, thanh toán và cập nhật tồn/gói, điểm và chi tiêu. Minh họa
-cần có một lần thành công và kết quả kiểm tra giá hoặc thanh toán thất bại.
-
-
-\par Luồng minh họa: chọn hội viên và mặt hàng, lập hóa đơn chờ, xác nhận giá/phương thức rồi thanh toán. Khi giá thay đổi, trả lại thông tin để xác nhận; khi thất bại, ghi lần thử mà chưa cộng điểm/cấp gói. Khi thành công, trạng thái hóa đơn, tồn/gói và điểm phải được đối chiếu cùng mã hóa đơn.
+Ứng dụng cho phép chọn hội viên và mặt hàng để lập hóa đơn. Khi thanh toán, hệ thống kiểm tra lại giá và điều kiện bán, sau đó cập nhật hóa đơn cùng các dữ liệu liên quan. Hình dưới minh họa chi tiết một đơn hàng, gồm người nhận, các mặt hàng và tổng tiền.
+\appshot{order-details.jpg}{Chi tiết đơn hàng và các mặt hàng đã chọn.}
 \subsection{Quản lý tồn kho}
-\draftpending{Bổ sung hình giao diện tồn kho và phiếu nhập.}
-Trang tồn kho và phiếu nhập thuộc \texttt{pages/sales}. Danh sách tồn theo
-chi nhánh dùng truy vấn S8; khi nhập hàng, API ghi phiếu/dòng phiếu và cộng tồn
-trong cùng một transaction. Bằng chứng SQL nhóm xác nhận truy vấn tồn chi nhánh 71 trả
-500 dòng; cần bổ sung hình giao diện để hoàn tất phần minh họa.
-
-
-\par Người dùng chọn chi nhánh để xem số lượng; phiếu nhập gồm nhân viên, ngày và các dòng sản phẩm/số lượng/giá nhập. Sau lưu, tải lại phiếu và tồn để đối chiếu phần tăng; kết quả truy vấn nhóm không thay cho bằng chứng thực hiện thao tác nhập trên giao diện.
+Nhân viên chọn chi nhánh để xem số lượng tồn của từng sản phẩm. Danh sách thể hiện tên, số lượng và trạng thái hàng tại chi nhánh.
+\appshot{inventory.png}{Danh sách tồn kho theo chi nhánh.}
+Giao diện lập phiếu nhập cho phép chọn chi nhánh, nhân viên, sản phẩm, số lượng và đơn giá. Khi ghi nhận phiếu, các dòng nhập và số lượng tồn được cập nhật trong cùng giao dịch.
+\appshot{stock-receipt.png}{Giao diện lập phiếu nhập hàng.}
 \subsection{Check-in và check-out}
 Cửa gửi mã thẻ đến \texttt{usp\_GateCheckIn}. Stored procedure kiểm tra lần lượt cửa, giờ
 mở cửa, gói tập, lượt chưa ra và sức chứa, đủ điều kiện mới ghi vào
@@ -102,29 +83,19 @@ thì lễ tân bấm ``Ghi giờ ra''.
 \end{minipage}\par\medskip
 
 
-\par Luồng minh họa: chọn cửa/chi nhánh, nhập hoặc quét mã thẻ, xem thông báo vào và lượt đang mở, sau đó ghi ra. Cần đối chiếu cùng checkin\_id và thời gian vào/ra; thử lại khi đang có lượt mở phải trả thông báo từ chối phù hợp.
 \subsection{Quản lý lịch hẹn PT}
-\draftpending{UI/API đã đồng bộ lựa chọn HLV liên chi nhánh; bổ sung hình và kết quả đặt lịch thực tế.}
-Các trang lịch PT gọi API tìm khung giờ, đặt, hủy, hoàn thành và đánh giá.
-Truy vấn tìm HLV theo phân công hiệu lực tại ngày hẹn trên mọi chi nhánh; giờ và dịch vụ PT được xét theo chi nhánh tổ chức. Bộ chọn loại slot đã có lịch của HLV hoặc hội viên; gói đã giữ hết số buổi còn lại không được đưa vào lựa chọn. Thủ tục DB kiểm tra lại các điều kiện khi tạo lịch.
-
-
-\par Người dùng chọn gói, ngày, HLV và giờ; API tìm lựa chọn trước khi gọi thủ tục tạo lịch. Các thao tác hủy/hoàn thành/đánh giá cập nhật danh sách tương ứng. Bộ kiểm thử nhóm hỗ trợ điều kiện phân công và chi nhánh có PT; kiểm thử tranh cùng slot và kiểm tra bao phủ check-in vẫn là phạm vi cần xác nhận.
+Ứng dụng hỗ trợ tìm khung giờ, đặt và quản lý lịch PT. Huấn luyện viên có thể xem các buổi dạy trong lịch theo tháng như hình dưới. Điều kiện về gói, phân công và lịch trùng được kiểm tra khi đặt lịch; tình huống hai phiên cùng đặt một khung giờ được minh họa tại Mục 11.4.
+\appshot{pt-calendar.jpg}{Lịch dạy của huấn luyện viên theo tháng.}
 \subsection{Quản lý nhân sự, lương và hoa hồng}
-\draftpending{Hoa hồng theo 016 đã chốt; hoàn thiện lương cơ bản, bổ sung hình giao diện và bằng chứng kiểm thử.}
-Trang nhân sự gọi API hồ sơ, lịch sử và điều chuyển. Trang bảng lương hiện gọi
-API hoa hồng theo tháng, dùng \texttt{usp\_GetPtCommissions} của 016 để nhóm theo phân công hiệu lực và tháng ngày dạy. Màn hình quản lý/HLV cho chọn kỳ và HLV, hiển thị từng chi nhánh trả hoa hồng và tổng cộng. Chưa trình bày đây là tổng lương theo quy tắc báo cáo khi chưa có
-phép tính lương cơ bản theo ngày và quy thuộc chi phí phù hợp.
-
-
-\par Luồng minh họa: xem lịch sử nhân viên, điều chuyển với ngày hợp lệ rồi tra trước/ngày chuyển/sau chuyển; chọn HLV và tháng để xem từng chi nhánh trả hoa hồng. Mức tháng là số tiền mỗi buổi áp dụng chung; thiếu phân công hoặc đơn giá phải trả lỗi thay vì tổng một phần. Tổng này chưa bao gồm phép tính lương cơ bản theo ngày.
+Trang nhân sự hiển thị hồ sơ, chức vụ, chi nhánh công tác và mức lương cơ bản. Ứng dụng hỗ trợ xem lịch sử và điều chuyển nhân viên.
+\appshot{staff.png}{Danh sách nhân sự và phân công hiện tại.}
+Màn hình hoa hồng cho phép chọn tháng và huấn luyện viên, hiển thị số buổi và hoa hồng theo chi nhánh công tác có phân công hiệu lực vào ngày dạy. Ví dụ hiển thị và kết quả kiểm thử được trình bày tại Mục 11.3. Phần hoa hồng này chưa bao gồm lương cơ bản tính theo ngày.
 \subsection{Báo cáo và thống kê}
-\draftpending{Đã có hình occupancy nhóm; các báo cáo khác còn cần hình và đối soát số liệu.}
-Các trang báo cáo chi nhánh/công ty dùng API tài chính và vận hành cho doanh
-thu, mặt hàng, occupancy, tồn kho, hiệu suất HLV và hạng hội viên. Cần ghi rõ
-tham số kỳ/chi nhánh và đối chiếu kết quả với các truy vấn Chương 8.
-
-\par Người dùng chọn chi nhánh, kỳ và độ hạt thời gian để xem báo cáo. Doanh thu hóa đơn là sau giảm giá; xếp hạng mặt hàng dùng doanh thu gộp. Occupancy hiển thị số lượt vào theo giờ và số người ở đầu giờ; hiệu suất HLV đếm buổi hoàn thành, điểm trung bình chỉ tính đánh giá tồn tại. API tài chính hiện tính doanh thu từ hóa đơn và dòng hóa đơn; bảng tổng hợp doanh thu nhóm chỉ thuộc thử nghiệm, chưa được dùng làm nguồn API.
+Ứng dụng cung cấp báo cáo tồn kho, hiệu suất huấn luyện viên, phân bố hạng, doanh thu và tình hình ra vào. Người dùng chọn bộ lọc tương ứng để xem dữ liệu theo chi nhánh hoặc kỳ báo cáo.
+\appshot{report-inventory.png}{Báo cáo tồn kho theo chi nhánh.}
+\appshot{report-trainers.png}{Báo cáo hiệu suất huấn luyện viên.}
+\appshot{report-tiers.png}{Báo cáo phân bố hạng hội viên.}
+Doanh thu hóa đơn được tính sau giảm giá; doanh thu trong bảng xếp hạng mặt hàng là doanh thu gộp. Báo cáo hiệu suất đếm buổi PT hoàn thành và tính điểm trung bình từ các đánh giá hiện có.
 
 \par Với báo cáo occupancy, nhóm đã ghi lại giao diện sau khi chọn ngày 16/11/2026 trên dữ liệu benchmark. Chẳng hạn, ảnh hiển thị chi nhánh benchmark 1 có 243 lượt vào ở khung 17 giờ, phù hợp với mô tả ảnh của nhóm trong Mục~\ref{sec:tvone-s3}. Đây là đối chiếu một giá trị hiển thị; so sánh các tập kết quả SQL được trình bày riêng tại Chương 11.
 \begin{figure}[H]
@@ -152,7 +123,6 @@ S7.1--S7.3 & Gói dịch vụ, sản phẩm bán chạy và doanh thu gói & S�
 \captionof{figure}{Thông tin điểm tích lũy và hạng hội viên.}
 \end{minipage}\par
 
-\clearpage
 \medskip\noindent\begin{minipage}{\linewidth}
 \centering
 \includegraphics[width=\linewidth,height=11cm,keepaspectratio]{Assets/UngDung/TV4-S3.1.png}
@@ -164,7 +134,6 @@ S7.1--S7.3 & Gói dịch vụ, sản phẩm bán chạy và doanh thu gói & S�
 \captionof{figure}{So sánh doanh thu giữa các chi nhánh.}
 \end{minipage}\par
 
-\clearpage
 \medskip\noindent\begin{minipage}{\linewidth}
 \centering
 \includegraphics[width=\linewidth,height=11.4cm,keepaspectratio]{Assets/UngDung/TV4-S7.2.png}

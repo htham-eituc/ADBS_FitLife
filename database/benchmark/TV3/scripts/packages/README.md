@@ -3,8 +3,9 @@
 ## Before you start
 
 Use a **separate disposable benchmark database**, not your working database.
-It should contain the shared benchmark dataset and migrations 001–014; migration
-015 is not needed for these queries. The benchmark's target is 120,000
+It should contain the shared benchmark dataset and migrations 001_create_schema.sql
+and 002_finalize_schema.sql. Do not apply 003 section 2 before capturing the
+package-lookup baseline; keep other optimization sections identical between runs. The benchmark's target is 120,000
 `MEMBER_PLAN` rows. See `database/benchmark/README.md` for dataset setup; do
 not run its optional delete script on the working database.
 
@@ -61,5 +62,5 @@ from an index seek. No production migration is
 created by this test. If the index is not worth keeping, remove it **only from
 the disposable benchmark database** with `04-remove-test-index.sql` after filling
 in its database name and confirmation phrase. If you want to keep it, record
-the evidence for the final combined migration 015 rather than applying it to the
+the evidence for 003_optimized_schema.sql section 2 rather than applying it to the
 working database now.

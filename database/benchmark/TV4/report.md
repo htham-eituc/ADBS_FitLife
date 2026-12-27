@@ -1,5 +1,11 @@
 # TV4 · Revenue, loyalty and sales query performance
 
+> Submission mapping: historical migration numbers below refer to the original
+> measured runs. Functional changes now live in `002_finalize_schema.sql`;
+> former 008 indexes are in `003_optimized_schema.sql` section 1, former
+> 015 package index in section 2, and former 017 CHECKIN optimization in
+> section 3. Captured results have not been rerun or relabelled.
+
 ## SQL benchmark results
 
 All eight queries returned the same rows and values as the baseline. Total elapsed time fell from 2,110 ms to 1,020 ms across the eight recorded runs. S3 covers revenue only.
@@ -38,7 +44,7 @@ The [evidence index](evidence/README.md) links to all 18 runs. Each includes a r
 
 ## Scope and method
 
-- `FitLife_Benchmark_TV4` contained 90,000 invoices. We ran the baseline queries before applying [migration 008](../../migrations/008_billing_reports.sql), then created its three indexes. S4.1 and S4.3 also switched to the calendar-year summary table. Those two tests cover reads only. Payment timing and concurrent transactions require separate tests.
+- `FitLife_Benchmark_TV4` contained 90,000 invoices. We ran the baseline queries before applying [migration 008](../../migrations/003_optimized_schema.sql), then created its three indexes. S4.1 and S4.3 also switched to the calendar-year summary table. Those two tests cover reads only. Payment timing and concurrent transactions require separate tests.
 - S3.1 and S7 cover 1 June through 30 November 2026. The quarterly and annual totals in S3.1 include only the months within that range. S3.2 covers November. S3 deducts each invoice discount once. S7 uses gross revenue before discounts. S7.1 and S7.2 cover branch 25.
 - Each arrow shows the change from before to after. Percentage reduction = (before − after) / before × 100%. SQL Server reports CPU time in milliseconds, so a displayed value of 0 ms can include a small amount of CPU work.
 - We saved one Messages capture per query and configuration. We summed logical reads across all tables in each `.rpt` file, including `Worktable` and `Workfile`, and tracked physical reads separately. Timings in the `.sqlplan` files differed from Messages. We used the plans to identify operators, indexes and warnings. Each value represents a single run.
