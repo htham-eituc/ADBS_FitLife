@@ -41,6 +41,7 @@ import BranchReports from "./pages/manager/BranchReports";
 import SystemReports from "./pages/director/SystemReports";
 import TierSettings from "./pages/director/TierSettings";
 import GateKiosk from "./pages/gate/GateKiosk";
+import BranchBootstrap from "./components/shared/BranchBootstrap";
 
 const PAGES: Record<PageId, ComponentType> = {
   schedule: Schedule,
@@ -133,6 +134,7 @@ function LegacyMemberRedirect({ to }: { to: string }) {
 
 export default function App() {
   return (
+    <BranchBootstrap>
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/admin/staff" element={<LegacyMemberRedirect to={getPagePath('director', 'staff')} />} />
@@ -165,5 +167,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </BranchBootstrap>
   );
 }
