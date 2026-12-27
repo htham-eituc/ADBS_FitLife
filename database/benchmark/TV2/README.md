@@ -15,6 +15,8 @@ No S5 optimization is planned; any S9 index needs evidence from its actual plan.
 
 ## SQL files
 
+- `scripts/08-s2-setup.sql` through `scripts/11-s2-verify.sql`: two-session
+  trainer-slot concurrency evidence for 8.3 — S2. Follow the steps below.
 - `scripts/07-seed-s5-december-demo.sql`: commits a small demo for EXISTING staff
   ID 1 (`@TrainerId`, must already be an HLV) for December 2026: five completed
   sessions at their current branch, real transfer on Dec 15,
@@ -103,6 +105,42 @@ TRAINER_REVIEW's existing primary key. No S9 index has been applied yet.
 
 ## Step 3 — correctness tests
 
+- For the trainer-slot test (8.3 — S2):
+  1. In a disposable populated benchmark database, set `@ExpectedDatabase` in
+     `08-s2-setup.sql`, execute it, and **keep this connection open**. Setup
+     discovers two different members with eligible PT plans for tomorrow and
+     one free trainer/date/hour at an open PT branch. Save the parameters and
+     BEFORE count (zero). If suitable data is missing, setup stops without
+     changing application data. Do not run competing app activity during capture.
+  2. Open **two additional SSMS query windows with different connections** and
+     select that same database in both. Disable actual execution plans; timings
+     and plans are not required for this correctness test.
+  3. Execute all of `09-s2-session-a.sql` in window A. When its Messages tab
+     says **A HOLDING**, immediately execute all of `10-s2-session-b.sql` in
+     window B, within the 20-second hold. A has called the real booking
+     procedure inside an outer transaction; its locks stay held until the
+     outer commit. B calls the same procedure for the identical trainer/day/hour
+     using the other member's plan. B should block, then reject the conflict.
+  4. Capture A's Results and HOLDING message, and B's Results (including its
+     error number/message). A should show `COMMITTED`; B should show `REJECTED`
+     (normally error 50002). Error 1205 (deadlock), 1222 (timeout), invalid data,
+     or other errors remain visible as `UNEXPECTED ERROR`, not a passing test.
+     Each script rolls back any remaining transaction after a failure.
+  5. Once both finish, run `11-s2-verify.sql` in the original setup window.
+     Save all grids: parameter manifest, two outcomes with distinct SPIDs and
+     overlapping attempt times, final committed appointment row, and `PASS`
+     with `final_active_bookings = 1`. A late B fails the overlap check; repeat
+     with a fresh setup instead of treating a sequential run as concurrency.
+     Suggested captures: `evidence/S2-session-a.txt`, `S2-session-b.txt`, and
+     `S2-final-committed.txt` (screenshots may accompany these).
+  6. The winning appointment **stays committed** for inspection. These scripts
+     do not alter constraints, seed members, or delete/cancel bookings. After
+     saving evidence, close all three connections to release the global
+     temporary tables before another run. Each rerun discovers a free slot;
+     another valid plan/slot is needed if previous tests exhaust allowances.
+     This is the trainer-conflict case only; the cross-trainer member-conflict
+     case below remains separate. No execution evidence is supplied by merely
+     adding these scripts.
 - S2 needs a separate two-session procedure test using valid future slots:
   different members competing for one trainer, then one member competing across
   trainers. Capture both outcomes and final committed rows. Earlier SELECT
