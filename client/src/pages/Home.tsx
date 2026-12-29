@@ -253,7 +253,7 @@ export default function Home() {
                     <Link
                       key={product.id}
                       to={memberPath("orders")}
-                      className="group flex min-w-0 flex-col items-start"
+                      className="flex min-w-0 flex-col items-start"
                     >
                       <div className="mb-3 aspect-square w-full overflow-hidden rounded-[13px] bg-[#F0EEED] lg:rounded-[20px]">
                         {product.image ? <img
@@ -262,7 +262,7 @@ export default function Home() {
                           width={295}
                           height={298}
                           loading="lazy"
-                          className="size-full object-contain transition-transform duration-500 group-hover:scale-110"
+                          className="size-full object-cover object-center"
                         /> : <div className="flex size-full items-center justify-center text-sm text-black/50">Chưa có ảnh</div>}
                       </div>
                       <h3 className="text-base font-bold xl:text-xl">

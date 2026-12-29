@@ -25,7 +25,7 @@ export function ImageUploadField({label,id,file,previewUrl,disabled=false,onChoo
  return <section className="space-y-3 rounded-xl border border-black/10 p-4">
   <p className="text-sm font-medium text-gray-900">{label}</p>
   {preview?<div className="flex flex-wrap items-center gap-4">
-   <div className="flex h-24 w-40 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-black/10 bg-white p-1"><img key={preview} src={preview} alt={`Xem trước ${label.toLocaleLowerCase('vi')}`} className="size-full rounded-lg object-cover"/></div>
+   <div className="flex h-24 w-40 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-black/10 bg-white p-1"><img key={preview} src={preview} alt={`Xem trước ${label.toLocaleLowerCase('vi')}`} className="size-full rounded-lg object-contain"/></div>
    <div className="min-w-0 flex-1 space-y-2">
     <p className="break-all text-sm font-medium text-gray-900">{filename}</p>
     <p className="text-sm text-gray-500">{size} · {extension}</p>

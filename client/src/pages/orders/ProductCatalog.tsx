@@ -60,7 +60,7 @@ function CatalogImage({ product, className }: { product: CatalogProduct; classNa
   const image = product.image === undefined ? productVisuals[product.id]?.image : product.image;
   const Icon = product.type === "Gói dịch vụ" ? DumbbellsIcon : BoxIcon;
   return image ? (
-    <img src={image} alt={product.name} width={320} height={320} loading="lazy" className={cn(className, "object-cover object-center")} />
+    <img src={image} alt={product.name} width={320} height={320} loading="lazy" className={cn("object-center", className)} />
   ) : (
     <div className={`${className} flex flex-col items-center justify-center gap-3 bg-gray-100 p-3 text-black`}>
       <Icon aria-hidden="true" className="size-8" />
@@ -221,11 +221,11 @@ export default function ProductCatalog({
               >
                 <Button
                   variant="ghost"
-                  className="group h-auto w-full overflow-hidden rounded-[13px] bg-[#F0EEED] p-0 hover:bg-[#F0EEED] lg:rounded-[20px]"
+                  className="h-auto w-full overflow-hidden rounded-[13px] bg-[#F0EEED] p-0 hover:bg-[#F0EEED] lg:rounded-[20px]"
                   aria-label={`Xem chi tiết ${product.name}`}
                   onClick={() => selectProduct(product)}
                 >
-                  <CatalogImage product={product} className="aspect-square w-full transition-transform duration-500 group-hover:scale-110" />
+                  <CatalogImage product={product} className="aspect-square w-full object-cover" />
                 </Button>
                 <CardHeader className="px-0 pt-3 pb-2">
                   <CardTitle className="line-clamp-2 text-base font-bold xl:text-xl">
@@ -313,7 +313,7 @@ export default function ProductCatalog({
           {selected && (
             <>
               <DialogHeader className="flex-row items-center gap-4 pr-8">
-                <CatalogImage product={selected} className="size-24 shrink-0 rounded-lg border border-gray-200 sm:size-28" />
+                <CatalogImage product={selected} className="size-24 shrink-0 rounded-lg border border-gray-200 object-contain sm:size-28" />
                 <div className="min-w-0 space-y-2">
                   <DialogTitle className="text-base">{selected.name}</DialogTitle>
                   <CardTitle className="mb-0 text-2xl font-bold text-brand-600">
