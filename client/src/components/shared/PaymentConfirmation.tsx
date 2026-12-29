@@ -23,6 +23,8 @@ export default function PaymentConfirmation({ initial,onClose }: { initial:Invoi
         setInvoice(response.invoice);setPriceChanged(response.outcome==='price_changed');
         if(response.outcome==='price_changed') {
           setMessage('Giá đã thay đổi. Kiểm tra tổng tiền mới và xác nhận lại.');
+        } else if(response.outcome==='failed') {
+          setError('Thanh toán chưa thành công. Kiểm tra số tiền đã nhận và thử lại.');
         } else {
           toast.add({ title: 'Thanh toán', description: response.outcome==='already_paid'
             ? 'Hóa đơn này đã được thanh toán trước đó.'

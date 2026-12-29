@@ -31,15 +31,16 @@ async function getMembers(phone = null) {
   return result.recordset;
 }
 
-async function getInvoices({ branchId = null, memberPhone = null, invoiceId = null, from = null, to = null, status = null } = {}) {
+async function getInvoices({ branchId = null, memberPhone = null, invoiceId = null, from = null, to = null, status = null, limit = null } = {}) {
   const pool = await poolPromise;
   const result = await pool.request()
     .input('branch', sql.Int, branchId)
     .input('phone', sql.VarChar(20), memberPhone)
     .input('id', sql.Int, invoiceId)
+    .input('limit', sql.Int, limit ?? 2147483647)
     .input('from', sql.Date, from).input('to', sql.Date, to).input('status', sql.NVarChar(20), status)
     .query(`
-      SELECT
+      SELECT TOP (@limit)
         i.invoice_id, i.member_id, i.branch_id, i.staff_id, i.applied_tier_id,
         i.status, i.payment_method, i.discount,
         m.full_name AS member_name, m.phone, m.email,
@@ -62,9 +63,10 @@ async function getInvoices({ branchId = null, memberPhone = null, invoiceId = nu
         AND (@id IS NULL OR i.invoice_id = @id)
         AND (@from IS NULL OR i.created_at >= @from)
         AND (@to IS NULL OR i.created_at < DATEADD(day,1,@to))
-        AND (@status IS NULL OR i.status = @status);
+        AND (@status IS NULL OR i.status = @status)
+      ORDER BY i.created_at DESC, i.invoice_id DESC;
 
-      SELECT * FROM #invoices ORDER BY invoice_id DESC;
+      SELECT * FROM #invoices ORDER BY created_at DESC, invoice_id DESC;
 
       SELECT l.*, p.product_id, pl.plan_code, COALESCE(p.name, sp.name) AS name
       FROM dbo.INVOICE_LINE l

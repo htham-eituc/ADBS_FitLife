@@ -86,40 +86,52 @@ async function createReceiptInTransaction(databaseTransaction, receipt) {
   return receiptId;
 }
 
-async function getReceipts(branchId = null, receiptId = null) {
+async function getReceipts(branchId = null, receiptId = null, pagination = null) {
   const pool = await poolPromise;
   const result = await pool.request()
     .input('branch', sql.Int, branchId)
     .input('receipt', sql.Int, receiptId)
+    .input('offset', sql.Int, pagination ? (pagination.page - 1) * pagination.pageSize : 0)
+    .input('pageSize', sql.Int, pagination?.pageSize ?? 100)
     .query(`
-      SELECT TOP (100)
+      SELECT
         h.receipt_id, h.branch_id, b.name AS branch_name,
         h.staff_id, s.full_name AS staff_name,
         CONVERT(VARCHAR(19), h.received_at, 126) AS received_at
+      INTO #receipts
       FROM dbo.STOCK_RECEIPT h
       JOIN dbo.BRANCH b ON b.branch_id = h.branch_id
       JOIN dbo.STAFF s ON s.staff_id = h.staff_id
       WHERE (@branch IS NULL OR h.branch_id = @branch)
         AND (@receipt IS NULL OR h.receipt_id = @receipt)
-      ORDER BY h.receipt_id DESC;
+      ORDER BY h.received_at DESC, h.receipt_id DESC
+      OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY;
+
+      SELECT * FROM #receipts ORDER BY received_at DESC, receipt_id DESC;
 
       SELECT
         l.receipt_id, l.line_no, l.product_id, p.name AS product_name,
         l.quantity, l.import_price
       FROM dbo.STOCK_RECEIPT_LINE l
       JOIN dbo.PRODUCT p ON p.product_id = l.product_id
-      JOIN dbo.STOCK_RECEIPT h ON h.receipt_id = l.receipt_id
+      JOIN #receipts h ON h.receipt_id = l.receipt_id
       WHERE (@branch IS NULL OR h.branch_id = @branch)
         AND (@receipt IS NULL OR h.receipt_id = @receipt)
       ORDER BY l.line_no;
+
+      SELECT COUNT(*) AS total FROM dbo.STOCK_RECEIPT
+      WHERE (@branch IS NULL OR branch_id = @branch)
+        AND (@receipt IS NULL OR receipt_id = @receipt);
+      DROP TABLE #receipts;
     `);
 
   const receipts = result.recordsets[0];
   const lines = result.recordsets[1];
-  return receipts.map((receipt) => ({
+  const items = receipts.map((receipt) => ({
     ...receipt,
     lines: lines.filter((line) => line.receipt_id === receipt.receipt_id),
   }));
+  return pagination ? { items, total: result.recordsets[2][0].total, ...pagination } : items;
 }
 
 async function createReceipt(receipt) {
@@ -130,10 +142,13 @@ async function createReceipt(receipt) {
   return receipts.find((item) => item.receipt_id === receiptId);
 }
 
-async function getInventory(branchId) {
+async function getInventory(branchId, pagination = null, search = '') {
   const pool = await poolPromise;
   const result = await pool.request()
     .input('branch', sql.Int, branchId)
+    .input('offset', sql.Int, pagination ? (pagination.page - 1) * pagination.pageSize : 0)
+    .input('pageSize', sql.Int, pagination?.pageSize ?? 2147483647)
+    .input('search', sql.NVarChar(200), search.toLocaleLowerCase('vi'))
     .query(`
       IF NOT EXISTS (SELECT 1 FROM dbo.BRANCH WHERE branch_id = @branch)
         THROW 50004, N'Không tìm thấy chi nhánh.', 1;
@@ -146,10 +161,17 @@ async function getInventory(branchId) {
       FROM dbo.STOCK s
       JOIN dbo.PRODUCT p ON p.product_id = s.product_id
       WHERE s.branch_id = @branch
-      ORDER BY p.product_id DESC;
+        AND CHARINDEX(@search, LOWER(p.name + N' ' + p.category)) > 0
+      ORDER BY p.product_id DESC
+      OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY;
+
+      SELECT COUNT(*) AS total FROM dbo.STOCK s
+      JOIN dbo.PRODUCT p ON p.product_id = s.product_id
+      WHERE s.branch_id = @branch
+        AND CHARINDEX(@search, LOWER(p.name + N' ' + p.category)) > 0;
     `);
 
-  return result.recordset;
+  return pagination ? { items: result.recordset, total: result.recordsets[1][0].total, ...pagination } : result.recordset;
 }
 
 async function adjustStock(branchId, productId, adjustment) {

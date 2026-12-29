@@ -45,17 +45,17 @@ async function getOptions() {
   }
 }
 
-async function getInventory(branchId) {
+async function getInventory(branchId, pagination, search) {
   try {
-    return await inventoryRepository.getInventory(branchId);
+    return await inventoryRepository.getInventory(branchId, pagination, search);
   } catch (error) {
     throw inventoryError(error);
   }
 }
 
-async function getReceipts(branchId) {
+async function getReceipts(branchId, pagination) {
   try {
-    return await inventoryRepository.getReceipts(branchId);
+    return await inventoryRepository.getReceipts(branchId, null, pagination);
   } catch (error) {
     throw inventoryError(error);
   }

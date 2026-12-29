@@ -31,7 +31,7 @@ export default function PointOfSale() {
   const branch=useActiveBranch();
   const options=useResource<Options>('/catalog/options');
   const members=useResource<InvoiceMember[]>('/invoice-members');
-  const invoices=useResource<Invoice[]>('/invoices?branch_id='+branch);
+  const invoices=useResource<Invoice[]>('/invoices?branch_id='+branch+'&limit=10');
   const products=useProducts(branch);
   const plans=useResource<Plan[]>('/service-plans'),services=useResource<Service[]>('/services');
   const [memberId,setMemberId]=useState(0);

@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router';
 import type { Receipt, Options } from '@/api/catalog';
 import type { Product } from '@/api/products';
 import { useResource } from '@/hooks/use-resource';
+import { usePaginatedResource } from '@/hooks/use-paginated-resource';
+import CardFooter from '@/components/shared/data-table/card-footer';
 import { useActiveBranch, selectBranch } from '@/data/active-branch';
 import { money } from '@/data/member';
 import { BranchSelect, ResourceState } from '@/components/shared/CatalogForm';
@@ -23,7 +25,7 @@ export default function StockReceipts() {
   const [params, setParams] = useSearchParams();
   const options = useResource<Options>('/catalog/options');
   const products = useResource<Product[]>('/products');
-  const receipts = useResource<Receipt[]>('/stock-receipts?branch_id=' + branch);
+  const receipts = usePaginatedResource<Receipt>('/stock-receipts?branch_id=' + branch);
   const [editorOpen, setEditorOpen] = useState(false);
   const [viewingReceipt, setViewingReceipt] = useState<Receipt | null>(null);
 
@@ -63,7 +65,7 @@ export default function StockReceipts() {
 
       <SectionCard title="Phiếu nhập đã xác nhận">
         <InfoTable headers={['Mã phiếu', 'Chi nhánh', 'Ngày nhập', 'Người lập', 'Số dòng', 'Giá trị', 'Thao tác']}>
-          {(receipts.data ?? []).map(receipt => (
+          {(receipts.data?.items ?? []).map(receipt => (
             <tr key={receipt.receipt_id} data-receipt-id={receipt.receipt_id}>
               <InfoCell>{receipt.receipt_id}</InfoCell>
               <InfoCell>{receipt.branch_name}</InfoCell>
@@ -77,6 +79,7 @@ export default function StockReceipts() {
             </tr>
           ))}
         </InfoTable>
+        {receipts.data && <CardFooter currentPage={receipts.page} totalPages={receipts.totalPages} onPageChange={receipts.setPage} />}
       </SectionCard>
 
       {(editorOpen || presetProductId > 0) && options.data && products.data && (

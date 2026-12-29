@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { catalogApi, type InventoryRow, type Options } from '@/api/catalog';
 import { useResource } from '@/hooks/use-resource';
+import { usePaginatedResource } from '@/hooks/use-paginated-resource';
+import CardFooter from '@/components/shared/data-table/card-footer';
 import { useActiveBranch, selectBranch } from '@/data/active-branch';
 import { BranchSelect, CatalogForm, CatalogField, ResourceState } from '@/components/shared/CatalogForm';
 import { PageHeading, InfoTable, InfoCell } from '@/components/shared/MemberPage';
@@ -58,12 +60,10 @@ export default function Inventory() {
   const branch = useActiveBranch();
   const navigate = useNavigate();
   const options = useResource<Options>('/catalog/options');
-  const resource = useResource<InventoryRow[]>('/inventory?branch_id=' + branch);
   const [query, setQuery] = useState('');
+  const resource = usePaginatedResource<InventoryRow>('/inventory?branch_id=' + branch + '&search=' + encodeURIComponent(query));
   const [editor, setEditor] = useState<InventoryRow | null>(null);
-  const rows = (resource.data ?? []).filter(product =>
-    (product.name + ' ' + product.category).toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi'))
-  );
+  const rows = resource.data?.items ?? [];
 
   return (
     <div className="space-y-6">
@@ -89,6 +89,7 @@ export default function Inventory() {
             </tr>
           ))}
         </InfoTable>
+        {resource.data && <CardFooter currentPage={resource.page} totalPages={resource.totalPages} onPageChange={resource.setPage} />}
       </SectionCard>
       {editor && <AdjustmentEditor item={editor} onClose={() => setEditor(null)} />}
     </div>

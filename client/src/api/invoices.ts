@@ -70,7 +70,8 @@ async function confirmPayment(invoice: Invoice, method: PaymentMethod, cashRecei
     method: 'POST',
     body: JSON.stringify({
       method,
-      cash_received: cashReceived,
+      // The confirmation form records receipt of the full displayed total.
+      cash_received: method === 'Tiền mặt' ? (cashReceived ?? invoice.total) : undefined,
       simulated_result: simulatedResult,
       expected_total: invoice.total,
       expected_prices: invoice.lines.map(line => ({ line_no: line.line_no, unit_price: line.unit_price })),

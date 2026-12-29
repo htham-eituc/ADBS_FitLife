@@ -22,6 +22,10 @@ function validateInvoiceFilters(query) {
   try { dates = require('./reportValidator').filters(query); }
   catch (error) { return { error: error.message }; }
   const filters = {};
+  if (query.limit !== undefined) {
+    try { filters.limit = require('./listPagination').positiveInteger(query.limit, null, 100); }
+    catch (error) { return { error: error.message }; }
+  }
   if (dates.from) filters.from = dates.from;
   if (dates.to) filters.to = dates.to;
   if (query.status !== undefined) {
