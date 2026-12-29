@@ -88,7 +88,7 @@ Thời gian là trung vị của 21 lần chạy, riêng S3 và S10 trước t�
 
 Bước chậm là đếm số người đang ở trong để biết chi nhánh còn chỗ không. Trước đây bước này quét cả bảng (11.165 trang), giờ chỉ còn 3 trang. Đề yêu cầu check-in dưới 50 ms, cả lượt quét hiện mất khoảng 1,1 ms.
 
-Các chi nhánh cũng không còn phải chờ nhau. Trước tối ưu, chi nhánh 2 đang ghi dở một lượt thì chi nhánh 1 phải chờ, vì bước đếm đọc qua dòng đang bị khóa. Sau tối ưu, chi nhánh 1 xong trong 3 ms.
+Các chi nhánh cũng ít phải chờ nhau hơn. Khi chi nhánh 2 đang ghi dở một lượt, cho 100 hội viên quét ở chi nhánh 1 thì trước tối ưu cả 100 lượt đều phải chờ, vì bước đếm đọc qua dòng đang bị khóa. Sau tối ưu còn 18 hoặc 82 lượt phải chờ, tùy mã hội viên mà chi nhánh 2 đang quét. Phần chờ còn lại là do bước kiểm tra hội viên có lượt đang mở, bước này khóa theo khoảng mã hội viên để một người không vào được hai nơi. Chạy lại bằng `two-branches-a.sql` và `two-branches-members.sql` trong `scripts/checkin`.
 
 ![S1 trước tối ưu, Messages](evidence/checkin/screenshots/TV1-S1-before-messages.png)
 
