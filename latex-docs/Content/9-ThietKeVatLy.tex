@@ -1,9 +1,44 @@
 % !TeX root = ../main.tex
-\section{Thiết kế cơ sở dữ liệu mức vật lý}
+\section{Thiết kế và cài đặt cơ sở dữ liệu}
+\label{sec:physical-implementation}
 \begingroup\small\sloppy
+\let\dbunderscore\_
+\renewcommand{\_}{\dbunderscore\allowbreak}
+Chương này kết hợp lựa chọn thiết kế vật lý với đối tượng cài đặt tương ứng. Với mỗi nhóm giải pháp, phần trình bày đi từ nhu cầu truy xuất, lý do chọn cấu trúc đến chỉ mục, bảng, view hoặc thủ tục hiện có. Kết quả đo và kiểm chứng được tập hợp tại Chương~\ref{sec:experiments}.
 
-%----------------------------------------------------------------
-\subsection{Thiết kế chỉ mục}
+\subsection{Bộ cài đặt cơ sở dữ liệu}
+\label{sec:impl-schema}
+Bộ cài mới gồm ba tập lệnh sau, chạy toàn bộ theo thứ tự trên cơ sở dữ liệu rỗng đã chọn. Các tập lệnh không tự tạo hoặc chọn cơ sở dữ liệu; dữ liệu mẫu được nạp riêng.
+\begin{longtable}{@{}P{0.38\linewidth}P{0.54\linewidth}@{}}
+\toprule
+\textbf{Tập lệnh} & \textbf{Nội dung} \\
+\midrule\endhead
+\texttt{001\_create\_schema.sql} & Lược đồ gốc gồm 34 bảng, khóa, CHECK và các chỉ mục duy nhất ban đầu. \\
+\texttt{002\_finalize\_schema.sql} & Cài đặt nghiệp vụ cuối cùng: sinh mã, hội viên, nhân sự, chi nhánh, lịch PT, cổng, hoa hồng và ràng buộc toàn vẹn. \\
+\texttt{003\_optimized\_schema.sql} & Chỉ mục báo cáo và lịch sử, chỉ mục tra gói, phân vùng CHECKIN, tổng hợp theo giờ và các đối tượng đọc tối ưu. \\
+\bottomrule\end{longtable}
+Ứng dụng đầy đủ cần cả ba tập lệnh vì có API gọi thủ tục đọc được tạo ở bước tối ưu. Bộ cài này không phải quy trình nâng cấp để chạy lại trên cơ sở dữ liệu đã cài đặt. Bảng tổng hợp doanh thu thử nghiệm không thuộc bộ cài ứng dụng.
+
+\subsection{Quy ước mã và tên nghiệp vụ}
+\label{sec:scenario-map}
+S là kịch bản nghiệp vụ; T là truy vấn gốc trong Chương 8. Mã có dấu chấm, như S3.1, chỉ một phép đo con trong kịch bản, không phải mã truy vấn mới. QT trỏ đến quy trình ở Chương 2, RB trỏ đến ràng buộc ở Chương 7; hai loại mã này chỉ cần dùng khi đối chiếu đặc tả.
+\begin{tabularx}{\linewidth}{@{}lYl@{}}
+\toprule
+\textbf{Kịch bản} & \textbf{Tên nghiệp vụ} & \textbf{Truy vấn gốc}\\
+\midrule
+S1 & Quét thẻ vào cửa & T03/T04\\
+S2 & Tìm và đặt lịch PT & T05/T06\\
+S3 & Lấp đầy theo giờ và doanh thu & T07/T08\\
+S4 & Thanh toán, điểm và hạng & T09/T10\\
+S5 & Nhân sự, điều chuyển, lương và hoa hồng & T01/T18/T19\\
+S6 & Lịch sử check-in và lịch PT & T11/T12\\
+S7 & Gói và sản phẩm bán chạy & T13/T14\\
+S8 & Tồn kho chi nhánh & T02\\
+S9 & Hiệu suất huấn luyện viên & T15\\
+S10 & Gói sắp hết hạn và hội viên vắng lâu & T16/T17\\
+\bottomrule\end{tabularx}
+
+\subsection{Thiết kế và cài đặt chỉ mục}
 
 \subsubsection{Tổng quan}
 \begin{longtable}{P{0.3\linewidth}P{0.16\linewidth}P{0.42\linewidth}}
@@ -22,7 +57,7 @@
 \subsubsection{Lượt check-in}
 \label{sec:tvone-index}
 
-\paragraph{Hiện trạng} Bốn kịch bản S1, S3, S6 và S10 đều đọc bảng \texttt{CHECKIN}. Theo ước lượng tại QT06, bảng tăng tối đa 360.000 dòng mỗi tháng. Thiết kế ban đầu chỉ có khóa chính \texttt{checkin\_id} và chỉ mục \texttt{UX\_CHECKIN\_open\_member}, dùng để ngăn một hội viên có hai lượt đang mở. Do bảng được ghi liên tục trong giờ cao điểm, nhóm giới hạn thay đổi ở ba chỉ mục
+\paragraph{Hiện trạng} Bốn kịch bản S1, S3, S6 và S10 đều đọc bảng \texttt{CHECKIN}. Theo ước lượng của quy trình check-in, bảng tăng tối đa 360.000 dòng mỗi tháng. Thiết kế ban đầu chỉ có khóa chính \texttt{checkin\_id} và chỉ mục \texttt{UX\_CHECKIN\_open\_member}, dùng để ngăn một hội viên có hai lượt đang mở. Do bảng được ghi liên tục trong giờ cao điểm, nhóm giới hạn thay đổi ở ba chỉ mục
 
 \paragraph{Lựa chọn}\mbox{}\par\medskip
 \noindent
@@ -50,19 +85,6 @@ CREATE INDEX IX_CHECKIN_member_time
 ON dbo.CHECKIN(member_id, check_in_time DESC);
 \end{lstlisting}
 \end{minipage}
-
-\paragraph{Đánh đổi} Chi phí ghi và dung lượng đều tăng:
-
-\medskip\noindent
-\begin{tabularx}{\linewidth}{@{}Yrr@{}}
-\toprule
-\textbf{Chỉ tiêu} & \textbf{Trước} & \textbf{Sau}\\
-\midrule
-Nhật ký ghi cho mỗi lượt vào & 440 byte & 820 byte\\
-Thời gian xử lý một lượt quét ra & 0,18 ms & 0,26 ms\\
-Dung lượng \texttt{CHECKIN} cùng chỉ mục & 86 MB & 179 MB\\
-\bottomrule
-\end{tabularx}\par\medskip
 
 \subsubsection{Hóa đơn và giao dịch điểm}
 \label{sec:tvfour-index}
@@ -94,15 +116,16 @@ ON dbo.POINT_TRANSACTION(invoice_id, created_at) INCLUDE(points);
 \end{lstlisting}
 \end{minipage}
 
-\paragraph{Kết quả và hạn chế}
-\begin{itemize}
-  \item \textbf{S4.2:} hai chỉ mục tra cứu lịch sử giảm Logical Reads từ 1.153 xuống 7
-  \item \textbf{S3.1:} do 95\% hóa đơn thỏa điều kiện lọc, chỉ mục chưa cải thiện thời gian thực thi. Nhóm thử thêm bảng tổng hợp doanh thu theo ngày (Mục~\ref{sec:tvfour-daily})
-  \item \textbf{S7:} \texttt{branch\_id} đứng sau \texttt{paid\_at} nên truy vấn có thể phải lọc thêm theo chi nhánh. Để tính đúng số lượng và doanh thu từng mặt hàng, các dòng được nối theo cả \texttt{invoice\_id} và \texttt{line\_no}
-\end{itemize}
-
+\noindent\begin{minipage}{\linewidth}
 \subsubsection{Gói hội viên}
-Thiết kế hiện hành thêm chỉ mục \texttt{IX\_MEMBER\_PLAN\_member\_start} với khóa \texttt{(member\_id, start\_date)}, INCLUDE mã gói, trạng thái và số lượt còn lại, phục vụ tra gói trong S1 và S10. Phép đo S1 cho thấy reads trên \texttt{MEMBER\_PLAN} giảm từ 386 xuống 3 (Hình~\ref{fig:tv3-s1-before}--\ref{fig:tv3-s1-after}). Đổi lại, chi phí ghi và lưu trữ tăng
+Thiết kế hiện hành thêm chỉ mục \texttt{IX\_MEMBER\_PLAN\_member\_start} với khóa \texttt{(member\_id, start\_date)}, INCLUDE mã gói, trạng thái và số lượt còn lại, phục vụ tra gói trong S1 và S10.
+
+\begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{background},columns=fullflexible,keepspaces=true]
+CREATE INDEX IX_MEMBER_PLAN_member_start
+ON dbo.MEMBER_PLAN(member_id, start_date)
+INCLUDE(plan_code, status, remaining_sessions);
+\end{lstlisting}
+\end{minipage}
 
 \subsubsection{Các trường hợp giữ chỉ mục hiện có}
 \begin{itemize}
@@ -112,24 +135,46 @@ Thiết kế hiện hành thêm chỉ mục \texttt{IX\_MEMBER\_PLAN\_member\_st
   \item \textbf{Lịch sử PT (S6) và hiệu suất HLV (S9):} không bổ sung chỉ mục, do đó không phát sinh thêm chi phí ghi và dung lượng cho hai truy vấn này
 \end{itemize}
 
-Các quyết định trên chỉ áp dụng cho quy mô và điều kiện đã đo. Ảnh execution plan và giới hạn của phép đo được trình bày tại Chương~11
+Kết quả thực nghiệm và execution plan được trình bày tại Chương~\ref{sec:experiments}.
 
 %----------------------------------------------------------------
-\subsection{Thiết kế phân vùng dữ liệu}
 
-\paragraph{Cách phân vùng} Bảng \texttt{CHECKIN} được phân vùng theo tháng dựa trên \texttt{check\_in\_time}, với các mốc từ 01/06/2026 đến 01/12/2027. Kiểu RANGE RIGHT đưa giá trị trùng mốc vào phân vùng bên phải. Dữ liệu trước mốc đầu và từ mốc cuối trở đi nằm ở hai phân vùng biên. Để tiếp tục vận hành sau năm 2027, cần bổ sung các mốc tháng mới
+\subsubsection{Chỉ mục bảo vệ tính toàn vẹn}
+Các chỉ mục truy xuất ở trên phục vụ tốc độ đọc. Các chỉ mục duy nhất có điều kiện dưới đây bổ sung cơ chế bảo vệ tại DB, gồm thanh toán thành công, lượt đang mở, lịch PT và phân công đang mở:
+\begin{longtable}{@{}P{0.38\linewidth}P{0.54\linewidth}@{}}
+\toprule
+\textbf{Chỉ mục} & \textbf{Khóa/phạm vi} \\
+\midrule\endhead
+\texttt{UX\_PAYMENT\_TXN\_success} & \texttt{PAYMENT\_TXN} \texttt{(invoice\_id)}: duy nhất khi Thành công \\
+\texttt{UX\_CHECKIN\_open\_member} & \texttt{CHECKIN} \texttt{(member\_id)}: duy nhất khi chưa ra \\
+\texttt{UX\_PT\_APPOINTMENT\_trainer\_slot} & \texttt{PT\_APPOINTMENT} \texttt{(trainer\_id, appt\_date, start\_time)}: lịch khác Hủy \\
+\texttt{UX\_WORK\_ASSIGNMENT\_active} & \texttt{WORK\_ASSIGNMENT} \texttt{(staff\_id)}: end\_date IS NULL \\
+\texttt{UX\_PT\_APPOINTMENT\_member\_slot} & \texttt{PT\_APPOINTMENT} \texttt{(member\_plan\_id, appt\_date, start\_time)}: theo gói, khác Hủy \\
+\bottomrule\end{longtable}
 
-\paragraph{Quan hệ với chỉ mục} Chỉ mục cụm \texttt{IX\_CHECKIN\_branch\_time} đặt trên sơ đồ phân vùng; trong mỗi phân vùng, dữ liệu được sắp theo chi nhánh, thời điểm vào và mã lượt. Các chỉ mục không phân vùng vẫn bảo đảm tra cứu và tính duy nhất trên toàn bảng
+\subsection{Thiết kế và cài đặt phân vùng}
 
-\paragraph{Lợi ích và giới hạn}
-\begin{itemize}
-  \item Điều kiện lọc trực tiếp theo khoảng thời gian có thể giới hạn số phân vùng phải đọc
-  \item Phân vùng hỗ trợ bảo trì theo tháng, nhưng không bảo đảm mọi báo cáo chỉ đọc một phân vùng. Ví dụ, truy vấn người có mặt qua đêm vẫn có thể cần dữ liệu của các tháng trước
-  \item Khả năng xóa nhanh một phân vùng bị hạn chế bởi các chỉ mục không cùng phân vùng
-\end{itemize}
+\paragraph{Cách phân vùng} Bảng \texttt{CHECKIN} được phân vùng theo tháng dựa trên \texttt{check\_in\_time}, với các mốc từ 01/06/2026 đến 01/12/2027. Kiểu RANGE RIGHT đưa giá trị trùng mốc vào phân vùng bên phải. Dữ liệu trước mốc đầu và từ mốc cuối trở đi nằm ở hai phân vùng biên.
 
-%----------------------------------------------------------------
-\subsection{Thiết kế dữ liệu tổng hợp và phi chuẩn hóa}
+\paragraph{Cài đặt và quan hệ với chỉ mục.} Hàm \texttt{pf\_CheckinMonth} nhận \texttt{DATETIME2(0)}; sơ đồ \texttt{ps\_CheckinMonth} dùng 19 mốc để tạo 20 phân vùng trên PRIMARY. Chỉ mục cụm \texttt{IX\_CHECKIN\_branch\_time} đặt trên sơ đồ theo \texttt{check\_in\_time}, sắp dữ liệu trong mỗi phân vùng theo chi nhánh, thời điểm vào và mã lượt. Khóa chính không cụm cùng hai chỉ mục phụ theo lượt mở/hội viên đặt trên PRIMARY, hỗ trợ tra cứu và bảo đảm tính duy nhất trên toàn bảng.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{background},columns=fullflexible,keepspaces=true]
+CREATE PARTITION FUNCTION pf_CheckinMonth (DATETIME2(0))
+AS RANGE RIGHT FOR VALUES (
+    '2026-06-01', '2026-07-01', '2026-08-01', '2026-09-01',
+    '2026-10-01', '2026-11-01', '2026-12-01', '2027-01-01',
+    '2027-02-01', '2027-03-01', '2027-04-01', '2027-05-01',
+    '2027-06-01', '2027-07-01', '2027-08-01', '2027-09-01',
+    '2027-10-01', '2027-11-01', '2027-12-01'
+);
+GO
+CREATE PARTITION SCHEME ps_CheckinMonth
+AS PARTITION pf_CheckinMonth ALL TO ([PRIMARY]);
+\end{lstlisting}
+\end{minipage}
+
+\subsection{Dữ liệu tổng hợp, phi chuẩn hóa và view}
 
 \subsubsection{Tổng quan}
 \begin{longtable}{P{0.34\linewidth}P{0.1\linewidth}P{0.22\linewidth}P{0.22\linewidth}}
@@ -160,14 +205,7 @@ Bảng \texttt{CHECKIN\_HOURLY\_STAT} lưu sẵn số liệu lấp đầy của 
 \bottomrule
 \end{tabularx}\par\medskip
 
-\paragraph{Làm mới và đọc} Thủ tục \texttt{usp\_RefreshCheckinHourlyStat} được thiết kế để chạy mỗi đêm và tính thêm các ngày đã qua; phép thử ghi nhận khoảng 0,06 giây. Ứng dụng chưa có tác vụ hẹn giờ nên cần cấu hình riêng. Khi xem báo cáo, \texttt{usp\_GetOccupancy\allowbreak ByHour} đọc bảng tổng hợp cho ngày đã tổng hợp và tính trực tiếp từ \texttt{CHECKIN} cho ngày chưa có
-
-\paragraph{Giới hạn} Cơ chế trên chỉ đúng khi dữ liệu tổng hợp liên tục và đầy đủ; khi đó, ngày chưa được làm mới sẽ được tính bù ở lần chạy tiếp theo. Tuy nhiên:
-\begin{itemize}
-  \item Thủ tục làm mới chỉ xử lý các ngày sau mốc lớn nhất đã lưu, nên không tự phát hiện khoảng trống cũ
-  \item Thủ tục đọc chỉ kiểm tra sự tồn tại của mốc đầu ngày, không xác minh đủ mọi chi nhánh và giờ. Một dòng tồn tại không chứng minh dữ liệu đã đầy đủ
-  \item Khi sửa hoặc nạp thêm lượt cũ, hoặc nghi ngờ thiếu dữ liệu, cần kiểm tra và làm mới lại theo hướng dẫn của nhóm
-\end{itemize}
+\paragraph{Làm mới và đọc} Thủ tục \texttt{usp\_RefreshCheckinHourlyStat} được thiết kế để chạy mỗi đêm và tính thêm các ngày đã qua. Ứng dụng chưa có tác vụ hẹn giờ nên cần cấu hình riêng. Khi xem báo cáo, \texttt{usp\_GetOccupancy\allowbreak ByHour} đọc bảng tổng hợp cho ngày đã tổng hợp và tính trực tiếp từ \texttt{CHECKIN} cho ngày chưa có
 
 \subsubsection{Doanh thu theo ngày}
 \label{sec:tvfour-daily}
@@ -187,16 +225,6 @@ Bảng \texttt{BRANCH\_DAILY\_REVENUE} được tạo trong cơ sở dữ liệu
 
 \paragraph{Cách tính} Tiền các dòng hàng được cộng lại, sau đó trừ giảm giá một lần trên mỗi hóa đơn
 
-\paragraph{Kết quả} Với 85.500 hóa đơn đã thanh toán, bảng tổng hợp có 2.016 dòng. Thời gian thực thi S3.1 giảm từ 294 ms xuống 160 ms (giảm 45,58\%)
-
-\paragraph{Giới hạn}
-\begin{itemize}
-  \item Khi hóa đơn thay đổi, phải cập nhật lại bảng trước khi lập báo cáo
-  \item Phép đo chỉ tính chi phí đọc, chưa bao gồm chi phí làm mới
-  \item Đây là phương án thử nghiệm, ứng dụng chưa đọc từ bảng này
-  \item Bảng không lưu mã hàng nên S7 vẫn đọc chi tiết hóa đơn
-\end{itemize}
-
 \subsubsection{Chi tiêu và điểm theo năm}
 Bảng \texttt{MEMBER\_YEAR\_STAT} có sẵn trong thiết kế hiện hành, phục vụ tra hạng trong S4. Khóa chính \texttt{(member\_id, year)} cho phép tra trực tiếp chi tiêu và điểm của một hội viên trong năm xét hạng
 
@@ -206,7 +234,7 @@ Bảng \texttt{MEMBER\_YEAR\_STAT} có sẵn trong thiết kế hiện hành, ph
 \textbf{Thuộc tính} & \textbf{Kiểu dữ liệu} & \textbf{Ý nghĩa}\\
 \midrule
 \texttt{member\_id} & \texttt{INT} & Mã hội viên, tham chiếu \texttt{MEMBER}\\
-\texttt{year} & \texttt{SMALLINT} & Năm xét hạng theo QT04\\
+\texttt{year} & \texttt{SMALLINT} & Năm xét hạng theo năm dương lịch\\
 \texttt{points} & \texttt{BIGINT} & Tổng điểm tích lũy trong năm\\
 \texttt{spending} & \texttt{DECIMAL(19,2)} & Tổng tiền thực trả trong năm\\
 \bottomrule
@@ -214,37 +242,111 @@ Bảng \texttt{MEMBER\_YEAR\_STAT} có sẵn trong thiết kế hiện hành, ph
 
 \paragraph{Cập nhật} Khi thanh toán thành công, \texttt{recordPayment} ghi điểm và cập nhật thống kê năm trong cùng một transaction, đồng thời tạo dòng mới nếu hội viên chưa có thống kê cho năm đó. Ràng buộc \texttt{UNIQUE} trên \texttt{POINT\_TRANSACTION.invoice\_id} ngăn cộng điểm hai lần cho một hóa đơn. Dữ liệu tổng hợp này cần được đối soát với hóa đơn nguồn
 
-\paragraph{Phạm vi áp dụng} QT04 xét hạng theo năm dương lịch. Nếu chuyển sang xét 12 tháng gần nhất, khoảng thời gian có thể trải qua hai năm, khi đó cần tính riêng phần chi tiêu thuộc từng năm
 
-%----------------------------------------------------------------
-\subsection{Thiết kế transaction và kiểm soát đồng thời}
-
-\begin{longtable}{P{0.2\linewidth}P{0.7\linewidth}}
+\subsubsection{Các view nghiệp vụ}
+Các view sau không lưu sẵn kết quả; chúng cung cấp đường đọc thống nhất cho ứng dụng, khác với các bảng tổng hợp có dữ liệu dẫn xuất ở trên.
+\begin{longtable}{@{}P{0.38\linewidth}P{0.54\linewidth}@{}}
 \toprule
-\textbf{Nghiệp vụ} & \textbf{Cơ chế}\\
+\textbf{Đối tượng} & \textbf{Mục đích và kịch bản} \\
 \midrule\endhead
-Check-in & Khóa theo chi nhánh; chỉ mục duy nhất ngăn trùng lượt đang mở\\
-Đặt lịch PT & Khóa hội viên/slot và kiểm tra lịch của HLV\\
-Điều chuyển nhân sự & Khóa các dòng phân công và kiểm tra lịch bị ảnh hưởng\\
-Thanh toán & Cập nhật hóa đơn, tồn kho hoặc gói, và điểm trong cùng một transaction\\
-\bottomrule
-\end{longtable}
+\texttt{vw\_MemberPlanStatus} & Suy loại, hạn và trạng thái gói \\
+\texttt{vw\_MemberSummary} & Hồ sơ, gói, thống kê năm và lần vào gần nhất \\
+\texttt{vw\_CheckinHistory} & Lịch sử lượt vào/ra \\
+\texttt{vw\_AccessGateSummary} & Cửa và số lượt trong ngày \\
+\texttt{vw\_BranchOccupancy} & Số lượt đang mở theo chi nhánh; S1/S3 \\
+\bottomrule\end{longtable}
+\noindent\begin{minipage}{\linewidth}
+View \texttt{vw\_AccessGateSummary} dùng gợi ý \texttt{FORCESEEK} khi tra theo chi nhánh. Đây là view phục vụ cổng kiểm soát, độc lập với bảng tổng hợp lấp đầy theo giờ.
 
-Các cơ chế trên đã có trong mã nguồn. Kết quả thử đặt lịch đồng thời bằng hai phiên UI được trình bày tại Chương~11
+\begin{lstlisting}[language=SQL,basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{background},columns=fullflexible,keepspaces=true]
+CREATE OR ALTER VIEW dbo.vw_AccessGateSummary AS
+SELECT g.branch_id, b.name AS branch_name,
+    g.gate_no, g.status, g.description,
+    (SELECT COUNT(*) FROM dbo.CHECKIN AS c
+     WHERE c.branch_id = g.branch_id AND c.entry_gate_no = g.gate_no
+       AND CAST(c.check_in_time AS DATE) = CAST(GETDATE() AS DATE)
+    ) AS entries_today,
+    CAST(CASE WHEN EXISTS (
+        SELECT 1 FROM dbo.CHECKIN AS c WITH (FORCESEEK)
+        WHERE c.branch_id = g.branch_id
+          AND (c.entry_gate_no = g.gate_no OR c.exit_gate_no = g.gate_no)
+    ) THEN 1 ELSE 0 END AS BIT) AS has_visits
+FROM dbo.ACCESS_GATE AS g
+JOIN dbo.BRANCH AS b ON b.branch_id = g.branch_id;
+\end{lstlisting}
+\end{minipage}
 
-%----------------------------------------------------------------
+\subsection{Cài đặt stored procedure và function}
+\begin{longtable}{@{}P{0.38\linewidth}P{0.54\linewidth}@{}}
+\toprule
+\textbf{Đối tượng} & \textbf{Mục đích và kịch bản} \\
+\midrule\endhead
+\texttt{usp\_RefreshMemberPlanStatus} & Làm mới trạng thái lưu của gói khi đọc chi tiết \\
+\texttt{usp\_CreateMember} & Tạo hồ sơ hội viên; S4/S10 \\
+\texttt{usp\_UpdateMember} & Cập nhật hồ sơ \\
+\texttt{usp\_DeleteMember} & Xóa hội viên khi được phép; kiểm tra dữ liệu nghiệp vụ liên quan \\
+\texttt{usp\_CreateStaff} & Tạo nhân viên/phân công/lương; S5 \\
+\texttt{usp\_UpdateStaff} & Cập nhật hồ sơ và thêm mức lương \\
+\texttt{usp\_TransferStaff} & Điều chuyển theo ngày hiệu lực \\
+\texttt{usp\_EndStaffAssignment} & Kết thúc phân công; S5 \\
+\texttt{usp\_DeleteStaff} & Xóa nhân viên theo điều kiện; S5 \\
+\texttt{usp\_CreatePtAppointment} & Kiểm tra và tạo lịch PT \\
+\texttt{usp\_CancelPtAppointment} & Hủy lịch hẹn; S2 \\
+\texttt{usp\_CompletePtAppointment} & Hoàn thành lịch, trừ buổi \\
+\texttt{usp\_ReviewTrainer} & Ghi đánh giá và tính lại điểm HLV \\
+\texttt{usp\_SetBranchServices} & Thay danh sách dịch vụ chi nhánh \\
+\texttt{usp\_SaveBranch} & Tạo/sửa chi nhánh và liên kết \\
+\texttt{usp\_DeleteBranch} & Xóa chi nhánh theo điều kiện \\
+\texttt{usp\_CreateAccessGate} & Tạo cửa kiểm soát trong luồng quét thẻ (S1) \\
+\texttt{usp\_GateCheckIn} & Kiểm tra và ghi lượt vào \\
+\texttt{usp\_GateCheckOut} & Ghi lượt ra \\
+\texttt{usp\_AssignBranchManager} & Bổ sung quản lý chi nhánh \\
+\texttt{usp\_EnsureBranchSalesStaff} & Bổ sung nhân viên bán hàng; hỗ trợ lập hóa đơn S4 \\
+\texttt{usp\_GetPtCommissions} & Tính hoa hồng theo phân công/ngày dạy; quy tắc đã chốt \\
+\texttt{usp\_GetOccupancyByHour} & Số lượt vào và người có mặt đầu giờ \\
+\texttt{usp\_RefreshCheckinHourlyStat} & Tính dữ liệu tổng hợp các ngày đã qua \\
+\texttt{usp\_GetCheckins} & Tra lượt check-in theo bộ lọc \\
+\texttt{usp\_GetInactiveMembers} & Tra hội viên lâu chưa quay lại \\
+\bottomrule\end{longtable}
+
+Các thủ tục trên sử dụng các hàm SQL Server có sẵn để xử lý dữ liệu.
+
+\par Thủ tục hoa hồng nhận khoảng ngày bao gồm hai đầu và branch\_id tùy chọn, chụp dữ liệu vào bảng tạm trước khi kiểm tra/tổng hợp. Thiếu hoặc nhiều phân công HLV, hay thiếu đơn giá, làm phép tính bị từ chối. Quy tắc phân bổ theo phân công HLV có hiệu lực tại ngày dạy là chuẩn đã chốt; kiểm chứng chức năng được trình bày tại Mục~\ref{sec:s5-correctness}.
+\subsubsection{Trigger kiểm tra phân công}
+\begin{longtable}{@{}P{0.38\linewidth}P{0.54\linewidth}@{}}
+\toprule
+\textbf{Đối tượng} & \textbf{Mục đích và kịch bản} \\
+\midrule\endhead
+\texttt{trg\_WorkAssignment\_NoOverlap} & Chặn phân công chồng lấn sau ghi \\
+\bottomrule\end{longtable}
+
+Trigger chạy AFTER INSERT/UPDATE, lấy các nhân viên bị ảnh hưởng từ inserted và kiểm tra cả ghi nhiều dòng.
+\subsection{Thiết kế và cài đặt giao dịch}
+\label{sec:impl-transactions}
+\begin{longtable}{@{}P{0.24\linewidth}P{0.68\linewidth}@{}}
+\toprule
+\textbf{Luồng/nguồn} & \textbf{Cơ chế hiện có} \\
+\midrule\endhead
+Cổng & Application lock theo chi nhánh, kiểm tra lượt mở và sức chứa, ghi CHECKIN trong giao dịch. Unique open-member chặn lượt mở thứ hai. \\
+Đặt PT & UPDLOCK/HOLDLOCK trên gói và phân công; application lock theo hội viên/ngày/giờ; kiểm tra lịch và unique slot. \\
+Điều chuyển & TRY/CATCH rollback; đóng phân công cũ và thêm mới; kiểm tra hồi tố/lịch, trigger khóa theo nhân viên. \\
+Thanh toán & Transaction dùng chung cho hóa đơn, tồn/gói và điểm; khóa hóa đơn/thống kê và các dữ liệu liên quan trước khi cập nhật. \\
+Tổng hợp doanh thu & Xóa/nạp lại bảng benchmark trong giao dịch, TABLOCKX, rollback khi lỗi. \\
+\bottomrule\end{longtable}
+
 \subsection{Tổng hợp giải pháp cho năm vấn đề bắt buộc}
 
 \begin{longtable}{@{}P{0.15\linewidth}P{0.14\linewidth}P{0.43\linewidth}P{0.2\linewidth}@{}}
 \toprule
 \textbf{Vấn đề} & \textbf{Truy vấn} & \textbf{Giải pháp và trạng thái} & \textbf{Bằng chứng}\\
 \midrule\endhead
-1 -- Check-in & S1; T03/T04 & Chỉ mục tra gói và chỉ mục lượt đang mở theo chi nhánh. Đã đo bước tra gói và toàn lượt check-in. & 11.1; Hình~\ref{fig:tv3-s1-before}--\ref{fig:tv3-s1-after}\\
-2 -- Trùng lịch & S2; T05/T06 & Khóa và chỉ mục duy nhất theo khung giờ. Hai phiên UI đồng thời: một lịch thành công, một yêu cầu bị từ chối. & 10.7; 11.4\\
-3 -- Log và báo cáo & S3; T07/T08 & Chỉ mục hóa đơn theo trạng thái và ngày thanh toán; phân vùng \texttt{CHECKIN} theo tháng; đã đo occupancy. Tổng hợp doanh thu được khảo sát trên dữ liệu thực nghiệm. & 11.2; mục S3 của nhóm\\
-4 -- Điểm và hạng & S4; T09/T10 & Thống kê năm và transaction thanh toán; đã khảo sát các đường đọc điểm, chi tiêu và hạng. & 11.1; mục S4 của nhóm\\
-5 -- Nhân sự và lương & S5; T01/T18/T19 & Lịch sử phân công, lương và kiểm tra chồng lấn; hoa hồng tính theo ngày dạy và phân công đang hiệu lực. Kiểm thử hoa hồng ghi nhận 5 PASS (Mục~\ref{sec:s5-correctness}); ví dụ lương cơ bản là phép tính tham chiếu. & 11.3; Hình~\ref{fig:tv3-staff-after}\\
+1 -- Check-in & S1 & Chỉ mục tra gói và chỉ mục lượt đang mở theo chi nhánh. Đã đo bước tra gói và toàn lượt check-in. & Mục~\ref{sec:tvone-s1}; Hình~\ref{fig:tv3-s1-before}--\ref{fig:tv3-s1-after}\\
+2 -- Trùng lịch & S2 & Khóa và chỉ mục duy nhất theo khung giờ. Hai phiên UI đồng thời: một lịch thành công, một yêu cầu bị từ chối. & Mục~\ref{sec:impl-transactions}; \ref{sec:exp-concurrency}\\
+3 -- Log và báo cáo & S3 & Chỉ mục hóa đơn theo trạng thái và ngày thanh toán; phân vùng \texttt{CHECKIN} theo tháng; đã đo occupancy. Tổng hợp doanh thu được khảo sát trên dữ liệu thực nghiệm. & Mục~\ref{sec:exp-aggregation}\\
+4 -- Điểm và hạng & S4 & Thống kê năm và transaction thanh toán; đã khảo sát các đường đọc điểm, chi tiêu và hạng. & Mục~\ref{sec:tvfour-s4}\\
+5 -- Nhân sự và lương & S5 & Lịch sử phân công, lương và kiểm tra chồng lấn; hoa hồng tính theo ngày dạy và phân công đang hiệu lực. Kiểm thử hoa hồng ghi nhận 5 PASS (Mục~\ref{sec:s5-correctness}); ví dụ lương cơ bản là phép tính tham chiếu. & Mục~\ref{sec:exp-correctness}; Hình~\ref{fig:tv3-staff-after}\\
 \bottomrule
 \end{longtable}
+
 
 \endgroup

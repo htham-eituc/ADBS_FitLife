@@ -1,5 +1,6 @@
 % !TeX root = ../main.tex
 \section{Thực nghiệm và đánh giá}
+\label{sec:experiments}
 \begingroup\small\sloppy
 \setlength{\parskip}{5pt}
 \setlength{\parindent}{0pt}
@@ -44,7 +45,7 @@
 \subsection{Phương pháp thực nghiệm}
 
 \subsubsection{Ánh xạ truy vấn và mã thực nghiệm}
-Các mã có dấu chấm dưới đây nhận diện phép thử, không thay thế mã T của Chương 8. Bảng nêu nội dung của từng phép thử.
+Quy ước S/T và tên nghiệp vụ được tra tại Mục~\ref{sec:scenario-map}. Bảng dưới nối các phép đo con với truy vấn gốc; phần diễn giải luôn kèm tên nghiệp vụ để không phải nhớ riêng từng mã.
 \begin{longtable}{@{}P{0.09\linewidth}P{0.12\linewidth}P{0.71\linewidth}@{}}
 \toprule
 \textbf{Truy vấn} & \textbf{Phép thử} & \textbf{Nội dung}\\
@@ -59,7 +60,7 @@ T13 & S7.2 & Sản phẩm bán chạy tại chi nhánh\\
 T14 & S7.3 & Doanh thu gộp của gói trong sáu tháng\\
 \bottomrule
 \end{longtable}
-Các phép thử S4.1--S4.3 đo thao tác đọc của T10, không đo giao dịch thanh toán T09.
+Các phép thử điểm và hạng đo thao tác đọc, không đo giao dịch thanh toán. Mọi phép thử bên dưới dùng cùng mẫu: câu hỏi, thay đổi, bảng kết quả, kết luận và giới hạn. Nếu không có phép đo trước thay đổi, bảng ghi rõ không có đối chứng.
 
 \subsubsection{Cách đo các truy vấn CHECKIN}
 Các bảng đo lặp S1, S3 occupancy, S6 check-in và S10 hội viên vắng lâu được thực hiện bằng công cụ đo lặp phía máy khách. Mỗi truy vấn chạy một lượt làm nóng không tính vào kết quả, sau đó đo 21 lượt; riêng phương án trước tối ưu của S3 và S10 đo 3 lượt.
@@ -126,29 +127,37 @@ Tồn kho S8 & Không thay chỉ mục & 4 reads \code{STOCK}, 9 reads \code{PRO
 Các số liệu lấy từ bộ ảnh nhóm đã cung cấp. S10 phụ thuộc ngày máy chủ và khác bộ lọc 7 ngày của giao diện ở phiên bản lúc chụp; UI hiện đã dùng trạng thái DB. S8 chỉ đánh giá khóa hiện có, không biểu thị mức cải thiện trước/sau.
 
 %====================================================================
-\subsection{Thực nghiệm chỉ mục theo kịch bản}
+\subsection{Thực nghiệm truy xuất dữ liệu}
+\label{sec:exp-indexes}
 
-%---------------- S1 ----------------
-\subsubsection{S1 (T03, T04): Quét thẻ vào cửa}
+\subsubsection{S1 -- Toàn lượt quét thẻ}
 \label{sec:tvone-s1}
-Mỗi lượt quét thẻ gọi thủ tục \code{usp_GateCheckIn}. Thủ tục kiểm tra cửa, hội viên, gói tập, đếm số người đang ở trong để so với sức chứa rồi ghi một dòng vào \code{CHECKIN}. Đề bài yêu cầu tra cứu quyền vào cổng dưới 50 ms. Giờ cao điểm 17--20 giờ có khoảng 3.500 lượt mỗi giờ trên toàn hệ thống.
 
-\paragraph*{Toàn thủ tục check-in}
-Phép đo gọi thủ tục SQL cho một lượt quét trong giao dịch ngoài rồi rollback; số đo không bao gồm giao diện, API hay commit cuối cùng. Nhóm giữ nguyên thủ tục, chỉ thay đổi chỉ mục trên \code{CHECKIN}. Chỉ mục cho bước tra gói trên \code{MEMBER_PLAN} được khảo sát riêng nên không có trong phép đo này.
+\textbf{Câu hỏi.} Một lần gọi SQL có đáp ứng mốc 50 ms trong bộ dữ liệu thử không?
+
+\textbf{Thay đổi được so sánh.} Giữ thủ tục \code{usp_GateCheckIn}, thay chỉ mục CHECKIN theo thiết kế S1; chỉ mục tra gói được thử riêng. Chi nhánh 1 có 12 lượt chưa ra.
 
 \begin{expmetrics}
 Trước tối ưu & 11.296 & 100,3 & 17,0\\
 Bổ sung chỉ mục & 153 & 0 & 1,1\\
 \end{expmetrics}
 
-Tốn nhất là bước đếm người đang ở trong. Chi nhánh 1 đang có 12 lượt chưa ra, SQL Server quét hết 2.160.000 dòng để đếm và mất 11.165 lượt đọc. Chỉ mục \code{IX_CHECKIN_open_branch} chỉ chứa các lượt chưa ra nên bước này còn 3 lượt đọc. Trước tối ưu, thời gian CPU cao hơn thời gian thực thi vì SQL Server quét bảng bằng nhiều luồng song song.
+\textbf{Kết luận.} Trung vị giảm từ 17,0 xuống 1,1 ms. Bước đếm chuyển từ quét 2.160.000 dòng, 11.165 reads, sang 3 reads; đây là nút thắt được loại bỏ trong lần thử.
+
+\textbf{Giới hạn.} Cả hai phương án đều dưới 50 ms ở phép đo SQL này; chưa xác nhận thời gian từ lúc quét thẻ đến phản hồi UI hay thời gian có tranh chấp. CPU trước tối ưu cao hơn elapsed do quét song song.
 
 \planone{0 421 1040 583}{3.4cm}{checkin}{S1-before-plan}{Quét toàn bộ \texttt{CHECKIN} để đếm 12 người đang ở trong.}
+
 \planone{0 421 1040 583}{3.4cm}{checkin}{S1-after-plan}{Tìm trực tiếp 12 dòng trên chỉ mục có điều kiện.}
 
-Nhóm thử thêm trường hợp hai chi nhánh quét thẻ cùng lúc. Chi nhánh 2 ghi một lượt rồi giữ giao dịch 20 giây chưa commit. Trong lúc đó, 100 hội viên khác nhau lần lượt quét ở chi nhánh 1, lượt nào bị khóa quá 100 ms thì tính là phải chờ.
+\subsubsection{S1 -- Chờ khóa giữa hai chi nhánh}
 
-\begin{center}
+\label{sec:s1-two-branches}
+
+\textbf{Câu hỏi.} Tối ưu đường đếm có loại bỏ mọi chờ khóa giữa hai chi nhánh?
+
+\textbf{Thay đổi được so sánh.} Phiên A ghi tại chi nhánh 2 rồi giữ giao dịch 20 giây; phiên B cho 100 hội viên khác nhau lần lượt quét tại chi nhánh 1, timeout khóa 100 ms.
+
 \begin{tabularx}{\linewidth}{@{}Yrr@{}}
 \toprule
 \textbf{Phương án} & \textbf{Qua ngay} & \textbf{Phải chờ}\\
@@ -158,142 +167,116 @@ Bổ sung chỉ mục, chi nhánh 2 quét hội viên 50000 & 82 & 18\\
 Bổ sung chỉ mục, chi nhánh 2 quét hội viên 42500 & 18 & 82\\
 \bottomrule
 \end{tabularx}
-\end{center}
 
-Trước tối ưu, lượt nào cũng phải chờ vì bước đếm quét cả bảng và gặp dòng chi nhánh 2 đang ghi dở. Sau tối ưu, bước đếm chỉ đọc các dòng của chi nhánh 1 nên không còn bị chặn. Phần chờ còn lại đến từ bước kiểm tra hội viên có lượt đang mở hay không. Bước này dùng \code{UPDLOCK, HOLDLOCK} trên \code{UX_CHECKIN_open_member} nên khóa cả khoảng mã giữa hai hội viên đang ở trong, và hội viên có mã nằm trong khoảng đó phải đợi. Nhóm giữ nguyên khóa này để một hội viên không vào được hai nơi cùng lúc. Trong phép thử, giao dịch bị giữ lâu có chủ đích; bình thường một lượt quét chỉ mất khoảng 1 ms.
+\textbf{Kết luận.} Không loại bỏ hết chờ: bước đếm không còn đọc dòng của chi nhánh khác, nhưng \code{UPDLOCK, HOLDLOCK} trên \code{UX_CHECKIN_open_member} vẫn khóa khoảng mã hội viên, nên còn 18 hoặc 82 lượt phải chờ.
+
+\textbf{Giới hạn.} Giao dịch được giữ lâu có chủ đích; đây không phải tải 100 người quét đồng thời. Hai phiên SQL của bộ kiểm thử CHECKIN tái hiện tình huống này.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.8\linewidth]{Assets/TV1/checkin/screenshots/TV1-S1-two-branches-before.png}
 \caption{Trước tối ưu: cả 100 lượt quét ở chi nhánh 1 đều phải chờ chi nhánh 2.}
 \end{figure}
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.8\linewidth]{Assets/TV1/checkin/screenshots/TV1-S1-two-branches-after.png}
 \caption{Sau tối ưu, chi nhánh 2 quét hội viên 50000: 82 lượt qua ngay, 18 lượt phải chờ.}
 \end{figure}
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.8\linewidth]{Assets/TV1/checkin/screenshots/TV1-S1-two-branches-after-42500.png}
 \caption{Sau tối ưu, chi nhánh 2 quét hội viên 42500: 18 lượt qua ngay, 82 lượt phải chờ.}
 \end{figure}
 
-\paragraph*{Bước xác thực gói}
-Phép đo dùng hội viên 300015 và 120.000 dòng \code{MEMBER_PLAN}. Dữ liệu nền có 60.000 hội viên và chỉ mục thử nghiệm chưa tồn tại. Hai lần tra gói đều trả \code{has_eligible_plan = 1}.
+\subsubsection{S1 -- Xác thực gói tập}
 
-Chỉ mục đổi đường đọc từ clustered index scan sang nonclustered index seek. Reads trên \code{MEMBER_PLAN} giảm từ 386 xuống 3 (khoảng 99,2\%); elapsed hiển thị từ 3 ms xuống 2 ms, CPU từ 15 ms xuống 0 ms. Đây là phép đo một bước tra gói, chưa xác nhận mục tiêu 50 ms của toàn bộ check-in.
+\textbf{Câu hỏi.} Bước tra gói có giảm đọc dữ liệu mà vẫn trả cùng quyền vào?
+
+\textbf{Thay đổi được so sánh.} Thêm chỉ mục gói; tra hội viên 300015 trên 120.000 dòng \code{MEMBER_PLAN}, nền có 60.000 hội viên.
+
+\begin{tabularx}{\linewidth}{@{}P{.36\linewidth}Y@{}}
+\toprule
+\textbf{Phương án} & \textbf{Kết quả}\\
+\midrule
+Trước & 386 reads; CPU 15 ms; elapsed 3 ms.\\
+Sau & 3 reads; CPU 0 ms hiển thị; elapsed 2 ms.\\
+\bottomrule\end{tabularx}
+
+\textbf{Kết luận.} Cả hai trả \code{has_eligible_plan = 1}; plan chuyển scan thành seek, reads giảm khoảng 99,2\%.
+
+\textbf{Giới hạn.} Đây là một bước trong luồng và một lần chụp; không dùng để xác nhận mốc 50 ms của toàn ứng dụng.
 
 \shot{0.96}{Assets/TV3/packages/screenshots/TV3-03-S1-before-plan.png}{Execution plan bước tra gói S1 trước khi thêm chỉ mục.}{fig:tv3-s1-before}
+
 \shot{0.96}{Assets/TV3/packages/screenshots/TV3-03-S1-after-plan.png}{Execution plan bước tra gói S1 sau khi thêm chỉ mục.}{fig:tv3-s1-after}
 
-%---------------- S4 ----------------
-\subsubsection{S4: Tích điểm và phân bổ hạng hội viên}
+\subsubsection{S4.1 -- Chi tiêu và điểm một hội viên}
 \label{sec:tvfour-s4}
-Khi hội viên thanh toán, nhân viên cần biết tổng chi tiêu và điểm mới để xét hạng. Nếu mỗi lần đều cộng lại các hóa đơn cũ, số dòng phải xử lý tăng theo lịch sử mua hàng của hội viên. Nhóm khảo sát cách cập nhật tổng chi tiêu ngay khi thanh toán và tra lịch sử điểm khi có yêu cầu.
 
-\textbf{Tần suất dự kiến.} Các ước lượng theo tháng lấy từ QT03, QT04 và QT11.
+\textbf{Câu hỏi.} Đọc thống kê năm có trả đúng chi tiêu/điểm và giảm đọc dữ liệu?
 
-\noindent\begin{tabularx}{\linewidth}{@{}lYrl@{}}
-\toprule
-\textbf{Mã} & \textbf{Nghiệp vụ} & \textbf{Lượt/tháng} & \textbf{Phạm vi}\\
-\midrule
-S4 & Cập nhật điểm và chi tiêu khi thanh toán & 15.000 & Tại quầy\\
-   & Thống kê phân bổ hạng hội viên & 60 & Toàn hệ thống\\
-\bottomrule
-\end{tabularx}
-
-Tần suất tra cứu lịch sử điểm phụ thuộc nhu cầu của từng hội viên. Nhóm chưa có số liệu để ước lượng riêng số lượt tra cứu này. Mức 15.000 lượt cập nhật là giả định khi thiết kế. Trong dữ liệu thử, 85.500 trên 90.000 hóa đơn đã thanh toán, bình quân 14.250 hóa đơn thành công mỗi tháng.
-
-\textbf{Quy mô dữ liệu.} Bảng thống kê lưu ba năm cho 60.000 hội viên. Dữ liệu điểm có một giao dịch cho mỗi hóa đơn đã thanh toán.
-
-\noindent\begin{tabularx}{\linewidth}{@{}YrYr@{}}
-\toprule
-\textbf{Bảng} & \textbf{Số dòng} & \textbf{Bảng} & \textbf{Số dòng}\\
-\midrule
-\code{MEMBER} & 60.000 & \code{MEMBER_YEAR_STAT} & 180.000\\
-\code{POINT_TRANSACTION} & 85.500 & \code{INVOICE} & 90.000\\
-\bottomrule
-\end{tabularx}
-
-\textbf{Thiết kế lưu trữ điểm và hạng (A5).} Bảng \code{MEMBER_YEAR_STAT} lưu tổng chi tiêu và điểm theo khóa \code{(member_id, year)}. Khi thanh toán thành công, hàm \code{recordPayment} ghi giao dịch điểm và cộng dồn vào dòng của hội viên trong cùng giao dịch SQL. Nếu năm đó chưa có dòng, hàm tạo dòng mới. Ràng buộc duy nhất trên \code{POINT_TRANSACTION.invoice_id} ngăn một hóa đơn có hai giao dịch điểm.
-
-Theo QT04, hệ thống xét hạng theo năm dương lịch. Cửa sổ 12 tháng gần nhất trong mô tả vấn đề 4 có thể bao gồm cả năm trước. Nếu áp dụng quy tắc đó, cần lưu tổng theo kỳ ngắn hơn và xử lý phần ngày ở hai đầu khoảng.
-
-\textbf{Chỉ mục cho lịch sử điểm.} Hai chỉ mục tra hóa đơn theo hội viên và tra điểm theo hóa đơn được liệt kê tại Mục~\ref{sec:tvfour-index}. Chúng giúp tìm hóa đơn theo hội viên rồi lấy điểm theo từng hóa đơn. Hệ thống phải duy trì thêm các chỉ mục khi ghi hóa đơn và giao dịch điểm.
-
-\noindent\begin{tabularx}{\linewidth}{@{}p{.23\linewidth}Yp{.29\linewidth}@{}}
-\toprule
-\textbf{Bảng và mục đích} & \textbf{Cột khóa theo thứ tự} & \textbf{Cột lưu kèm}\\
-\midrule
-Hóa đơn hội viên & \code{member_id}, \code{created_at} & \code{branch_id}, \code{status}\\
-Giao dịch điểm & \code{invoice_id}, \code{created_at} & \code{points}\\
-\bottomrule
-\end{tabularx}
-
-S4.1 và S4.3 so sánh cách tính lại từ hóa đơn với cách đọc thống kê năm. S4.2 giữ nguyên truy vấn để đánh giá tác động của chỉ mục. Các phép đo chỉ bao gồm thao tác đọc.
-
-\paragraph*{S4.1 -- Tra cứu chi tiêu và điểm của một hội viên}
-Khi xét hạng cho hội viên 60001, hệ thống cần tổng chi tiêu và số điểm đã tích lũy trong năm 2026. Nhóm tính lại từ các hóa đơn đã thanh toán để đối chiếu với dòng thống kê năm. Với $T_i$ là tiền thực trả của hóa đơn $i$, số điểm trong năm là
-\[
-  P=\sum_i\left\lfloor\frac{T_i}{100\,000}\right\rfloor .
-\]
-Điểm được làm tròn xuống trên từng hóa đơn. Nếu cộng tiền trước rồi mới làm tròn, phần dư của nhiều hóa đơn có thể làm phát sinh điểm ngoài quy định.
+\textbf{Thay đổi được so sánh.} Tra hội viên 60001 năm 2026: tính lại từ hóa đơn so với đọc \code{MEMBER_YEAR_STAT}. Điểm làm tròn xuống theo từng hóa đơn, sau đó mới cộng.
 
 \begin{expmetricsio}
 Tính lại từ hóa đơn & 1.151 & 109 & 16 & 50\\
 Đọc thống kê năm & 3 & 3 & 0 & 48\\
 \end{expmetricsio}
 
-Cả hai cách tính đều cho kết quả 6.400.000 đồng và 64 điểm. Kế hoạch đầu quét hóa đơn rồi tra chi tiết theo mã hóa đơn. Kế hoạch sau tìm trực tiếp dòng có khóa (60001, 2026) trên \code{PK_MEMBER_YEAR_STAT}.
+\textbf{Kết luận.} Cả hai trả 6.400.000 đồng và 64 điểm. Reads giảm 99,74\%, nhưng elapsed chỉ giảm 50 xuống 48 ms.
 
-Số lượt đọc giảm 99,74\%, nhưng thời gian chỉ giảm 2 ms. Mẫu này có hai hóa đơn. Để đánh giá tác động đến thời gian in hóa đơn, cần đo cả thao tác ghi điểm và hoàn tất giao dịch thanh toán.
+\textbf{Giới hạn.} Mẫu có hai hóa đơn; chỉ đo đọc nên chưa kết luận thời gian in hóa đơn hoặc chi phí cập nhật thống kê khi thanh toán.
 
 \planfour{5.2cm}{loyalty}{S4-01-member-before}{S4.1 -- Tính lại chi tiêu và điểm từ hóa đơn đã thanh toán.}
+
 \planfour{5.2cm}{loyalty}{S4-01-member-after}{S4.1 -- Tra cứu một dòng theo mã hội viên và năm.}
 
-\paragraph*{S4.2 -- Tra cứu lịch sử tích điểm}
-Nhân viên kiểm tra nguồn gốc 64 điểm của hội viên 60001. Truy vấn nối hóa đơn với giao dịch điểm rồi sắp xếp từ mới đến cũ. Hai hóa đơn 54953 và 9953 đóng góp 32 điểm mỗi hóa đơn, khớp với kết quả ở S4.1.
+\subsubsection{S4.2 -- Lịch sử tích điểm}
+
+\textbf{Câu hỏi.} Chỉ mục có giảm chi phí tìm nguồn gốc điểm của hội viên?
+
+\textbf{Thay đổi được so sánh.} Giữ truy vấn lịch sử cho hội viên 60001, thêm hai chỉ mục hóa đơn theo hội viên và điểm theo hóa đơn.
 
 \begin{expmetricsio}
 Trước tối ưu & 1.153 & 0 & 16 & 34\\
 Bổ sung chỉ mục & 7 & 6 & 0 & 21\\
 \end{expmetricsio}
 
-Trước khi có chỉ mục theo hội viên, riêng bước quét hóa đơn cần 1.145 lượt đọc. Sau đó, SQL Server dùng \code{IX_INVOICE_member_history} để tìm hóa đơn và \code{IX_POINT_TRANSACTION_history} để lấy điểm theo từng mã hóa đơn. Hai bước này lần lượt cần 3 và 4 lượt đọc. Thời gian giảm 13 ms (38,24\%). Mẫu có hai giao dịch nên chưa thể suy rộng mức giảm này cho hội viên có lịch sử dài.
+\textbf{Kết luận.} Reads giảm 1.153 xuống 7, elapsed 34 xuống 21 ms. Hai hóa đơn 54953 và 9953 đóng góp 32 điểm mỗi hóa đơn, khớp tổng 64 điểm.
+
+\textbf{Giới hạn.} Chỉ có hai giao dịch trong mẫu, chưa suy rộng sang hội viên có lịch sử dài.
 
 \planfour{5.4cm}{loyalty}{S4-02-history-before}{S4.2 -- Tra điểm sau khi quét hóa đơn để tìm hội viên.}
+
 \planfour{5.4cm}{loyalty}{S4-02-history-after}{S4.2 -- Tra cứu hóa đơn và giao dịch điểm bằng hai chỉ mục bổ sung.}
 
-\paragraph*{S4.3 -- Phân bổ hạng hội viên}
-Báo cáo xét đủ 60.000 hội viên, kể cả người chưa phát sinh chi tiêu. Với mỗi hội viên, truy vấn chọn ngưỡng cao nhất không vượt quá chi tiêu năm 2026. Nhóm tính tỷ lệ bằng số hội viên từng hạng chia cho tổng số hội viên.
+\subsubsection{S4.3 -- Phân bố hạng hội viên}
 
-\noindent\begin{tabularx}{\linewidth}{@{}lYrr@{}}
-\toprule
-\textbf{Hạng} & \textbf{Chi tiêu trong năm} & \textbf{Số hội viên} & \textbf{Tỷ lệ}\\
-\midrule
-Silver & Dưới 10 triệu đồng & 29.250 & 48,75\%\\
-Gold & Từ 10 đến dưới 20 triệu đồng & 14.250 & 23,75\%\\
-Platinum & Từ 20 triệu đồng trở lên & 16.500 & 27,50\%\\
-\bottomrule
-\end{tabularx}
+\textbf{Câu hỏi.} Đọc thống kê năm có giảm công việc khi xét hạng đủ 60.000 hội viên?
+
+\textbf{Thay đổi được so sánh.} Tính lại từ hóa đơn so với đọc thống kê năm 2026; giữ người chưa chi tiêu và chọn ngưỡng hạng cao nhất không vượt chi tiêu.
 
 \begin{expmetricsio}
 Tổng hợp hóa đơn & 122.425 & 12 & 328 & 460\\
 Đọc thống kê năm & 120.910 & 6 & 172 & 228\\
 \end{expmetricsio}
 
-Cả hai phương án cho cùng phân bổ. Khi đọc bảng thống kê, SQL Server bỏ được phép tổng hợp bằng bảng băm (Hash Match) từng phải ghi dữ liệu tạm xuống \code{tempdb}. Thời gian giảm 232 ms (50,43\%). Riêng bảng \code{TIER} vẫn chiếm 120.002 lượt đọc ở cả hai lần vì truy vấn phải tìm ngưỡng cho từng hội viên. Do đó tổng số lượt đọc chỉ giảm 1,24\%.
+\textbf{Kết luận.} Hai bản cho cùng phân bố: Silver 29.250 (48,75\%), Gold 14.250 (23,75\%), Platinum 16.500 (27,50\%). Elapsed giảm 460 xuống 228 ms khi bỏ tổng hợp hóa đơn ghi tạm.
+
+\textbf{Giới hạn.} Tổng reads chỉ giảm 1,24\% vì bảng TIER vẫn chiếm 120.002 reads; thay nguồn tổng chi tiêu chưa xử lý nút thắt tra ngưỡng cho từng hội viên.
 
 \planfour{5.2cm}{loyalty}{S4-03-tiers-before}{S4.3 -- Tổng hợp hóa đơn trước khi tra ngưỡng hạng.}
+
 \planfour{5.2cm}{loyalty}{S4-03-tiers-after}{S4.3 -- Đối chiếu thống kê năm với ngưỡng trong bảng hạng.}
 
-%---------------- S6 ----------------
-\subsubsection{S6 (T11): Danh sách check-in và lịch sử tập}
-\label{sec:tvone-s6}
-Màn hình check-in cho phép lọc theo chi nhánh, hội viên, ngày và khung giờ. Trước đây ứng dụng đọc view \code{vw_CheckinHistory}. Nhóm chuyển sang thủ tục \code{usp_GetCheckins}, dùng chung cho cả hai cách tra cứu.
+\subsubsection{S6.1 -- Danh sách check-in theo khung giờ}
 
-\paragraph*{S6.1 -- Danh sách check-in theo khung giờ}
-Truy vấn lấy 500 lượt mới nhất của chi nhánh 1 trong khung 17--20 giờ ngày 16/11/2026.
+\label{sec:tvone-s6}
+
+\textbf{Câu hỏi.} Chỉ mục có đủ nếu bộ lọc vẫn dùng hàm trên cột thời gian?
+
+\textbf{Thay đổi được so sánh.} Lấy 500 lượt mới nhất ở chi nhánh 1, 17--20 giờ ngày 16/11/2026; so view cũ, thêm chỉ mục và thủ tục \code{usp_GetCheckins} với bộ lọc khoảng.
 
 \begin{expmetrics}
 Trước tối ưu & 13.334 & 154 & 24,8\\
@@ -301,15 +284,19 @@ Bổ sung chỉ mục & 2.483 & 24,5 & 26,2\\
 Bổ sung chỉ mục và viết lại điều kiện & 1.118 & 7,4 & 8,8\\
 \end{expmetrics}
 
-View đổi \code{check_in_time} thành ngày rồi mới so sánh, còn khung giờ dùng hàm \code{DATEPART}. Khi cột nằm trong hàm, chỉ mục chỉ giúp tìm đúng chi nhánh. SQL Server vẫn phải mở cả 20 phân vùng và đọc 941 trang của \code{CHECKIN}, vì vậy thời gian không giảm.
+\textbf{Kết luận.} Thêm chỉ mục chưa giảm elapsed (24,8 lên 26,2 ms); đổi điều kiện mới còn 8,8 ms. Số phân vùng truy cập giảm 20 xuống 1, CHECKIN còn 7 trang; phần đọc còn lại chủ yếu ghép tên hội viên.
 
-Thủ tục mới đổi ngày và giờ của người dùng thành khoảng \code{check_in_time >= @from AND check_in_time < @to}. Truy vấn chỉ còn đọc một phân vùng và 7 trang của \code{CHECKIN}. Phần còn lại chủ yếu là 1.109 trang của \code{MEMBER} để ghép tên hội viên.
+\textbf{Giới hạn.} Lợi ích thuộc cả bộ lọc và chỉ mục; không gán toàn bộ cho phân vùng. Chưa đo các tổ hợp bộ lọc khác.
 
 \planone{0 65 1930 571}{4.3cm}{history}{S6-list-before-plan}{Quét toàn bộ \texttt{CHECKIN} rồi mới lọc ngày và giờ.}
+
 \planone{0 205 1885 713}{4.4cm}{history}{S6-list-after-plan}{Tìm đúng khoảng giờ của chi nhánh trên chỉ mục cụm.}
 
-\paragraph*{S6.2 -- Lịch sử tập của một hội viên}
-Nhân viên tra lịch sử của hội viên 7501. Cả ba phương án đều trả về 48 lượt tập.
+\subsubsection{S6.2 -- Lịch sử tập một hội viên}
+
+\textbf{Câu hỏi.} Gọi qua thủ tục có nhanh hơn chỉ thêm chỉ mục trong mọi trường hợp?
+
+\textbf{Thay đổi được so sánh.} Tra hội viên 7501, 48 lượt tập; so bản gốc, chỉ mục theo hội viên và gọi thủ tục với cùng dữ liệu.
 
 \begin{expmetrics}
 Trước tối ưu & 11.264 & 121 & 15,1\\
@@ -317,114 +304,102 @@ Bổ sung chỉ mục & 259 & 0 & 0,5\\
 Bổ sung chỉ mục và gọi qua thủ tục & 259 & 3 & 3,0\\
 \end{expmetrics}
 
-Chỉ mục \code{IX_CHECKIN_member_time} tìm ngay 48 lượt của hội viên, sau đó SQL Server lấy thêm cửa và giờ ra bằng Key Lookup. Gọi qua thủ tục chậm hơn 2,5 ms trong phép đo này. \code{OPTION (RECOMPILE)} có thể góp phần vì yêu cầu chọn lại kế hoạch theo bộ lọc; cần đo riêng chi phí biên dịch trước khi kết luận nguyên nhân.
+\textbf{Kết luận.} Chỉ mục đưa elapsed 15,1 xuống 0,5 ms; gọi thủ tục là 3,0 ms dù cùng 259 reads. Chuyển sang thủ tục không tự tạo thêm tăng tốc cho mẫu này.
+
+\textbf{Giới hạn.} \code{OPTION (RECOMPILE)} có thể góp phần chi phí, nhưng chưa đo riêng biên dịch nên chưa kết luận nguyên nhân.
 
 \planone{0 108 1890 615}{4.4cm}{history}{S6-member-before-plan}{Quét toàn bộ \texttt{CHECKIN} để tìm một hội viên.}
+
 \planone{0 205 2065 713}{4.2cm}{history}{S6-member-after-plan}{Tìm theo hội viên rồi lấy thêm cột bằng Key Lookup.}
 
-%---------------- S7 ----------------
-\subsubsection{S7: Gói dịch vụ và sản phẩm bán chạy}
+\subsubsection{S7.1 -- Gói bán chạy tại chi nhánh}
+
 \label{sec:tvfour-s7}
-Quản lý chi nhánh cần biết gói và sản phẩm nào bán được nhiều nhất để điều chỉnh danh mục. Ban giám đốc cần xác định gói nào mang lại doanh thu cao nhất toàn hệ thống. Hai câu hỏi dùng chung dữ liệu hóa đơn nhưng khác tiêu chí xếp hạng.
 
-\textbf{Tần suất dự kiến.} Theo QT11, mỗi chi nhánh xem báo cáo bán chạy khoảng 15 lần mỗi tháng. Một lượt xem có thể gồm cả danh sách gói và danh sách sản phẩm.
+\textbf{Câu hỏi.} Chỉ mục hóa đơn theo kỳ có giảm chi phí xếp hạng gói?
 
-\noindent\begin{tabularx}{\linewidth}{@{}lYrl@{}}
-\toprule
-\textbf{Mã} & \textbf{Nghiệp vụ} & \textbf{Lượt/tháng} & \textbf{Phạm vi}\\
-\midrule
-S7 & Xem gói và sản phẩm bán chạy & 180 & 15 lượt/chi nhánh\\
-   & Xếp hạng gói theo doanh thu sáu tháng & 60 & Toàn hệ thống\\
-\bottomrule
-\end{tabularx}
-
-\textbf{Quy mô dữ liệu.} Nhóm dùng các hóa đơn thanh toán từ ngày 01/06 đến hết ngày 30/11/2026. Bảng dòng gói và bảng dòng sản phẩm lần lượt có 108.000 và 72.000 dòng, bao gồm cả các dòng thuộc hóa đơn chưa thanh toán.
-
-\noindent\begin{tabularx}{\linewidth}{@{}YrYr@{}}
-\toprule
-\textbf{Bảng} & \textbf{Số dòng} & \textbf{Bảng} & \textbf{Số dòng}\\
-\midrule
-\code{INVOICE} & 90.000 & \code{INVOICE_LINE} & 180.000\\
-\code{PLAN_LINE} & 108.000 & \code{PRODUCT_LINE} & 72.000\\
-\bottomrule
-\end{tabularx}
-
-\textbf{Thiết kế truy xuất (A4).} Bảng tổng hợp doanh thu theo ngày chỉ lưu số hóa đơn và doanh thu từng chi nhánh. Để xếp hạng theo mã hàng, hệ thống cần giữ thông tin số lượng, đơn giá và mã gói hoặc mã sản phẩm của từng dòng. Nhóm dùng chỉ mục \code{IX_INVOICE_report_paid}, được liệt kê tại Mục~\ref{sec:tvfour-index}, để lọc hóa đơn trước khi tổng hợp.
-
-\noindent\begin{tabularx}{\linewidth}{@{}p{.23\linewidth}Yp{.29\linewidth}@{}}
-\toprule
-\textbf{Bảng và mục đích} & \textbf{Cột khóa theo thứ tự} & \textbf{Cột lưu kèm}\\
-\midrule
-Hóa đơn theo kỳ & \code{status}, \code{paid_at}, \code{branch_id} & \code{invoice_id}, \code{discount}\\
-\bottomrule
-\end{tabularx}
-
-Điều kiện bằng trên \code{status} và điều kiện khoảng trên \code{paid_at} giới hạn các hóa đơn đã thanh toán trong kỳ. Vì \code{branch_id} đứng sau cột ngày, truy vấn tại một chi nhánh vẫn có thể phải lọc thêm các chi nhánh khác trong cùng khoảng ngày.
-
-\textbf{Ghép đúng dòng hàng.} Mỗi hóa đơn có thể chứa nhiều dòng. Nhóm dùng cặp khóa \code{(invoice_id, line_no)} để nối chi tiết với bảng tương ứng.
-
-\noindent\begin{tabularx}{\linewidth}{@{}lYl@{}}
-\toprule
-\textbf{Truy vấn} & \textbf{Nhóm theo} & \textbf{Xếp hạng theo}\\
-\midrule
-S7.1 & \code{PLAN_LINE.plan_code} tại chi nhánh 25 & Số lượng bán\\
-S7.2 & \code{PRODUCT_LINE.product_id} tại chi nhánh 25 & Số lượng bán\\
-S7.3 & \code{PLAN_LINE.plan_code} toàn hệ thống & Doanh thu gộp\\
-\bottomrule
-\end{tabularx}
-
-\paragraph*{S7.1 -- Gói dịch vụ bán chạy tại chi nhánh}
-Quản lý chi nhánh 25 cần biết gói nào bán được nhiều nhất trong sáu tháng từ tháng 6 đến tháng 11/2026. Truy vấn lọc hóa đơn đã thanh toán, nối \code{INVOICE_LINE} với \code{PLAN_LINE} theo cả mã hóa đơn và số thứ tự dòng, rồi cộng số lượng theo mã gói. Cặp khóa này tránh ghép nhầm hai mặt hàng trên cùng hóa đơn.
+\textbf{Thay đổi được so sánh.} Giữ truy vấn tại chi nhánh 25 từ tháng 6--11/2026; thêm chỉ mục báo cáo, nối dòng theo cả mã hóa đơn và số thứ tự dòng.
 
 \begin{expmetricsio}
 Trước tối ưu & 2.754 & 259 & 141 & 225\\
 Bổ sung chỉ mục & 2.241 & 52 & 63 & 148\\
 \end{expmetricsio}
 
-Cả hai lần đều trả về bốn mã gói tại chi nhánh dù giới hạn là mười. Hai gói PLAN-62 và PLAN-74 cùng dẫn đầu với 3.750 lượt bán mỗi gói. PLAN-63 và PLAN-75 đều bán được 750 lượt. Chỉ mục trên hóa đơn giúp giảm 513 lượt đọc. Hai bảng chi tiết vẫn cần lần lượt 990 và 619 lượt đọc. Thời gian giảm từ 225 xuống 148 ms, tương ứng 34,22\%.
+\textbf{Kết luận.} Elapsed giảm 225 xuống 148 ms (34,22\%); hai bản cùng 4 mã gói: PLAN-62/74 có 3.750 lượt, PLAN-63/75 có 750 lượt mỗi gói.
+
+\textbf{Giới hạn.} Hai bảng chi tiết vẫn cần 990 và 619 reads; chỉ mục hóa đơn chưa loại bỏ việc đọc chi tiết.
 
 \planfour{5.2cm}{sales}{S7-01-plan-before}{S7.1 -- Quét hóa đơn và hai bảng chi tiết gói.}
+
 \planfour{5.2cm}{sales}{S7-01-plan-after}{S7.1 -- Lọc hóa đơn theo chỉ mục trước khi thống kê số lượng.}
 
-\paragraph*{S7.2 -- Sản phẩm bán chạy tại chi nhánh}
-Với cùng chi nhánh và kỳ báo cáo ở S7.1, nhóm thay bảng dòng gói bằng \code{PRODUCT_LINE} rồi cộng số lượng theo mã sản phẩm. Truy vấn xếp theo số lượng giảm dần, tiếp đến là doanh thu gộp giảm dần và mã sản phẩm tăng dần. Khóa sắp xếp cuối giúp kết quả ổn định khi nhiều sản phẩm đồng hạng.
+\subsubsection{S7.2 -- Sản phẩm bán chạy tại chi nhánh}
+
+\textbf{Câu hỏi.} Kết quả xếp hạng sản phẩm có giữ nguyên sau thêm chỉ mục?
+
+\textbf{Thay đổi được so sánh.} Cùng chi nhánh/kỳ của S7.1, thay dòng gói bằng dòng sản phẩm; sắp theo số lượng, doanh thu gộp và mã để ổn định đồng hạng.
 
 \begin{expmetricsio}
 Trước tối ưu & 2.324 & 280 & 94 & 375\\
 Bổ sung chỉ mục & 1.811 & 7 & 78 & 105\\
 \end{expmetricsio}
 
-Hai lần chạy đều trả về cùng mười sản phẩm. Mỗi sản phẩm trong danh sách bán được 78 đơn vị, tương ứng 15.600.000 đồng trước giảm giá. Logical Reads giảm 22,07\%, trong khi thời gian giảm 72,00\%.
+\textbf{Kết luận.} Hai lần trả cùng 10 sản phẩm, mỗi sản phẩm 78 đơn vị và 15.600.000 đồng doanh thu gộp. Reads giảm 22,07\%, elapsed 375 xuống 105 ms.
+
+\textbf{Giới hạn.} Đây là lần đo SSMS; mức giảm elapsed không phải mức tăng tốc đã đo lặp hoặc dưới tải.
 
 \planfour{5.2cm}{sales}{S7-02-product-before}{S7.2 -- Xếp hạng sản phẩm từ các dòng bán lẻ.}
+
 \planfour{5.2cm}{sales}{S7-02-product-after}{S7.2 -- Truy xuất hóa đơn qua chỉ mục theo kỳ thanh toán.}
 
-\paragraph*{S7.3 -- Gói có doanh thu cao nhất trong sáu tháng}
-Ban giám đốc cần so sánh doanh thu của từng gói trên toàn hệ thống. Nhóm cố định cửa sổ sáu tháng từ 01/06 đến hết 30/11/2026 để các lần chạy cùng đọc một kỳ dữ liệu. Truy vấn tính doanh thu gộp của mỗi gói bằng tổng số lượng nhân đơn giá trên các dòng bán gói.
+\subsubsection{S7.3 -- Gói có doanh thu gộp cao nhất}
 
-S3 trừ giảm giá trên toàn hóa đơn. S7 giữ doanh thu gộp vì một hóa đơn có thể gồm cả gói lẫn sản phẩm và hệ thống chưa phân bổ giảm giá cho từng dòng. Do đó không thể dùng tổng của S7 để đối chiếu trực tiếp với doanh thu thuần ở S3.
+\textbf{Câu hỏi.} Chỉ mục có hỗ trợ xếp hạng gói trên toàn hệ thống?
+
+\textbf{Thay đổi được so sánh.} Cố định kỳ 01/06--30/11/2026, cộng số lượng nhân đơn giá theo gói; thêm chỉ mục hóa đơn theo kỳ.
 
 \begin{expmetricsio}
 Trước tối ưu & 2.754 & 513 & 359 & 569\\
 Bổ sung chỉ mục & 2.241 & 6 & 219 & 258\\
 \end{expmetricsio}
 
-Bốn gói PLAN-68, PLAN-71, PLAN-80 và PLAN-83 cùng dẫn đầu với 54 tỷ đồng mỗi gói. Cả mười dòng trong kết quả đều khớp giữa hai lần chạy. Thời gian giảm 311 ms (54,66\%).
+\textbf{Kết luận.} Cả 10 dòng khớp; PLAN-68/71/80/83 cùng dẫn đầu 54 tỷ đồng mỗi gói. Elapsed giảm 569 xuống 258 ms (54,66\%).
+
+\textbf{Giới hạn.} S7 là doanh thu gộp theo hàng; chưa phân bổ giảm giá hóa đơn cho từng dòng nên không đối chiếu trực tiếp tổng này với doanh thu thuần S3.
 
 \planfour{5.2cm}{sales}{S7-03-revenue-before}{S7.3 -- Quét hóa đơn để tính doanh thu theo mã gói.}
+
 \planfour{5.2cm}{sales}{S7-03-revenue-after}{S7.3 -- Tìm hóa đơn theo kỳ và cộng doanh thu dòng gói.}
 
-%---------------- S8 ----------------
-\subsubsection{S8: Tồn kho tại chi nhánh}
-Tại chi nhánh 71, bộ dữ liệu có 6.000 dòng tồn toàn hệ thống, 500 dòng tại chi nhánh, 500 dòng kết quả và không có số lượng âm. Plan dùng seek trên \code{PK_STOCK} và scan 500 sản phẩm. Messages ghi 4 logical reads cho \code{STOCK}, 9 cho \code{PRODUCT}, 0 ms CPU và 2 ms elapsed. Kết quả hỗ trợ giữ PK \code{(branch_id, product_id)} ở quy mô này; không có phép so sánh cải thiện trước/sau.
+\subsubsection{S8 -- Tồn kho chi nhánh}
+
+\textbf{Câu hỏi.} Khóa chính hiện có đã phù hợp tra tồn theo chi nhánh?
+
+\textbf{Thay đổi được so sánh.} Giữ PK; khảo sát chi nhánh 71 với 6.000 dòng tồn toàn hệ thống, 500 dòng tại chi nhánh.
+
+\begin{tabularx}{\linewidth}{@{}P{.36\linewidth}Y@{}}
+\toprule
+\textbf{Phương án} & \textbf{Kết quả}\\
+\midrule
+Trước thay đổi & Không có đối chứng; không thêm chỉ mục.\\
+Khóa hiện có & STOCK 4 reads; PRODUCT 9 reads; CPU 0 ms hiển thị; elapsed 2 ms; 500 dòng kết quả.\\
+\bottomrule\end{tabularx}
+
+\textbf{Kết luận.} Plan seek trên \code{PK_STOCK} và scan 500 sản phẩm; không có số lượng âm trong kết quả. Bằng chứng hỗ trợ giữ PK ở quy mô thử.
+
+\textbf{Giới hạn.} Không có mức cải thiện trước/sau; cần đánh giá lại khi quy mô hoặc dạng bộ lọc đổi.
 
 \shot{0.96}{Assets/TV3/inventory/screenshots/TV3-04-S8-results.png}{Kết quả và quy mô tồn kho.}{fig:tv3-s8-results}
+
 \shot{0.96}{Assets/TV3/inventory/screenshots/TV3-04-S8-plan.png}{Execution plan truy vấn tồn kho.}{fig:tv3-s8-plan}
 
-%---------------- S10 ----------------
-\subsubsection{S10 (T17): Hội viên lâu ngày chưa quay lại}
+\subsubsection{S10 -- Hội viên lâu ngày chưa quay lại}
+
 \label{sec:tvone-s10}
-Bộ phận chăm sóc cần danh sách hội viên đã 30 ngày chưa đến tập để gọi nhắc. Người chưa tập lần nào được tính từ ngày đăng ký. Trước đây ứng dụng tải cả 60.000 hội viên từ \code{vw_MemberSummary} rồi tự lọc trên trình duyệt. Thủ tục \code{usp_GetInactiveMembers} lọc ngay trong cơ sở dữ liệu.
+
+\textbf{Câu hỏi.} Lọc tại DB thay vì tải toàn bộ hồ sơ có giảm công việc?
+
+\textbf{Thay đổi được so sánh.} Lọc người vắng 30 ngày bằng \code{usp_GetInactiveMembers}; so bản tải \code{vw_MemberSummary}, thêm chỉ mục và bản lọc tại DB.
 
 \begin{expmetrics}
 Trước tối ưu & 8.223.471 & 5.000 & 3.879\\
@@ -432,26 +407,43 @@ Bổ sung chỉ mục & 1.708.008 & 1.782 & 730\\
 Bổ sung chỉ mục và lọc trong thủ tục & 192.779 & 197 & 44,0\\
 \end{expmetrics}
 
-Hai phương án đầu trả về 60.000 dòng, còn thủ tục mới trả về 34.236 hội viên cần gọi. Danh sách khớp với kết quả tự lọc của cách cũ. Số người thay đổi theo ngày chạy vì mốc 30 ngày tính từ hôm nay.
+\textbf{Kết luận.} Hai bản đầu trả 60.000 dòng; thủ tục trả 34.236 người, khớp danh sách tự lọc của bản cũ. Elapsed giảm 3.879 xuống 44,0 ms khi bỏ Index Spool và các tính toán hồ sơ không dùng.
 
-Khi chưa có chỉ mục theo hội viên, SQL Server tự dựng một chỉ mục tạm trên 2.160.000 dòng (Index Spool) mỗi lần chạy, mất khoảng 3,5 giây. Với \code{IX_CHECKIN_member_time}, lượt mới nhất nằm đầu tiên nên mỗi hội viên chỉ cần đọc một dòng. Thủ tục cũng bỏ phần tính gói tập và hạng hội viên mà danh sách này không dùng.
+\textbf{Giới hạn.} Các phương án không trả cùng số dòng thô; đối chiếu ở danh sách sau lọc. Mốc 30 ngày phụ thuộc ngày chạy.
 
 \planone{830 55 1720 215}{2.9cm}{inactive}{S10-before-plan}{Nhánh đọc \texttt{CHECKIN} trong kế hoạch cũ, dựng Index Spool trên 2.160.000 dòng.}
+
 \planone{0 280 2040 615}{3cm}{inactive}{S10-after-plan}{Tìm lần tập gần nhất của từng hội viên bằng chỉ mục.}
 
-\subsubsection{S10: Danh sách gói sắp hết hạn}
-Truy vấn lọc trạng thái từ \code{vw_MemberSummary}. Lần chụp trước ghi 726 ms elapsed/1.688 ms CPU, sau ghi 548 ms/1.310 ms. Các lần chạy khác biến động; không dùng cặp số này làm tốc độ điển hình. View tổng hợp nhiều quan hệ nên lợi ích không chỉ phụ thuộc một đường tra gói. UI sau cập nhật đã dùng trạng thái dưới 14 ngày của DB; các ảnh và thời gian cũ không phải bằng chứng đo lại bản UI mới.
+\subsubsection{S10 -- Gói sắp hết hạn}
 
-Hai danh sách đều ghi nhận 467 dòng. Số dòng và mẫu kết quả hiển thị chưa chứng minh toàn bộ hai tập kết quả giống nhau từng dòng.
+\textbf{Câu hỏi.} Chỉ mục tra gói có cải thiện truy vấn view tổng hợp?
+
+\textbf{Thay đổi được so sánh.} So hai lần chụp truy vấn trạng thái từ \code{vw_MemberSummary} trước/sau chỉ mục gói.
+
+\begin{tabularx}{\linewidth}{@{}P{.36\linewidth}Y@{}}
+\toprule
+\textbf{Phương án} & \textbf{Kết quả}\\
+\midrule
+Trước & Elapsed 726 ms; CPU 1.688 ms; 467 dòng.\\
+Sau & Elapsed 548 ms; CPU 1.310 ms; 467 dòng.\\
+\bottomrule\end{tabularx}
+
+\textbf{Kết luận.} Cặp số ghi nhận giảm thời gian, nhưng view tổng hợp nhiều quan hệ nên lợi ích không chỉ thuộc một đường tra gói.
+
+\textbf{Giới hạn.} Các lần khác biến động; cùng 467 dòng chưa chứng minh từng dòng giống nhau. Bộ lọc UI lúc chụp khác quy tắc dưới 14 ngày ở DB hiện tại; không coi đây là đo lại UI mới.
 
 \shot{0.96}{Assets/TV3/packages/screenshots/TV3-03-S10-before-plan.png}{Execution plan danh sách hết hạn S10 trước khi thêm chỉ mục.}{fig:tv3-s10-before}
+
 \shot{0.96}{Assets/TV3/packages/screenshots/TV3-03-S10-after-plan.png}{Execution plan danh sách hết hạn S10 sau khi thêm chỉ mục.}{fig:tv3-s10-after}
 
-%---------------- S6/S9 ----------------
-\subsubsection{S6 và S9: Quan sát ban đầu}
-Trong lần khảo sát ban đầu, truy vấn tính hoa hồng S5 mất 3 ms; phép đo S9 dưới đây mất 11 ms. Xét thời gian quan sát được và quy mô dữ liệu của hai phép thử, các truy vấn này chưa cho thấy nhu cầu bổ sung cấu hình vật lý chuyên biệt; có thể tiếp tục sử dụng các khóa và chỉ mục hiện có. Đây là nhận định cho từng lần đo trên dữ liệu thử, không khẳng định hiệu năng ở quy mô lớn hơn hoặc khi có nhiều truy cập đồng thời. Số đo S5 ban đầu không xác nhận hiệu năng của định nghĩa hoa hồng cuối cùng theo quy tắc đã chốt.
+\subsubsection{S6 và S9 -- Lịch PT, hiệu suất HLV}
 
-\noindent\begin{tabularx}{\linewidth}{@{}lYrr@{}}
+\textbf{Câu hỏi.} Các đường đọc hiện tại đã có bằng chứng cần thêm chỉ mục chưa?
+
+\textbf{Thay đổi được so sánh.} Giữ chỉ mục hiện có, ghi nhận hai lần chạy riêng; không có phép đo trước/sau chỉ mục ứng viên.
+
+\begin{tabularx}{\linewidth}{@{}lYrr@{}}
 \toprule
 \textbf{Phép đo} & \textbf{Logical reads được lưu} & \textbf{CPU (ms)} & \textbf{Elapsed (ms)}\\
 \midrule
@@ -460,26 +452,43 @@ S9 hiệu suất & \code{PT_APPOINTMENT} 145; \code{TRAINER_REVIEW} 150; \code{S
 \bottomrule
 \end{tabularx}
 
-Đây là hai lần chạy riêng lẻ; S9 có physical/read-ahead reads và cảnh báo bỏ qua NULL khi tổng hợp. Những lần khảo sát khác có thời gian khác nhau, phản ánh biến động giữa các lần chạy. Nhóm giữ chỉ mục hiện có cho S6/S9; không công bố mức tăng tốc do chỉ mục bổ sung.
+\textbf{Kết luận.} Lịch PT S6 ghi nhận 4 ms, hiệu suất S9 là 11 ms; nhóm chưa chọn thêm chỉ mục trong phạm vi dữ liệu này.
 
-%====================================================================
+\textbf{Giới hạn.} S9 có physical/read-ahead reads và cảnh báo bỏ qua NULL. Hai số đo riêng không xác nhận hiệu năng ở tải lớn hoặc mức tăng tốc do thêm chỉ mục.
+
 \subsection{Thực nghiệm phân vùng và dữ liệu tổng hợp}
+\label{sec:exp-aggregation}
 
-\subsubsection{Phân vùng dữ liệu}
-Trên cơ sở dữ liệu thực nghiệm sau tối ưu, nhóm kiểm tra số dòng của các phân vùng của chỉ mục cụm \code{CHECKIN}. Dữ liệu trong các tháng đã nạp có khoảng 360.000 dòng mỗi tháng; tháng 12 có 120 lượt tại thời điểm chụp. Kế hoạch thực thi của truy vấn danh sách check-in theo khung giờ ghi nhận truy cập một phân vùng cho tháng được chọn. Kết quả này phụ thuộc điều kiện lọc thời gian của truy vấn, không áp dụng cho mọi báo cáo.
+\subsubsection{Phân vùng và chi phí duy trì log}
+
+\textbf{Câu hỏi.} Có giới hạn được phân vùng khi lọc thời gian, và phải trả thêm chi phí gì?
+
+\textbf{Thay đổi được so sánh.} Kiểm tra phân vùng trên bản sau tối ưu; so chi phí ghi/lưu trữ của cấu hình CHECKIN trước và sau. Với cùng bộ chỉ mục, đọc có và không phân vùng được khảo sát riêng.
+
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+\textbf{Chỉ tiêu} & \textbf{Trước} & \textbf{Sau}\\
+\midrule
+Nhật ký ghi cho mỗi lượt vào & 440 byte & 820 byte\\
+Thời gian xử lý một lượt quét ra & 0,18 ms & 0,26 ms\\
+Dung lượng \texttt{CHECKIN} cùng chỉ mục & 86 MB & 179 MB\\
+\bottomrule
+\end{tabularx}
+
+\textbf{Kết luận.} Truy vấn danh sách theo khoảng giờ ghi nhận truy cập một phân vùng; các tháng đã nạp có khoảng 360.000 dòng/tháng, tháng 12 có 120 lượt lúc chụp. Cấu hình tối ưu đồng thời tăng dung lượng và chi phí ghi.
+
+\textbf{Giới hạn.} Với cùng chỉ mục, thời gian đọc có/không phân vùng gần nhau; không quy toàn bộ tăng tốc cho phân vùng. Nén một tháng khoảng 0,2 giây, cả bảng khoảng 1,2 giây chỉ là quan sát bảo trì riêng.
 
 \shot{0.9}{Assets/TV1/partition/screenshots/TV1-partition-rows.png}{Số dòng theo phân vùng của bảng check-in trong lần khảo sát.}{fig:tv1-partition-rows}
+
 \shot{0.9}{Assets/TV1/history/screenshots/TV1-S6-list-after-partition.png}{Phân vùng được truy cập khi tra danh sách check-in theo khoảng giờ.}{fig:tv1-partition-access}
 
-Trong phép thử bảo trì, nén một phân vùng tháng mất khoảng 0,2 giây và nén cả bảng khoảng 1,2 giây. Với cùng bộ chỉ mục, thời gian đọc có và không phân vùng gần nhau trong lần thử; không quy toàn bộ cải thiện truy vấn cho phân vùng.
-
-%---------------- S3 occupancy ----------------
-\subsubsection{S3 (T07): Tỷ lệ lấp đầy theo khung giờ}
+\subsubsection{S3.3 -- Lấp đầy một chi nhánh}
 \label{sec:tvone-s3}
-Quản lý xem số lượt vào và số người có mặt đầu mỗi giờ trong một ngày rồi so với sức chứa của chi nhánh. Truy vấn thử lấy ngày 16/11/2026, trả về 24 dòng cho một chi nhánh hoặc 288 dòng cho cả 12 chi nhánh. Cách lưu và cập nhật bảng tổng hợp được trình bày tại Mục~\ref{sec:tvone-hourly}.
 
-\paragraph*{S3.3 -- Lấp đầy tại một chi nhánh}
-Quản lý chi nhánh 1 xem 24 khung giờ của ngày 16/11/2026.
+\textbf{Câu hỏi.} Chỉ mục đã đủ giảm chi phí đếm theo giờ, hay cần viết lại và tổng hợp?
+
+\textbf{Thay đổi được so sánh.} Lấy 24 khung giờ ngày 16/11/2026 tại chi nhánh 1; lần lượt thêm chỉ mục, viết lại cách đếm và đọc bảng tổng hợp đã làm mới.
 
 \begin{expmetrics}
 Trước tối ưu & 12.997.028 & 8.943 & 8.982\\
@@ -488,10 +497,15 @@ Viết lại truy vấn, tính từ \code{CHECKIN} & 883 & 26 & 28\\
 Sử dụng bảng tổng hợp & 9 & 0 & 0,6\\
 \end{expmetrics}
 
-Truy vấn ban đầu đếm lại từ đầu cho từng giờ, một lần cho lượt vào và một lần cho người có mặt. Bảng tạm vì vậy bị đọc đi đọc lại, tốn gần 13 triệu lượt đọc. Có chỉ mục theo chi nhánh và giờ vào thì không cần bảng tạm nữa, còn 450 ms. Nhóm viết lại truy vấn để chỉ lấy dữ liệu của ngày một lần rồi mới chia ra 24 giờ, còn 28 ms. Ngày đã có trong bảng tổng hợp thì chỉ cần đọc 9 trang.
+\textbf{Kết luận.} Chỉ mục đưa 8.982 xuống 450 ms; viết lại còn 28 ms, và đọc tổng hợp còn 0,6 ms. Lợi ích lớn nhất không đến từ chỉ mục đơn lẻ.
 
-\paragraph*{S3.4 -- Lấp đầy của cả 12 chi nhánh}
-Ban giám đốc xem cùng ngày cho toàn hệ thống, gồm 288 dòng.
+\textbf{Giới hạn.} Đọc tổng hợp chỉ áp dụng cho ngày đã có dữ liệu đầy đủ; chi phí làm mới chưa nằm trong bảng. Một lần làm mới được ghi nhận khoảng 0,06 giây, không phải bảo đảm cho mọi lần nạp.
+
+\subsubsection{S3.4 -- Lấp đầy toàn hệ thống}
+
+\textbf{Câu hỏi.} Kết quả có còn hiệu quả khi báo cáo gồm cả 12 chi nhánh?
+
+\textbf{Thay đổi được so sánh.} Cùng ngày 16/11/2026 nhưng trả 288 dòng; giữ bốn phương án như phép thử một chi nhánh.
 
 \begin{expmetrics}
 Trước tối ưu & 13.253.666 & 15.620 & 15.732\\
@@ -500,71 +514,42 @@ Viết lại truy vấn, tính từ \code{CHECKIN} & 11.099 & 281 & 135\\
 Sử dụng bảng tổng hợp & 9 & 0 & 0,7\\
 \end{expmetrics}
 
-Số lần đếm tăng gấp 12 nên có chỉ mục vẫn mất hơn 5 giây. Cách viết mới còn 135 ms, bảng tổng hợp vẫn chỉ đọc 9 trang.
+\textbf{Kết luận.} Bản chỉ thêm chỉ mục vẫn mất 5.436 ms; viết lại còn 135 ms và đọc tổng hợp còn 0,7 ms với 9 reads.
+
+\textbf{Giới hạn.} Ngày chưa tổng hợp phải tính từ log, có thể cần cả lượt qua đêm từ tháng trước. Ảnh UI chụp sau 3 giây chỉ minh họa trạng thái tải, không tự đo chính xác thời gian phản hồi.
 
 \planone{0 76 1600 583}{5.1cm}{occupancy}{S3-before-plan}{Quét \texttt{CHECKIN} và dựng chỉ mục tạm (Index Spool) để đếm theo từng giờ.}
+
 \planone{0 135 1270 644}{5.6cm}{occupancy}{S3-after-plan}{Tìm 288 dòng của ngày 16/11 trên bảng tổng hợp.}
 
-\paragraph*{Kiểm tra trên ứng dụng}
-Hai ảnh dưới chụp trang báo cáo 3 giây sau khi chọn ngày 16/11: bản cũ vẫn đang tải, bản mới đã hiển thị. Tài liệu nhóm ghi thời gian tương ứng 16,6 giây và 0,03 giây; các ảnh minh họa trạng thái tại mốc 3 giây, không tự thể hiện chính xác hai thời gian đó.
+\subsubsection{S3 -- Báo cáo lấp đầy trên giao diện}
+
+\textbf{Câu hỏi.} Sau khi chọn ngày, giao diện đã trả kết quả ở cùng mốc quan sát chưa?
+
+\textbf{Thay đổi được so sánh.} Chọn ngày 16/11/2026 và chụp hai bản sau 3 giây; giữ đây là quan sát UI riêng với phép đo SQL.
+
+\begin{tabularx}{\linewidth}{@{}P{.36\linewidth}Y@{}}
+\toprule
+\textbf{Phương án} & \textbf{Kết quả}\\
+\midrule
+Trước tối ưu & Sau 3 giây vẫn đang tải.\\
+Sau tối ưu & Sau 3 giây đã hiển thị; chi nhánh 1 có 243 lượt vào lúc 17 giờ.\\
+\bottomrule\end{tabularx}
+
+\textbf{Kết luận.} Hai ảnh cho thấy khác biệt trạng thái tải ở cùng mốc quan sát.
+
+\textbf{Giới hạn.} Tài liệu nhóm ghi 16,6 giây và 0,03 giây; ảnh tại mốc 3 giây không tự chứng minh chính xác hai thời gian đó.
 
 \planone{90 328 2025 923}{3.75cm}{occupancy}{S3-before-web}{Trang báo cáo trước tối ưu, sau 3 giây vẫn đang tải.}
+
 \planone{90 0 2025 1998}{12.6cm}{occupancy}{S3-after-web}{Trang báo cáo sau tối ưu, sau 3 giây. Chi nhánh 1 có nhiều lượt vào nhất lúc 17 giờ, 243 lượt.}
 
-%---------------- S3 revenue ----------------
-\subsubsection{S3 (T08): Doanh thu theo kỳ và chi nhánh}
+\subsubsection{S3.1 -- Doanh thu theo thời gian}
 \label{sec:tvfour-s3}
-Khi quản lý thay đổi kỳ báo cáo, hệ thống phải tính lại tiền từng hóa đơn từ các dòng hàng. Nhóm thử hai cách giảm số trang cần đọc, gồm bổ sung chỉ mục và lưu sẵn doanh thu theo ngày tại từng chi nhánh.
 
-\textbf{Tần suất dự kiến.} Theo QT11, mỗi chi nhánh xem doanh thu theo kỳ khoảng một lần mỗi ngày. Ban giám đốc còn cần so sánh kết quả giữa 12 chi nhánh.
+\textbf{Câu hỏi.} Thêm chỉ mục hay đọc tổng hợp giúp hơn khi phần lớn hóa đơn đều thỏa điều kiện?
 
-\noindent\begin{tabularx}{\linewidth}{@{}lYrl@{}}
-\toprule
-\textbf{Mã} & \textbf{Nghiệp vụ} & \textbf{Lượt/tháng} & \textbf{Phạm vi}\\
-\midrule
-S3 & Xem doanh thu theo kỳ tại chi nhánh & 360 & 30 lượt/chi nhánh\\
-   & So sánh doanh thu các chi nhánh & 90 & Toàn hệ thống\\
-\bottomrule
-\end{tabularx}
-
-\textbf{Quy mô dữ liệu.} Trong 90.000 hóa đơn, có 85.500 hóa đơn đã thanh toán. Bảng tổng hợp có 2.016 dòng cho sáu tháng theo dõi.
-
-\noindent\begin{tabularx}{\linewidth}{@{}YrYr@{}}
-\toprule
-\textbf{Bảng} & \textbf{Số dòng} & \textbf{Bảng} & \textbf{Số dòng}\\
-\midrule
-\code{INVOICE} & 90.000 & \code{INVOICE_LINE} & 180.000\\
-\code{BRANCH} & 12 & \code{BRANCH_DAILY_REVENUE} & 2.016\\
-\bottomrule
-\end{tabularx}
-
-\textbf{Thiết kế chỉ mục (A4).} Khóa chính giúp tìm hóa đơn theo mã. Báo cáo lại lọc theo trạng thái và ngày thanh toán. Phương án \emph{Trước tối ưu} giữ các khóa và chỉ mục ban đầu. Phương án \emph{Bổ sung chỉ mục} sử dụng chỉ mục \code{IX_INVOICE_report_paid}.
-
-\noindent\begin{tabularx}{\linewidth}{@{}p{.23\linewidth}Yp{.29\linewidth}@{}}
-\toprule
-\textbf{Bảng và mục đích} & \textbf{Cột khóa theo thứ tự} & \textbf{Cột lưu kèm}\\
-\midrule
-Hóa đơn theo kỳ & \code{status}, \code{paid_at}, \code{branch_id} & \code{invoice_id}, \code{discount}\\
-\bottomrule
-\end{tabularx}
-
-\textbf{Bảng tổng hợp theo ngày.} Với mỗi hóa đơn đã thanh toán, nhóm cộng tiền các dòng hàng trước khi trừ giảm giá một lần. Nếu trừ ngay trên từng dòng, hóa đơn có hai mặt hàng sẽ bị trừ giảm giá hai lần. Bảng \code{BRANCH_DAILY_REVENUE} lưu một dòng cho mỗi ngày và chi nhánh có phát sinh doanh thu.
-
-\noindent\begin{tabularx}{\linewidth}{@{}llY@{}}
-\toprule
-\textbf{Thuộc tính} & \textbf{Kiểu dữ liệu} & \textbf{Ý nghĩa}\\
-\midrule
-\code{paid_day} & \code{date} & Ngày thanh toán, đứng đầu khóa chính cụm.\\
-\code{branch_id} & \code{int} & Chi nhánh, thành phần thứ hai của khóa.\\
-\code{invoices} & \code{bigint} & Số hóa đơn đã thanh toán.\\
-\code{net_revenue} & \code{decimal(38,4)} & Doanh thu sau giảm giá.\\
-\bottomrule
-\end{tabularx}
-
-Phép làm mới cập nhật toàn bộ bảng trong một giao dịch. Nhiều báo cáo có thể dùng lại cùng một lần tổng hợp. Khi hóa đơn thay đổi, cần làm mới bảng trước khi báo cáo số liệu mới. Thời gian đo dưới đây chỉ tính phần đọc.
-
-\paragraph*{S3.1 -- Doanh thu theo ngày, tháng, quý và năm}
-Quản lý xem doanh thu từ 01/06 đến hết 30/11/2026. Truy vấn dùng \code{ROLLUP} để trả về 178 dòng gồm các mức ngày, tháng, quý và năm. Dòng tổng năm chỉ bao gồm sáu tháng đã lọc. Cả ba phương án trả về 85.500 hóa đơn với doanh thu 704.562.020.000 đồng.
+\textbf{Thay đổi được so sánh.} Lọc 01/06--30/11/2026, ROLLUP theo ngày/tháng/quý/năm, 178 dòng kết quả. So bản gốc, chỉ mục báo cáo và bảng doanh thu ngày gồm 2.016 dòng.
 
 \begin{expmetricsio}
 Trước tối ưu & 2.135 & 0 & 219 & 294\\
@@ -572,16 +557,21 @@ Bổ sung chỉ mục & 1.726 & 9 & 282 & 507\\
 Sử dụng bảng tổng hợp & 13 & 1 & 0 & 160\\
 \end{expmetricsio}
 
-Có tới 95\% hóa đơn thỏa điều kiện. Chỉ mục \code{IX_INVOICE_report_paid} giảm lượt đọc hóa đơn từ 1.145 xuống 632 nhưng vẫn cần 990 lượt đọc chi tiết. Cả hai kế hoạch đầu đều có phép sắp xếp ghi dữ liệu tạm xuống \code{tempdb}. Sau khi thêm chỉ mục, phép nối băm cũng phải ghi tạm và phát sinh 104 lượt đọc \code{Workfile}.
+\textbf{Kết luận.} Chỉ mục làm elapsed tăng từ 294 lên 507 ms trong lần đo; đọc tổng hợp còn 160 ms. Cả ba cho 85.500 hóa đơn, doanh thu 704.562.020.000 đồng; 95\% hóa đơn thỏa bộ lọc nên chỉ mục không tránh được phần lớn chi tiết.
 
-Khi chuyển sang bảng tổng hợp, truy vấn chỉ cần cộng các số liệu của 2.016 dòng ngày và chi nhánh. Thời gian giảm 134 ms (45,58\%) so với ban đầu và 347 ms (68,44\%) so với khi chỉ thêm chỉ mục.
+\textbf{Giới hạn.} Có ghi tạm xuống \code{tempdb} ở hai plan đầu; đây là lần đo SSMS riêng, không kết luận chỉ mục luôn làm chậm. Tổng hợp chỉ ở DB thử nghiệm, không tính chi phí làm mới.
 
 \planfour{3.25cm}{revenue}{S3-01-time-before}{S3.1 -- Quét hóa đơn và dòng hàng trước khi tạo chỉ mục.}
+
 \planfour{3.25cm}{revenue}{S3-01-time-after}{S3.1 -- Tìm hóa đơn theo chỉ mục, vẫn phải xử lý từng dòng hàng.}
+
 \planfour{3.25cm}{revenue}{S3-01-time-after2}{S3.1 -- Tổng hợp theo kỳ từ số liệu từng ngày.}
 
-\paragraph*{S3.2 -- So sánh doanh thu giữa các chi nhánh}
-Ban giám đốc cần so sánh doanh thu tháng 11/2026 của 12 chi nhánh. Truy vấn lọc từ đầu ngày 01/11 đến trước ngày 01/12 và nhóm theo mã chi nhánh. Cả ba lần chạy đều trả về 12 dòng. Chẳng hạn, chi nhánh 25 có 1.250 hóa đơn với doanh thu 15.206.460.000 đồng.
+\subsubsection{S3.2 -- So sánh doanh thu chi nhánh}
+
+\textbf{Câu hỏi.} Đọc doanh thu ngày có giảm việc cho báo cáo tháng của 12 chi nhánh?
+
+\textbf{Thay đổi được so sánh.} Lọc từ 01/11 đến trước 01/12/2026; so cùng ba phương án của S3.1, trả 12 dòng.
 
 \begin{expmetricsio}
 Trước tối ưu & 2.135 & 0 & 94 & 103\\
@@ -589,17 +579,35 @@ Bổ sung chỉ mục & 1.099 & 6 & 110 & 137\\
 Sử dụng bảng tổng hợp & 5 & 0 & 0 & 52\\
 \end{expmetricsio}
 
-Sau khi tạo chỉ mục, lượt đọc trên \code{INVOICE} giảm từ 1.145 xuống 109. Tuy nhiên, 990 lượt đọc còn lại đều thuộc \code{INVOICE_LINE}. Thời gian tăng 34 ms trong lần đo này. Với khóa cụm bắt đầu bằng ngày, SQL Server tìm được 336 dòng thuộc tháng 11 rồi nhóm theo chi nhánh. Số lượt đọc giảm còn 5 và thời gian giảm 49,51\% so với ban đầu.
+\textbf{Kết luận.} Chỉ mục giảm đọc hóa đơn nhưng vẫn cần 990 reads chi tiết, elapsed tăng 103 lên 137 ms. Tổng hợp đọc 336 dòng ngày, còn 5 reads và 52 ms; ví dụ chi nhánh 25 có 1.250 hóa đơn, doanh thu 15.206.460.000 đồng.
+
+\textbf{Giới hạn.} Phép đo đọc không bao gồm làm mới và chưa xác nhận hiệu năng dưới nhiều phiên báo cáo cạnh tranh.
 
 \planfour{3.65cm}{revenue}{S3-02-branch-before}{S3.2 -- Quét cả hai bảng để tính doanh thu tháng 11.}
+
 \planfour{3.65cm}{revenue}{S3-02-branch-after}{S3.2 -- Tìm theo kỳ thanh toán và quét chi tiết hóa đơn.}
+
 \planfour{3.65cm}{revenue}{S3-02-branch-after2}{S3.2 -- Tìm 336 dòng theo ngày, trả về 12 chi nhánh.}
 
-%====================================================================
 \subsection{Kiểm chứng tính đúng đắn và ràng buộc toàn vẹn}
+\label{sec:exp-correctness}
 
-\subsubsection{Đối chiếu kết quả S3, S6 và S10}
-Nhóm so sánh hai tập kết quả bằng \code{EXCEPT} theo hai chiều trong 14 trường hợp, gồm lượt qua đêm, lượt vào ra đúng 0 giờ và lượt quên quét ra. Các cột phút của lượt đang mở được chuẩn hóa trước khi so; ảnh kết quả ghi nhận số dòng khác biệt bằng 0. Phép so sánh tập hợp không kiểm tra số lần xuất hiện của các dòng trùng hoàn toàn.
+\subsubsection{Đối chiếu truy vấn log sau thay đổi}
+
+\textbf{Câu hỏi.} Viết lại truy vấn có giữ kết quả ở các ranh giới ngày và lượt chưa ra?
+
+\textbf{Thay đổi được so sánh.} Dùng dữ liệu biên tạo trong giao dịch rồi rollback, đối chiếu \code{EXCEPT} hai chiều cho 14 trường hợp S3, S6 và S10; chuẩn hóa cột phút của lượt đang mở.
+
+\begin{tabularx}{\linewidth}{@{}P{.36\linewidth}Y@{}}
+\toprule
+\textbf{Phương án} & \textbf{Kết quả}\\
+\midrule
+Truy vấn tham chiếu và bản mới & 14 trường hợp có số dòng sai khác bằng 0 trong ảnh kết quả.\\
+\bottomrule\end{tabularx}
+
+\textbf{Kết luận.} Bản mới khớp tập kết quả tham chiếu trong các trường hợp qua đêm, đúng 0 giờ và quên quét ra đã thử.
+
+\textbf{Giới hạn.} \code{EXCEPT} không kiểm tra số lần xuất hiện của các dòng trùng hoàn toàn. Bộ ca biên không thay thế mọi dữ liệu hay kiểm thử đồng thời.
 
 \begin{figure}[H]
 \centering
@@ -608,14 +616,19 @@ Nhóm so sánh hai tập kết quả bằng \code{EXCEPT} theo hai chiều trong
 \label{fig:tv1-compare}
 \end{figure}
 
-Phép so sánh sử dụng dữ liệu biên được tạo trong giao dịch rồi rollback. Các trường hợp này không thay thế kiểm thử đồng thời hay xác nhận mọi bộ dữ liệu.
+\subsubsection{S5 -- Lịch sử và điều chuyển nhân sự}
 
-\subsubsection{Lịch sử nhân sự và phân công (S2/S5)}
-Ảnh trước thay đổi cho thấy ranh giới phân công/lương đúng, nhưng ghi trực tiếp vẫn có thể tạo phân công lịch sử chồng lấn. Điều chuyển bị chặn khi có buổi PT hoàn thành từ ngày hiệu lực; bản cài đặt duy trì bảo vệ lịch hoàn thành và bổ sung kiểm tra hồi tố, vai trò cùng trigger chống chồng lấn.
+\textbf{Câu hỏi.} Các ranh giới hiệu lực và điều chuyển có giữ đúng phân công và lịch PT?
 
-\shot{0.96}{Assets/TV3/staff/screenshots/TV3-02-before-tests.png}{Kết quả kiểm tra trước thay đổi, gồm hai quan sát chẩn đoán.}{fig:tv3-staff-before}
+\textbf{Thay đổi được so sánh.} Kiểm tra bản có trigger chống chồng lấn và bảo vệ điều chuyển/hồi tố; giữ dữ liệu thử trong giao dịch rollback.
 
-Sau thay đổi, cả 10 trường hợp đều ghi nhận PASS.
+\begin{tabularx}{\linewidth}{@{}P{.36\linewidth}Y@{}}
+\toprule
+\textbf{Phương án} & \textbf{Kết quả}\\
+\midrule
+Trước & Ranh giới phân công/lương đúng, nhưng ghi trực tiếp vẫn có thể tạo chồng lấn lịch sử.\\
+Sau & 10 trường hợp chức năng đều PASS.\\
+\bottomrule\end{tabularx}
 
 \begin{longtable}{@{}P{0.08\linewidth}P{0.84\linewidth}@{}}
 \toprule
@@ -634,17 +647,24 @@ Sau thay đổi, cả 10 trường hợp đều ghi nhận PASS.
 \bottomrule
 \end{longtable}
 
-\shot{0.96}{Assets/TV3/staff/screenshots/TV3-02-after-tests.png}{10 trường hợp kiểm thử chức năng sau điều chỉnh.}{fig:tv3-staff-after}
+\textbf{Kết luận.} Bộ ca xác nhận các điều kiện đã liệt kê, gồm đặt PT liên chi nhánh và từ chối phân công không hợp lệ. Tra phân công/lương tại bốn mốc ngày ghi 8 reads mỗi bảng, 0 ms hiển thị; plan riêng có seek.
 
-Truy vấn as-of lấy phân công bao phủ ngày cần tra và lương có ngày hiệu lực gần nhất không sau ngày đó. Plan chụp riêng cho thấy seek ở hai bảng. Ảnh Messages thuộc phép tra bốn mốc ngày trong kiểm thử, ghi 8 logical reads mỗi bảng và 0 ms hiển thị; không quy các số này cho toàn bộ thủ tục điều chuyển hoặc cho plan chụp riêng.
+\textbf{Giới hạn.} Các ca chạy tuần tự và rollback; không chứng minh an toàn hai phiên sau commit. Số reads của bốn lần tra không đại diện toàn thủ tục điều chuyển.
+
+\shot{0.96}{Assets/TV3/staff/screenshots/TV3-02-before-tests.png}{Kết quả kiểm tra trước thay đổi, gồm hai quan sát chẩn đoán.}{fig:tv3-staff-before}
+
+\shot{0.96}{Assets/TV3/staff/screenshots/TV3-02-after-tests.png}{10 trường hợp kiểm thử chức năng sau điều chỉnh.}{fig:tv3-staff-after}
 
 \shot{0.96}{Assets/TV3/staff/screenshots/TV3-02-history-plan.png}{Plan tra phân công và lương theo ngày.}{fig:tv3-history-plan}
 
-Các trường hợp chức năng chạy tuần tự và rollback dữ liệu thử. Kết quả chưa chứng minh an toàn hai phiên sau commit; sửa trực tiếp lịch sử không chồng lấn hoặc lương hồi tố vẫn cần bảo vệ bổ sung.
+\subsubsection{S5 -- Hoa hồng theo ngày dạy}
 
-\subsubsection{S5: Hoa hồng và ví dụ lương cơ bản}
 \label{sec:s5-correctness}
-Bộ kiểm thử hoa hồng được thực hiện trên SQL Server ngày 27/12/2026. Cả năm trường hợp đều đạt PASS; cửa sổ Messages ghi nhận hoàn tất thành công.
+
+\textbf{Câu hỏi.} Điều chuyển hoặc dạy khác chi nhánh có làm phân bổ hoa hồng sai?
+
+\textbf{Thay đổi được so sánh.} Kiểm thử thủ tục hoa hồng trên SQL Server ngày 27/12/2026, so với kết quả mong đợi; không có bộ trước/sau về hiệu năng.
+
 \begin{longtable}{@{}P{0.55\linewidth}P{0.37\linewidth}@{}}
 \toprule
 \textbf{Trường hợp} & \textbf{Kết quả}\\
@@ -656,17 +676,53 @@ Thiếu đơn giá tháng ngày dạy & PASS: từ chối tính hoa hồng.\\
 Kỳ không có buổi hoàn thành & PASS: không trả dòng kết quả.\\
 \bottomrule
 \end{longtable}
-Dữ liệu thử được rollback sau mỗi trường hợp. Kết quả này kiểm tra phép tính hoa hồng; không dùng làm bằng chứng cho cạnh tranh hai phiên.
 
-Phép tính tham chiếu lương cơ bản dùng 14 ngày ở chi nhánh A với mức tháng 10.000.000 đồng và 17 ngày ở B với mức tháng 12.000.000 đồng, trong tháng 12 có 31 ngày. Kết quả lần lượt là 4.516.129,03 và 6.580.645,16 đồng; tổng 11.096.774,19 đồng khớp giá trị mong đợi và ghi nhận PASS. Đây là ví dụ kiểm tra công thức trên dữ liệu minh họa, không phải kiểm thử một chức năng tổng lương đã triển khai trong ứng dụng.
+\textbf{Kết luận.} Cả 5 ca PASS; bộ thử từ chối thiếu dữ liệu hiệu lực/đơn giá và phân bổ theo nơi công tác tại ngày dạy. UI minh họa HLV 1001 có 8 buổi, 800.000 đồng, chia 3 và 5 buổi cho hai chi nhánh.
 
-Ảnh dưới đây minh họa hoa hồng tháng 12/2026 của HLV 1001: 8 buổi, tổng 800.000 đồng, chia 3 và 5 buổi cho hai chi nhánh trả hoa hồng.
+\textbf{Giới hạn.} Mỗi ca rollback dữ liệu thử, không kiểm tra cạnh tranh hai phiên. Chưa có phép đo lặp hiệu năng của định nghĩa hoa hồng này.
 
 \shot{0.95}{Assets/TV2/s5.png}{Hoa hồng theo chi nhánh công tác có hiệu lực tại ngày dạy.}{fig:tv2-s5-ui}
 
-%====================================================================
+\subsubsection{S5 -- Công thức lương cơ bản theo ngày}
+
+\textbf{Câu hỏi.} Ví dụ điều chuyển giữa tháng có cộng đúng phần lương của từng chi nhánh?
+
+\textbf{Thay đổi được so sánh.} Kiểm tra phép tính tham chiếu tháng 12 có 31 ngày: 14 ngày ở A với mức tháng 10.000.000 đồng, 17 ngày ở B với mức tháng 12.000.000 đồng.
+
+\begin{tabularx}{\linewidth}{@{}P{.36\linewidth}Y@{}}
+\toprule
+\textbf{Phương án} & \textbf{Kết quả}\\
+\midrule
+Chi nhánh A & 4.516.129,03 đồng.\\
+Chi nhánh B & 6.580.645,16 đồng.\\
+Tổng so với mong đợi & 11.096.774,19 đồng; PASS.\\
+\bottomrule\end{tabularx}
+
+\textbf{Kết luận.} Phép tính tham chiếu khớp giá trị mong đợi theo số ngày hiệu lực.
+
+\textbf{Giới hạn.} Chưa có chức năng tổng lương cơ bản trong ứng dụng; PASS của ví dụ công thức không phải PASS của một thủ tục lương đã triển khai.
+
 \subsection{Kiểm thử giao dịch đồng thời}
-Nhóm thực hiện đặt lịch PT đồng thời qua hai phiên giao diện. Hai phiên chọn cùng HLV Benchmark staff 1, chi nhánh Benchmark branch 1, ngày 28/12/2026 và giờ 06:00, với hai gói của hai hội viên. Phiên thứ nhất hiển thị lịch 06:00--07:00 đã được ghi nhận; phiên thứ hai nhận thông báo ``HLV đã có lịch ở giờ này''. Kết quả xác nhận hệ thống chấp nhận một yêu cầu và từ chối yêu cầu trùng trong tình huống UI đã thử.
+\label{sec:exp-concurrency}
+
+\subsubsection{S2 -- Hai phiên đặt cùng HLV và giờ}
+
+\textbf{Câu hỏi.} Hai yêu cầu cạnh tranh có cùng ghi được một khung giờ của HLV?
+
+\textbf{Thay đổi được so sánh.} Hai phiên UI chọn HLV Benchmark staff 1, chi nhánh Benchmark branch 1, ngày 28/12/2026, giờ 06:00, bằng hai gói của hai hội viên. Chạy cơ chế đặt lịch đã cài đặt; không có bản đối chứng trước thay đổi.
+
+\begin{tabularx}{\linewidth}{@{}P{.36\linewidth}Y@{}}
+\toprule
+\textbf{Phương án} & \textbf{Kết quả}\\
+\midrule
+Trước thay đổi & Không có phép thử đối chứng được lưu.\\
+Phiên thứ nhất & Lịch 06:00--07:00 được ghi nhận.\\
+Phiên thứ hai & Bị từ chối: HLV đã có lịch ở giờ này.\\
+\bottomrule\end{tabularx}
+
+\textbf{Kết luận.} Hệ thống chỉ chấp nhận một lịch trong tình huống đã thử.
+
+\textbf{Giới hạn.} Hai phiên UI không thay thế kiểm thử mọi thứ tự xen kẽ hoặc tải nhiều người dùng; chưa đo throughput hay thời gian chờ.
 
 \begin{figure}[H]
 \centering
@@ -675,6 +731,7 @@ Nhóm thực hiện đặt lịch PT đồng thời qua hai phiên giao diện. 
 \caption{Hai phiên UI chọn cùng HLV và khung giờ trước khi gửi yêu cầu.}
 \label{fig:tv2-s2-before}
 \end{figure}
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.30\linewidth,height=0.28\textheight,keepaspectratio]{Assets/TV2/s2_member1_after.png}\hfill
@@ -683,9 +740,6 @@ Nhóm thực hiện đặt lịch PT đồng thời qua hai phiên giao diện. 
 \label{fig:tv2-s2-conflict}
 \end{figure}
 
-Phạm vi kết luận là tình huống hai phiên UI trên; đây không phải phép thử tải nhiều người dùng.
-
-%====================================================================
 \subsection{Đánh giá và hạn chế}
 
 \subsubsection{Đánh giá năm vấn đề bắt buộc}
@@ -695,30 +749,29 @@ Nhóm có căn cứ cho bước tra gói và lịch sử nhân sự; S8 hỗ tr�
 \begin{itemize}
   \item Chỉ mục tra gói giảm reads, nhưng dung lượng và chi phí bảo trì khi ghi chưa được đo.
   \item Kết quả thời gian biến động giữa các lần chạy, chưa đại diện tải vận hành.
-  \item Nhóm mới đo từng truy vấn trên một máy, chưa thử tải nhiều người dùng cùng lúc.
+  \item Nhóm đo trên một máy, bổ sung phép thử hai phiên SQL cho S1 và hai phiên UI cho S2; chưa thử tải nhiều người dùng cùng lúc.
+  \item Phép thử S1 giữa hai chi nhánh ghi nhận số lượt phải chờ giảm từ 100 xuống 18 hoặc 82 tùy mã hội viên; khóa khoảng bảo vệ lượt đang mở vẫn có thể gây chờ.
   \item Báo cáo lấp đầy của ngày hôm nay vẫn phải đọc cả các tháng trước để không sót lượt qua đêm, nên sẽ chậm dần khi dữ liệu tăng.
   \item Quy tắc hoa hồng đã qua 5 ca kiểm thử SQL; bảo vệ sửa hồi tố trực tiếp vẫn là giới hạn.
   \item Tổng lương cơ bản trong ứng dụng vẫn chưa triển khai.
 \end{itemize}
 
-% %====================================================================
-% \subsection{Ảnh minh chứng bổ sung}
-
-% \subsubsection{S1: Messages của toàn thủ tục check-in}
-% Đây là các lần chạy SSMS riêng; thời gian trên ảnh không phải trung vị của bảng đo lặp.
-% \shot{0.92}{Assets/TV1/checkin/screenshots/TV1-S1-before-messages.png}{Messages của lần gọi S1 trước tối ưu, trong giao dịch rollback.}{fig:tv1-s1-msg-before}
-% \shot{0.92}{Assets/TV1/checkin/screenshots/TV1-S1-after-messages.png}{Messages của lần gọi S1 sau tối ưu, trong giao dịch rollback.}{fig:tv1-s1-msg-after}
-
-% \subsubsection{Tra gói và danh sách sắp hết hạn}
-% Các ảnh được chép nguyên bản từ bộ bằng chứng nhóm. Chi phí lưu trữ và bảo trì khi ghi của chỉ mục chưa được đo.
-% \shot{0.96}{Assets/TV3/packages/screenshots/TV3-03-dataset-baseline.png}{Dữ liệu nền và trạng thái chỉ mục trước thử nghiệm.}{fig:tv3-dataset}
-% \shot{0.72}{Assets/TV3/packages/screenshots/TV3-03-S1-S10-before-results.png}{Kết quả tra gói và danh sách hết hạn trước khi thêm chỉ mục.}{fig:tv3-results-before}
-% \shot{0.72}{Assets/TV3/packages/screenshots/TV3-03-S1-S10-after-results.png}{Kết quả tra gói và danh sách hết hạn sau khi thêm chỉ mục.}{fig:tv3-results-after}
-% \shot{0.72}{Assets/TV3/packages/screenshots/TV3-03-S1-S10-before-messages.png}{Messages chứa số liệu S1 và S10 trước khi thêm chỉ mục.}{fig:tv3-messages-before}
-% \shot{0.72}{Assets/TV3/packages/screenshots/TV3-03-S1-S10-after-messages.png}{Messages chứa số liệu S1 và S10 sau khi thêm chỉ mục.}{fig:tv3-messages-after}
-
-% \subsubsection{Tồn kho và lịch sử nhân sự}
-% \shot{0.96}{Assets/TV3/inventory/screenshots/TV3-04-S8-messages.png}{Messages truy vấn tồn kho.}{fig:tv3-s8-messages}
-% \shot{0.96}{Assets/TV3/staff/screenshots/TV3-02-history-messages.png}{Messages của phép tra lịch sử tại các mốc ngày kiểm thử.}{fig:tv3-history-messages}
+\par\medskip\noindent\textbf{Phạm vi bảo đảm các ràng buộc liên bảng.}
+Chương 7 đặc tả quy tắc nghiệp vụ; danh mục đối tượng ở trên không đồng nghĩa
+mọi quy tắc đều đã được bảo đảm đầy đủ. Đối chiếu các đường ghi hiện có cho thấy:
+\begin{longtable}{@{}P{0.23\linewidth}P{0.69\linewidth}@{}}
+\toprule
+\textbf{Ràng buộc} & \textbf{Phạm vi cài đặt hiện hành} \\
+\midrule\endhead
+Chi nhánh & Có thủ tục bổ sung quản lý, nhân viên và xử lý check-out; chưa có kiểm tra đầy đủ điều kiện mở và giao dịch phối hợp tạm đóng, xử lý lịch PT, điều chuyển toàn bộ nhân viên. \\
+Dịch vụ chi nhánh & Thủ tục gỡ dịch vụ cảnh báo khi có gói còn hiệu lực trong hệ thống; chưa kiểm tra riêng lịch PT của chi nhánh bị gỡ. \\
+RB-HV-03 & CHECK chỉ bảo đảm số lượt NULL hoặc không âm; giới hạn theo từng loại gói phụ thuộc đường cấp và sử dụng gói, không được CHECK liên bảng bảo vệ trước mọi lệnh ghi trực tiếp. \\
+Hóa đơn và nhập kho; RB-KC-07 & Các giao dịch ứng dụng tạo chi tiết, nhập tồn và chặn xác nhận lại hóa đơn đã trả. Chưa có trigger bảo vệ toàn bộ tính bất biến, sự tồn tại chi tiết và phân loại dòng trước mọi lệnh ghi trực tiếp. \\
+RB-HD-06 & Giá được đọc lại khi thanh toán; hạng áp dụng đã được ghi khi lập hóa đơn và dùng để tính giảm giá. Việc xác định lại hạng tại thời điểm thanh toán không được suy diễn từ bước cập nhật giá. \\
+Ngưỡng hạng & Có UQ/CHECK ngưỡng và FK từ hóa đơn đến hạng; chưa có cơ chế bảo vệ đầy đủ thứ tự các hạng hoặc phiên bản ngưỡng đã áp dụng trước thao tác cập nhật trực tiếp. \\
+Hoàn thành và đánh giá PT & Thủ tục hoàn thành kiểm tra HLV, trạng thái, giờ kết thúc và số buổi; chưa đối chiếu lượt check-in bao phủ buổi tập. Thủ tục đánh giá kiểm tra chủ gói, lịch hoàn thành, điểm và tính duy nhất; chưa kiểm tra hạn 7 ngày. \\
+RB-NS-04 & Điều chuyển chặn một số thay đổi hồi tố; trigger chống chồng lấn không bảo vệ mọi lệnh sửa/xóa trực tiếp lịch sử phân công, lương, lịch hoàn thành và đơn giá. \\
+RB-NS-05 & Có dữ liệu lịch sử lương và phân công; chưa có thủ tục tổng hợp đầy đủ lương cơ bản theo ngày hiệu lực. Thủ tục hoa hồng không thay thế phép tính này. \\
+\bottomrule\end{longtable}
 
 \endgroup

@@ -84,12 +84,12 @@ thì lễ tân bấm ``Ghi giờ ra''.
 
 
 \subsection{Quản lý lịch hẹn PT}
-Ứng dụng hỗ trợ tìm khung giờ, đặt và quản lý lịch PT. Huấn luyện viên có thể xem các buổi dạy trong lịch theo tháng như hình dưới. Điều kiện về gói, phân công và lịch trùng được kiểm tra khi đặt lịch; tình huống hai phiên cùng đặt một khung giờ được minh họa tại Mục 11.4.
+Ứng dụng hỗ trợ tìm khung giờ, đặt và quản lý lịch PT. Huấn luyện viên có thể xem các buổi dạy trong lịch theo tháng như hình dưới. Điều kiện về gói, phân công và lịch trùng được kiểm tra khi đặt lịch; tình huống hai phiên cùng đặt một khung giờ được minh họa tại Mục~\ref{sec:exp-concurrency}.
 \appshot{pt-calendar.jpg}{Lịch dạy của huấn luyện viên theo tháng.}
 \subsection{Quản lý nhân sự, lương và hoa hồng}
 Trang nhân sự hiển thị hồ sơ, chức vụ, chi nhánh công tác và mức lương cơ bản. Ứng dụng hỗ trợ xem lịch sử và điều chuyển nhân viên.
 \appshot{staff.png}{Danh sách nhân sự và phân công hiện tại.}
-Màn hình hoa hồng cho phép chọn tháng và huấn luyện viên, hiển thị số buổi và hoa hồng theo chi nhánh công tác có phân công hiệu lực vào ngày dạy. Ví dụ hiển thị và kết quả kiểm thử được trình bày tại Mục 11.3. Phần hoa hồng này chưa bao gồm lương cơ bản tính theo ngày.
+Màn hình hoa hồng cho phép chọn tháng và huấn luyện viên, hiển thị số buổi và hoa hồng theo chi nhánh công tác có phân công hiệu lực vào ngày dạy. Ví dụ hiển thị và kết quả kiểm thử được trình bày tại Mục~\ref{sec:s5-correctness}. Phần hoa hồng này chưa bao gồm lương cơ bản tính theo ngày.
 \subsection{Báo cáo và thống kê}
 Ứng dụng cung cấp báo cáo tồn kho, hiệu suất huấn luyện viên, phân bố hạng, doanh thu và tình hình ra vào. Người dùng chọn bộ lọc tương ứng để xem dữ liệu theo chi nhánh hoặc kỳ báo cáo.
 \appshot{report-inventory.png}{Báo cáo tồn kho theo chi nhánh.}
@@ -97,7 +97,7 @@ Màn hình hoa hồng cho phép chọn tháng và huấn luyện viên, hiển t
 \appshot{report-tiers.png}{Báo cáo phân bố hạng hội viên.}
 Doanh thu hóa đơn được tính sau giảm giá; doanh thu trong bảng xếp hạng mặt hàng là doanh thu gộp. Báo cáo hiệu suất đếm buổi PT hoàn thành và tính điểm trung bình từ các đánh giá hiện có.
 
-\par Với báo cáo occupancy, nhóm đã ghi lại giao diện sau khi chọn ngày 16/11/2026 trên dữ liệu benchmark. Chẳng hạn, ảnh hiển thị chi nhánh benchmark 1 có 243 lượt vào ở khung 17 giờ, phù hợp với mô tả ảnh của nhóm trong Mục~\ref{sec:tvone-s3}. Đây là đối chiếu một giá trị hiển thị; so sánh các tập kết quả SQL được trình bày riêng tại Chương 11.
+\par Với báo cáo occupancy, nhóm đã ghi lại giao diện sau khi chọn ngày 16/11/2026 trên dữ liệu benchmark. Chẳng hạn, ảnh hiển thị chi nhánh benchmark 1 có 243 lượt vào ở khung 17 giờ, phù hợp với mô tả ảnh của nhóm trong Mục~\ref{sec:tvone-s3}. Đây là đối chiếu một giá trị hiển thị; so sánh các tập kết quả SQL được trình bày riêng tại Chương~\ref{sec:experiments}.
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.88\linewidth,height=0.50\textheight,keepaspectratio]{Assets/TV1/occupancy/screenshots/TV1-S3-after-web.png}

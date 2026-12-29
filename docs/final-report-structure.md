@@ -16,7 +16,7 @@ Một bảng liên tục cho toàn bộ cấu trúc dữ liệu, không chia m�
 7.5. Ràng buộc lịch hẹn PT và đánh giá  
 7.6. Ràng buộc nhân sự, lương và hoa hồng
 
-Mỗi ràng buộc gồm mã, bối cảnh (các quan hệ), nội dung, phát biểu hình thức khi phù hợp, bảng tầm ảnh hưởng và cơ chế thực thi. Mỗi quan hệ có một dòng; chỉ rõ các thuộc tính liên quan đến thao tác cập nhật. Mô tả cài đặt chi tiết và kết quả kiểm chứng thuộc Chương 10 và 11.
+Mỗi ràng buộc gồm mã, bối cảnh (các quan hệ), nội dung, phát biểu hình thức khi phù hợp, bảng tầm ảnh hưởng và cơ chế thực thi. Mỗi quan hệ có một dòng; chỉ rõ các thuộc tính liên quan đến thao tác cập nhật. Mô tả cài đặt chi tiết và kết quả kiểm chứng thuộc Chương 9 và 10.
 
 ## Chương 8. Kịch bản sử dụng và phân tích truy vấn
 
@@ -35,60 +35,52 @@ Mỗi ràng buộc gồm mã, bối cảnh (các quan hệ), nội dung, phát b
 
 Mỗi kịch bản gồm tác nhân, mô tả, các truy vấn được đánh mã T, ma trận tham chiếu truy vấn/quan hệ và đánh giá. Thống nhất mã truy vấn khi ghép phần của các thành viên.
 
-## Chương 9. Thiết kế cơ sở dữ liệu mức vật lý
+## Chương 9. Thiết kế và cài đặt cơ sở dữ liệu
 
-9.1. Thiết kế chỉ mục  
-9.2. Thiết kế phân vùng dữ liệu  
-9.3. Thiết kế dữ liệu tổng hợp và phi chuẩn hóa  
-9.4. Thiết kế transaction và kiểm soát đồng thời  
-9.5. Tổng hợp giải pháp cho năm vấn đề bắt buộc
+9.1. Bộ cài đặt cơ sở dữ liệu<br>
+9.2. Quy ước mã và tên nghiệp vụ<br>
+9.3. Thiết kế và cài đặt chỉ mục<br>
+9.4. Thiết kế và cài đặt phân vùng<br>
+9.5. Dữ liệu tổng hợp, phi chuẩn hóa và view<br>
+9.6. Cài đặt stored procedure và function; trigger phân công<br>
+9.7. Thiết kế và cài đặt giao dịch<br>
+9.8. Tổng hợp giải pháp cho năm vấn đề bắt buộc
 
-Mỗi giải pháp nêu đối tượng, truy vấn phục vụ, lý do lựa chọn, chi phí đánh đổi và trạng thái **đã cài đặt / đề xuất / không áp dụng**. Bảng tổng hợp 9.5 liên kết vấn đề với kịch bản, giải pháp, mã cài đặt và thực nghiệm.
+Gộp thiết kế và cài đặt theo từng chủ đề, nối lựa chọn và lý do với đối tượng hiện có. Không có các mục hạn chế riêng của phần thiết kế. Tên tập lệnh SQL chỉ xuất hiện ở 9.1; không kể lại chuỗi migration cũ. Dùng bảng mã S/T và tên nghiệp vụ ở 9.2 thay cho nhiều chuỗi mã QT/RB trong phần diễn giải.
 
-## Chương 10. Cài đặt cơ sở dữ liệu
+## Chương 10. Thực nghiệm và đánh giá
 
-10.1. Cài đặt lược đồ  
-10.2. Cài đặt chỉ mục  
-10.3. Cài đặt phân vùng  
-10.4. Cài đặt view và dữ liệu tổng hợp  
-10.5. Cài đặt stored procedure và function  
-10.6. Cài đặt trigger  
-10.7. Cài đặt giao dịch và kiểm soát đồng thời
+10.1. Phương pháp thực nghiệm<br>
+10.2. Tổng quan kết quả<br>
+10.3. Thực nghiệm truy xuất dữ liệu<br>
+10.4. Thực nghiệm phân vùng và dữ liệu tổng hợp<br>
+10.5. Kiểm chứng tính đúng đắn và ràng buộc toàn vẹn<br>
+10.6. Kiểm thử giao dịch đồng thời<br>
+10.7. Đánh giá và hạn chế
 
-Mỗi đối tượng gồm tên, mục đích và kịch bản hoặc ràng buộc liên quan. Trình bày câu SQL trực tiếp khi phù hợp, không đưa đường dẫn cục bộ hoặc mã migration vào báo cáo.
+Giữ thứ tự nhóm thực nghiệm và toàn bộ ảnh hiện có. Mỗi phép thử theo mẫu: câu hỏi → thay đổi → bảng kết quả trước/sau hoặc tham chiếu/thực tế → kết luận một hoặc hai câu → giới hạn. Nếu không có đối chứng trước thay đổi, ghi rõ thay vì suy ra số liệu. Phân biệt toàn lượt check-in với từng bước, thời gian đo lặp với lần chụp SSMS, hiệu năng với tính đúng đắn. Giữ các bảng số đo gốc, không xem thay đổi tài liệu là chạy lại thực nghiệm. Phạm vi bảo đảm các ràng buộc được đặt trong phần đánh giá để không làm gián đoạn phần thiết kế/cài đặt.
 
-## Chương 11. Thực nghiệm và đánh giá
+## Chương 11. Cài đặt ứng dụng minh họa
 
-11.1. Thực nghiệm chỉ mục  
-11.2. Thực nghiệm phân vùng và dữ liệu tổng hợp  
-11.3. Kiểm chứng ràng buộc toàn vẹn  
-11.4. Kiểm thử giao dịch đồng thời  
-11.5. Đánh giá năm vấn đề bắt buộc  
-11.6. Tổng hợp kết quả, hạn chế và đánh đổi
-
-Mỗi thực nghiệm gồm mã truy vấn, điều kiện, quy mô dữ liệu, kết quả đúng đắn, hình chụp và so sánh trước/sau về execution plan, logical reads, CPU và elapsed time. Phân biệt thời gian toàn bộ check-in với thời gian từng bước. Nêu rõ các kiểm thử chưa thực hiện; bảo đảm một số bảng dùng kiểm chứng chỉ mục có ít nhất 70.000 dòng.
-
-## Chương 12. Cài đặt ứng dụng minh họa
-
-12.1. Công nghệ và kiến trúc ứng dụng  
-12.2. Quản lý chi nhánh và danh mục  
-12.3. Quản lý hội viên  
-12.4. Bán hàng và thanh toán  
-12.5. Quản lý tồn kho  
-12.6. Check-in và check-out  
-12.7. Quản lý lịch hẹn PT  
-12.8. Quản lý nhân sự, lương và hoa hồng  
-12.9. Báo cáo và thống kê
+11.1. Công nghệ và kiến trúc ứng dụng<br>
+11.2. Quản lý chi nhánh và danh mục<br>
+11.3. Quản lý hội viên<br>
+11.4. Bán hàng và thanh toán<br>
+11.5. Quản lý tồn kho<br>
+11.6. Check-in và check-out<br>
+11.7. Quản lý lịch hẹn PT<br>
+11.8. Quản lý nhân sự, lương và hoa hồng<br>
+11.9. Báo cáo và thống kê
 
 Mỗi mục trình bày ngắn chức năng đã cài đặt, sử dụng các hình giao diện hiện có và chỉ mô tả kết quả trong phạm vi ảnh hoặc bằng chứng đã cung cấp. Không yêu cầu bổ sung ảnh cho Chương 12.
 
-## Chương 13. Đánh giá kết quả đồ án
+## Chương 12. Đánh giá kết quả đồ án
 
-13.1. Mức độ đáp ứng yêu cầu đề bài  
-13.2. Kết quả từng thành viên  
-13.3. Kết quả nhóm  
-13.4. Công cụ quản lý và theo dõi tiến độ  
-13.5. Hạn chế và hướng phát triển
+12.1. Mức độ đáp ứng yêu cầu đề bài<br>
+12.2. Kết quả từng thành viên<br>
+12.3. Kết quả nhóm<br>
+12.4. Công cụ quản lý và theo dõi tiến độ<br>
+12.5. Hạn chế và hướng phát triển
 
 ## Phụ lục
 
@@ -100,7 +92,7 @@ Mỗi mục trình bày ngắn chức năng đã cài đặt, sử dụng các h
 
 ## Quyết định rà soát hiện hành
 
-- 002_finalize_schema.sql (trước đây là migration 016) là chuẩn đã chốt cho hoa hồng: tính theo tháng ngày dạy và chi nhánh công tác có phân công HLV hiệu lực tại ngày dạy; đơn giá tháng áp dụng chung. Năm ca kiểm thử hoa hồng đã đạt PASS theo kết quả người dùng cung cấp. Ví dụ lương cơ bản theo ngày cũng đạt PASS, nhưng không được coi là chức năng tổng lương đã triển khai trong ứng dụng.
+- Thủ tục hoa hồng hiện hành là chuẩn đã chốt cho hoa hồng: tính theo tháng ngày dạy và chi nhánh công tác có phân công HLV hiệu lực tại ngày dạy; đơn giá tháng áp dụng chung. Năm ca kiểm thử hoa hồng đã đạt PASS theo kết quả người dùng cung cấp. Ví dụ lương cơ bản theo ngày cũng đạt PASS, nhưng không được coi là chức năng tổng lương đã triển khai trong ứng dụng.
 - Logic DB làm chuẩn cho trạng thái hạn gói và điều kiện HLV liên chi nhánh. UI chăm sóc dùng trực tiếp trạng thái DB; API tìm slot xét phân công HLV hiệu lực và điều kiện chi nhánh tổ chức. Bộ kiểm thử nhân sự ghi nhận 10 PASS, gồm đặt lịch liên chi nhánh và các điều kiện phân công. Hai phiên UI đồng thời đã được người dùng xác nhận, với bộ ảnh trước/sau trong commit 2d13584; không yêu cầu bổ sung ảnh để hoàn thành các phần này.
-- Các mục phân vùng trình bày thiết kế, cài đặt và thực nghiệm CHECKIN theo 003_optimized_schema.sql phần 3 (trước đây là migration 017) và bằng chứng hiện có.
+- Các mục phân vùng trình bày thiết kế, cài đặt và thực nghiệm CHECKIN theo cấu hình tối ưu CHECKIN hiện hành và bằng chứng hiện có.
 - Phụ lục A/B đang được cân nhắc lược bỏ phần trùng; chưa quyết định thay đổi mục lục chính hoặc xóa phụ lục.

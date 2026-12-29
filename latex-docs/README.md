@@ -1,18 +1,32 @@
-# FitLife phase II report
+# FitLife phase III report
 
-`main.tex` is the entry point. In VS Code with LaTeX Workshop, press Ctrl+Alt+S
-to build using pdfLaTeX. The recipe runs twice to update references and writes
-the PDF and intermediate files to `build/`. Delete `build/` to clean generated
-files. The source uses Vietnamese UTF-8 text and requires pdfLaTeX and the
-packages in `main.tex`.
+`main.tex` is the entry point for the phase III physical database design,
+implementation, experiments and application report. In VS Code with LaTeX
+Workshop, press Ctrl+Alt+S to build using pdfLaTeX. The recipe runs twice to
+update references and writes the PDF and intermediate files to `build/`.
+The source uses Vietnamese UTF-8 text and requires pdfLaTeX and the packages
+in `main.tex`.
 
-The report was reconstructed from `Assets/phase-2-reference.pdf`. Sections 1,
-3, 4, 5 and 6 are editable LaTeX; the section 4 ERD is an image extracted from
-the reference. The original PDF pages for section 2 are embedded to preserve
-the current workflow descriptions and swimlane diagrams. They are not editable
-as LaTeX. `Content/2-QuyTrinh.tex` is an older, incomplete version and is not
-included in the build; its business rules and diagrams must be reconciled with
-the reference before it can replace the embedded pages.
+From this directory, the equivalent command is (run twice):
 
-The document reconstructs the phase II reference, not the later physical
-database implementation. Pagination and formatting can differ from the PDF.
+```powershell
+pdflatex -interaction=nonstopmode -file-line-error -halt-on-error -output-directory=build main.tex
+```
+
+The report retains the earlier logical design reconstructed from
+`Assets/phase-2-reference.pdf`. Section 2 embeds the original workflow pages;
+`Content/2-QuyTrinh.tex` is an older, incomplete version and is not included
+in the build. The editable chapters describe the current business rules,
+physical design, SQL Server installation, benchmarks and application.
+
+Chapter 9 combines physical design with its implementation: installation,
+scenario mapping, indexes, partitions, summary data/views, procedures, triggers
+and transactions. SQL filenames appear only in its installation subsection.
+See [database installation](../database/migrations/README.md) for runnable setup
+instructions.
+
+Chapter 10 contains experiments in the existing thematic order. Each uses a
+question, change, result table, short conclusion and limitation. Measurements
+and screenshots remain those originally captured. Chapters 11 and 12 contain
+the application and project evaluation. The source filenames retain their
+earlier numbers; LaTeX assigns the displayed section numbers automatically.
