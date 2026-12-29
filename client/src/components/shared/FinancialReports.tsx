@@ -42,7 +42,7 @@ function PaymentTable({ payments }: { payments: FinanceReport['payments'] }) {
 export default function FinancialReports({ system=false }: {system?:boolean}) {
  const activeBranch=useActiveBranch();
  const [branch,setBranch]=useState('');
- const [section,setSection]=useState('all');
+ const [section,setSection]=useState(system ? 'revenue' : 'all');
  const show=(name:string)=>section==='all'||section===name;
  const [paymentResult,setPaymentResult]=useState('');
  const [grain,setGrain]=useState('day');
@@ -54,6 +54,8 @@ export default function FinancialReports({ system=false }: {system?:boolean}) {
  if(from)query.set('from',from); if(to)query.set('to',to);
  const report=useResource<FinanceReport>('/reports/finance?'+query);
  const operations=useResource<Operations>('/reports/operations?'+query);
+ const showOperations = ['occupancy','inventory','trainers'].some(show);
+ const showFinance = section === 'all' || !showOperations;
  const d=report.data;
  const payments = useMemo(() => {
   const rows = d?.payments ?? [];
@@ -76,7 +78,7 @@ export default function FinancialReports({ system=false }: {system?:boolean}) {
   <PageHeading title={system?'Báo cáo tài chính hệ thống':'Báo cáo tài chính chi nhánh'} description="Doanh thu tính theo ngày thanh toán của hóa đơn đã thanh toán. Ngày bắt đầu và kết thúc đều được tính. Phân bố hạng dựa trên toàn bộ hội viên trong năm được chọn."/>
   <div className="flex flex-wrap items-end gap-4">
    <label className="flex w-64 flex-col gap-2 text-sm font-medium text-gray-900">Báo cáo<FlowbiteSelect value={section} onChange={e=>setSection(e.target.value)}>{Object.entries(reportLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</FlowbiteSelect></label>
-   <Button type="button" variant="outline" onClick={exportCsv} disabled={!d||!operations.data}>Xuất CSV</Button>
+   <Button type="button" variant="outline" onClick={exportCsv} disabled={(showFinance && !d) || (showOperations && !operations.data)}>Xuất CSV</Button>
    <label className="flex w-60 flex-col gap-2 text-sm font-medium text-gray-900">Chi nhánh<FlowbiteSelect value={system?branch:String(activeBranch)} onChange={e=>system?setBranch(e.target.value):selectBranch(Number(e.target.value))}>
     {system&&<option value="">Tất cả chi nhánh</option>}{options.data?.branches.map(b=><option key={b.branch_id} value={b.branch_id}>{b.name}</option>)}
    </FlowbiteSelect></label>
@@ -85,9 +87,9 @@ export default function FinancialReports({ system=false }: {system?:boolean}) {
    <label className="flex w-44 flex-col gap-2 text-sm font-medium text-gray-900">Đến ngày<FlowbiteInput className={inputControlClass} type="date" value={to} onChange={e=>setTo(e.target.value)}/></label>
    <label className="flex w-36 flex-col gap-2 text-sm font-medium text-gray-900">Năm xét hạng<FlowbiteInput className={inputControlClass} type="number" min="1" max="9998" value={year} onChange={e=>setYear(e.target.value)}/></label>
   </div>
-  <ResourceState loading={report.loading} error={report.error} onRetry={report.reload}/>
-  <ResourceState loading={options.loading} error={options.error} onRetry={options.reload}/>
-  <ResourceState loading={operations.loading} error={operations.error} onRetry={operations.reload}/>
+  {showFinance && <ResourceState loading={report.loading} error={report.error} onRetry={report.reload}/>}
+  <ResourceState loading={!system && options.loading} error={options.error} onRetry={options.reload}/>
+  {showOperations && <ResourceState loading={operations.loading} error={operations.error} onRetry={operations.reload}/>}
   {operations.data&&<>
    {show('occupancy')&&<SectionCard title="Lượt vào theo giờ và sức chứa" description="Dùng ngày bắt đầu đã chọn; nếu chưa chọn, báo cáo lấy ngày hôm nay. Sức chứa theo thông tin hiện tại của chi nhánh."><InfoTable headers={['Chi nhánh','Giờ','Lượt vào','Người có mặt đầu giờ','Tỷ lệ sức chứa']}>
     {displayedOccupancy.map(r=><tr key={`${r.branch_id}-${r.hour}`}><InfoCell>{r.branch_name}</InfoCell><InfoCell>{String(r.hour).padStart(2,'0')}:00</InfoCell><InfoCell>{r.entries}</InfoCell><InfoCell>{r.inside_at_start}</InfoCell><InfoCell>{(100*r.inside_at_start/r.capacity).toFixed(1)}%</InfoCell></tr>)}

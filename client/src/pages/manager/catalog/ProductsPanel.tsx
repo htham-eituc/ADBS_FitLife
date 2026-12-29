@@ -13,7 +13,7 @@ import ProductEditor from "./ProductEditor";
 function ProductImage({ source }: { source: string | null }) {
   const [failed, setFailed] = useState(false);
   if (source && !failed) {
-    return <img src={source} alt="" className="size-14 rounded-lg object-cover" onError={() => setFailed(true)} />;
+    return <img src={source} alt="" className="size-14 rounded-lg object-contain" onError={() => setFailed(true)} />;
   }
   return <span className="flex size-14 items-center justify-center rounded-lg bg-[#F0F0F0] text-xs text-black/50">Chưa có ảnh</span>;
 }
